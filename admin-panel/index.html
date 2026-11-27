@@ -262,6 +262,7 @@ html, body { overflow-x:hidden; }
     <input id="subjectOrder" type="number" placeholder="ترتيب العرض (رقم)" value="1">
     <label style="font-size:12px;color:#666;">صورة/أيقونة المادة (اختياري - مقاس مناسب: 150×130 تقريبا)</label>
     <input id="subjectIconInput" type="file" accept="image/*">
+    <input id="subjectIconUrl" dir="ltr" placeholder="أو الصق رابط الصورة (https://...)">
     <img id="subjectIconPreview" class="hidden" style="max-width:100px;border-radius:8px;margin-bottom:10px;" />
     <button onclick="addSubject()">حفظ المادة</button>
     <p id="subjectProgressText"></p>
@@ -280,6 +281,7 @@ html, body { overflow-x:hidden; }
     <textarea id="pdfDescription" placeholder="وصف الملف (اختياري - كيبان فالبطاقة فـ4 أسطر ماكس)" rows="3"></textarea>
     <label style="font-size:12px;color:#666;">صورة الغلاف (اختياري)</label>
     <input id="pdfCoverInput" type="file" accept="image/*">
+    <input id="pdfCoverUrl" dir="ltr" placeholder="أو الصق رابط صورة الغلاف (https://...)">
     <img id="pdfCoverPreview" class="hidden" style="max-width:100px;border-radius:8px;margin-bottom:10px;" />
     <button onclick="addPdfLink()">حفظ PDF</button>
     <p id="progressText"></p>
@@ -316,6 +318,7 @@ html, body { overflow-x:hidden; }
     <input id="videoSubjectOrder" type="number" placeholder="ترتيب العرض" value="1">
     <label style="font-size:12px;color:#666;">صورة/أيقونة مادة الفيديو (اختياري - نفس مقاس مادة PDF)</label>
     <input id="videoSubjectIconInput" type="file" accept="image/*">
+    <input id="videoSubjectIconUrl" dir="ltr" placeholder="أو الصق رابط الصورة (https://...)">
     <img id="videoSubjectIconPreview" class="hidden" style="max-width:100px;border-radius:8px;margin-bottom:10px;" />
     <button onclick="addVideoSubject()">حفظ مادة الفيديو</button>
     <p id="videoSubjectProgressText"></p>
@@ -495,10 +498,39 @@ function openEditModal(title, fields, onSave) {
       fileInput.accept = "image/*";
       fileInput.id = "editField_" + f.key;
       container.appendChild(fileInput);
+      const urlInput = document.createElement("input");
+      urlInput.type = "text";
+      urlInput.id = "editField_" + f.key + "_url";
+      urlInput.placeholder = "أو الصق رابط الصورة (https://...)";
+      urlInput.setAttribute("dir", "ltr");
+      container.appendChild(urlInput);
       const hint = document.createElement("div");
       hint.style.cssText = "font-size:11px;color:#999;margin-bottom:10px;";
       hint.textContent = "اسيبها فارغة إلا مابغيتيش تبدل الصورة";
       container.appendChild(hint);
+      return;
+    }
+
+    if (f.type === "select") {
+      const sel = document.createElement("select");
+      sel.id = "editField_" + f.key;
+      (f.options || []).forEach(o => {
+        const op = document.createElement("option");
+        op.value = o.value;
+        op.textContent = o.label;
+        if (String(o.value) === String(f.value ?? "")) op.selected = true;
+        sel.appendChild(op);
+      });
+      container.appendChild(sel);
+      return;
+    }
+    if (f.type === "checkbox") {
+      const cb = document.createElement("input");
+      cb.type = "checkbox";
+      cb.id = "editField_" + f.key;
+      cb.checked = !!f.value;
+      cb.style.cssText = "width:auto;margin:0 0 12px 0;";
+      container.appendChild(cb);
       return;
     }
 
@@ -529,7 +561,20 @@ function openEditModal(title, fields, onSave) {
       const el = document.getElementById("editField_" + f.key);
       if (f.type === "file") {
         const chosenFile = el.files[0];
-        values[f.key] = chosenFile ? await uploadCoverImage(chosenFile) : (f.value ?? "");
+        const urlEl = document.getElementById("editField_" + f.key + "_url");
+        const pasted = urlEl ? urlEl.value.trim() : "";
+        if (chosenFile) {
+          values[f.key] = await uploadCoverImage(chosenFile);
+        } else if (pasted) {
+          if (!/^https:\/\//i.test(pasted)) throw new Error("رابط الصورة خاصو يبدا بـ https://");
+          values[f.key] = pasted;
+        } else {
+          values[f.key] = f.value ?? "";
+        }
+      } else if (f.type === "select") {
+        values[f.key] = el.value;
+      } else if (f.type === "checkbox") {
+        values[f.key] = el.checked;
       } else if (f.type === "number") {
         values[f.key] = parseInt(el.value) || 0;
       } else {
@@ -789,9 +834,11 @@ async function deleteChapter(chapterId) {
   loadChaptersIntoSubjectSelect();
 }
 
-function editChapter(chapterId, currentName) {
+async function editChapter(chapterId, currentName) {
+  const d = (await db.collection("chapters").doc(chapterId).get()).data() || {};
   openEditModal("تعديل الفصل", [
-    { key: "name", label: "اسم الفصل", value: currentName, type: "text" }
+    { key: "name", label: "اسم الفصل", value: currentName, type: "text" },
+    { key: "orderIndex", label: "ترتيب العرض", value: d.orderIndex || 1, type: "number" }
   ], async (values) => {
     await db.collection("chapters").doc(chapterId).update(values);
     loadChaptersList();
@@ -894,9 +941,11 @@ async function deleteVideoChapter(chapterId) {
   loadVideoChaptersIntoSelect();
 }
 
-function editVideoChapter(chapterId, currentName) {
+async function editVideoChapter(chapterId, currentName) {
+  const d = (await db.collection("videoChapters").doc(chapterId).get()).data() || {};
   openEditModal("تعديل فصل الفيديو", [
-    { key: "name", label: "اسم الفصل", value: currentName, type: "text" }
+    { key: "name", label: "اسم الفصل", value: currentName, type: "text" },
+    { key: "orderIndex", label: "ترتيب العرض", value: d.orderIndex || 1, type: "number" }
   ], async (values) => {
     await db.collection("videoChapters").doc(chapterId).update(values);
     loadVideoChaptersList();
@@ -982,6 +1031,15 @@ async function addVideoSubject() {
     }
   }
 
+  if (!iconUrl) {
+    const pasted = document.getElementById("videoSubjectIconUrl").value.trim();
+    if (pasted) {
+      if (!/^https:\/\//i.test(pasted)) return alert("رابط الصورة خاصو يبدا بـ https://");
+      iconUrl = pasted;
+    }
+  }
+  document.getElementById("videoSubjectIconUrl").value = "";
+
   const docRef = db.collection("videoSubjects").doc();
   await docRef.set({
     id: docRef.id, name, section, chapterId, orderIndex: order, active: true, iconUrl
@@ -1020,6 +1078,7 @@ async function editVideoSubject(subjectId, currentName) {
   const currentIconUrl = doc.data().iconUrl || "";
   openEditModal("تعديل مادة الفيديو", [
     { key: "name", label: "اسم مادة الفيديو", value: currentName, type: "text" },
+    { key: "orderIndex", label: "ترتيب العرض", value: doc.data().orderIndex || 1, type: "number" },
     { key: "iconUrl", label: "صورة/أيقونة مادة الفيديو", value: currentIconUrl, type: "file" }
   ], async (values) => {
     await db.collection("videoSubjects").doc(subjectId).update(values);
@@ -1174,6 +1233,15 @@ async function addSubject() {
     }
   }
 
+  if (!iconUrl) {
+    const pasted = document.getElementById("subjectIconUrl").value.trim();
+    if (pasted) {
+      if (!/^https:\/\//i.test(pasted)) return alert("رابط الصورة خاصو يبدا بـ https://");
+      iconUrl = pasted;
+    }
+  }
+  document.getElementById("subjectIconUrl").value = "";
+
   const docRef = db.collection("subjects").doc();
   await docRef.set({
     id: docRef.id,
@@ -1261,6 +1329,15 @@ async function addPdfLink() {
     }
   }
 
+  if (!coverImageUrl) {
+    const pasted = document.getElementById("pdfCoverUrl").value.trim();
+    if (pasted) {
+      if (!/^https:\/\//i.test(pasted)) return alert("رابط صورة الغلاف خاصو يبدا بـ https://");
+      coverImageUrl = pasted;
+    }
+  }
+  document.getElementById("pdfCoverUrl").value = "";
+
   const pdfId = db.collection("subjects").doc().id;
   await db.collection("subjects").doc(subjectId).collection("pdfs").doc(pdfId).set({
     id: pdfId,
@@ -1289,12 +1366,31 @@ async function toggleSubjectActive(subjectId, newActive) {
 
 async function editSubject(subjectId, currentName, currentOrder) {
   const doc = await db.collection("subjects").doc(subjectId).get();
-  const currentIconUrl = doc.data().iconUrl || "";
+  const d = doc.data() || {};
+  const SEC = { private: "القانون الخاص", public: "القانون العام", master: "ماستر", phd: "دكتوراه", general: "مواضيع قانونية عامة" };
+  const chSnap = await db.collection("chapters").get();
+  const chapters = [];
+  chSnap.forEach(c => chapters.push({ id: c.id, ...c.data() }));
+  chapters.sort((a, b) => (a.orderIndex || 0) - (b.orderIndex || 0));
+  const chapterOptions = [{ value: "", label: "— بلا فصل (ماستر / دكتوراه / عام) —" }]
+    .concat(chapters.map(c => ({ value: c.id, label: (SEC[c.section] || c.section) + " › " + c.name })));
+  const sectionOptions = Object.keys(SEC).map(k => ({ value: k, label: SEC[k] }));
   openEditModal("تعديل المادة", [
     { key: "name", label: "اسم المادة", value: currentName, type: "text" },
     { key: "orderIndex", label: "ترتيب العرض", value: currentOrder, type: "number" },
-    { key: "iconUrl", label: "صورة/أيقونة المادة", value: currentIconUrl, type: "file" }
+    { key: "section", label: "القسم", value: d.section || d.category || "private", type: "select", options: sectionOptions },
+    { key: "chapterId", label: "الفصل (خاصو غير فالقانون الخاص والعام)", value: d.chapterId || "", type: "select", options: chapterOptions },
+    { key: "active", label: "ظاهرة فالتطبيق", value: d.active !== false, type: "checkbox" },
+    { key: "iconUrl", label: "صورة/أيقونة المادة", value: d.iconUrl || "", type: "file" }
   ], async (values) => {
+    const needsChapter = values.section === "private" || values.section === "public";
+    if (needsChapter && !values.chapterId) throw new Error("القانون الخاص والعام خاصهم فصل");
+    if (!needsChapter) values.chapterId = "";
+    if (values.chapterId) {
+      const ch = chapters.find(c => c.id === values.chapterId);
+      if (ch && ch.section !== values.section) throw new Error("هاد الفصل ماشي ديال هاد القسم");
+    }
+    values.category = values.section; // للتوافق مع الكود القديم
     await db.collection("subjects").doc(subjectId).update(values);
     loadContentList();
   });
@@ -1378,8 +1474,10 @@ async function editPdf(subjectId, pdfId) {
   openEditModal("تعديل ملف PDF", [
     { key: "title", label: "عنوان الملف", value: pdf.title || "", type: "text" },
     { key: "description", label: "الوصف (4 أسطر ماكس فالبطاقة)", value: pdf.description || "", type: "textarea" },
-    { key: "storageUrl", label: "رابط الملف (PDF)", value: pdf.storageUrl || "", type: "text" }
+    { key: "storageUrl", label: "رابط الملف (PDF)", value: pdf.storageUrl || "", type: "text" },
+    { key: "coverImageUrl", label: "صورة الغلاف", value: pdf.coverImageUrl || "", type: "file" }
   ], async (values) => {
+    if (!/^https:\/\//i.test(values.storageUrl)) throw new Error("رابط الملف خاصو يبدا بـ https://");
     await ref.update(values);
     loadContentList();
   });
@@ -1451,17 +1549,35 @@ async function deleteVideo(videoId) {
   loadVideosList();
 }
 
-function editVideo(videoId, currentTitle, currentDescription) {
+async function editVideo(videoId, currentTitle, currentDescription) {
+  const d = (await db.collection("videos").doc(videoId).get()).data() || {};
+  const vsSnap = await db.collection("videoSubjects").get();
+  const subjectOptions = [];
+  vsSnap.forEach(s => subjectOptions.push({ value: s.id, label: (s.data().name || s.id) }));
+  const currentThumb = d.thumbnailUrl || "";
   openEditModal("تعديل الفيديو", [
     { key: "title", label: "عنوان الفيديو", value: currentTitle, type: "text" },
     { key: "description", label: "الوصف", value: currentDescription || "", type: "textarea" },
-    { key: "youtubeUrl", label: "رابط يوتيوب (اسيب فارغ إلا مابغيتيش تبدلو)", value: "", type: "text", placeholder: "youtube.com/watch?v=..." }
+    { key: "youtubeUrl", label: "رابط يوتيوب (اسيب فارغ إلا مابغيتيش تبدلو)", value: "", type: "text", placeholder: "youtube.com/watch?v=..." },
+    { key: "videoSubjectId", label: "مادة الفيديو", value: d.videoSubjectId || "", type: "select", options: subjectOptions },
+    { key: "active", label: "ظاهر فالتطبيق", value: d.active !== false, type: "checkbox" },
+    { key: "thumbnailUrl", label: "صورة الفيديو (كتعوض صورة يوتيوب التلقائية)", value: currentThumb, type: "file" }
   ], async (values) => {
-    const updates = { title: values.title, description: values.description };
+    const updates = {
+      title: values.title,
+      description: values.description,
+      videoSubjectId: values.videoSubjectId,
+      active: values.active
+    };
+    let youtubeId = "";
     if (values.youtubeUrl) {
-      const youtubeId = extractYoutubeId(values.youtubeUrl);
+      youtubeId = extractYoutubeId(values.youtubeUrl);
       if (!youtubeId) throw new Error("رابط يوتيوب غير صحيح");
       updates.youtubeId = youtubeId;
+    }
+    if (values.thumbnailUrl && values.thumbnailUrl !== currentThumb) {
+      updates.thumbnailUrl = values.thumbnailUrl;          // صورة مخصصة جديدة
+    } else if (youtubeId) {
       updates.thumbnailUrl = `https://img.youtube.com/vi/${youtubeId}/hqdefault.jpg`;
     }
     await db.collection("videos").doc(videoId).update(updates);
