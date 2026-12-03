@@ -29,18 +29,22 @@ class ForumFeedAdapter(
     private val onEditClick: (Post) -> Unit,
     private val onDeleteClick: (Post) -> Unit,
     private val onReportClick: (Post) -> Unit,
-    private val onBlockClick: (Post) -> Unit
+    private val onBlockClick: (Post) -> Unit,
+    private val onReact: (Post, String) -> Unit = { _, _ -> }
 ) :
     RecyclerView.Adapter<RecyclerView.ViewHolder>() {
 
     private val loadedAds = mutableMapOf<Int, NativeAd>()
     private val likedIds = mutableSetOf<String>()
+    private val reactions = mutableMapOf<String, String>()
     private val likeChecked = mutableSetOf<String>()
     private val blue = android.graphics.Color.parseColor("#2F7BE0")
     private val grey = androidx.core.content.ContextCompat.getColor(context, com.etudiantsdroitmaroc.app.R.color.text_secondary)
 
     private fun applyLikeState(binding: ItemPostBinding, liked: Boolean) {
         val c = if (liked) blue else grey
+        val r = if (liked) reactions[binding.btnLike.tag as? String ?: ""] ?: "👍" else "👍"
+        binding.tvLikeLabel.text = if (liked && r != "👍") r else "إعجاب"
         binding.ivLikeIcon.imageTintList = android.content.res.ColorStateList.valueOf(c)
         binding.tvLikeLabel.setTextColor(c)
     }
@@ -54,6 +58,7 @@ class ForumFeedAdapter(
             .addOnSuccessListener { doc ->
                 if (doc.exists()) {
                     likedIds.add(post.id)
+                    reactions[post.id] = doc.getString("reaction") ?: "👍"
                     if (binding.btnLike.tag == post.id) applyLikeState(binding, true)
                 }
             }
@@ -118,11 +123,25 @@ class ForumFeedAdapter(
         binding.btnOpenPost.setOnClickListener(openComments)
         binding.tvLikesCount.text = post.likesCount.toString()
         binding.btnShare.setOnClickListener { sharePost(post) }
+        // ضغطة طويلة على "إعجاب": اختيار تفاعل (بحال فيسبوك)
+        binding.btnLike.setOnLongClickListener { anchor ->
+            showReactionPicker(anchor) { emoji ->
+                val wasLiked = likedIds.contains(post.id)
+                if (wasLiked && reactions[post.id] == emoji) return@showReactionPicker
+                likedIds.add(post.id)
+                reactions[post.id] = emoji
+                if (!wasLiked) post.likesCount += 1
+                binding.tvLikesCount.text = post.likesCount.toString()
+                applyLikeState(binding, true)
+                onReact(post, emoji)
+            }
+            true
+        }
         binding.btnLike.setOnClickListener {
             // تحديث فوري (optimistic) قبل ما يرجع السيرفر
             val nowLiked = !likedIds.contains(post.id)
-            if (nowLiked) { likedIds.add(post.id); post.likesCount += 1 }
-            else { likedIds.remove(post.id); post.likesCount = maxOf(0, post.likesCount - 1) }
+            if (nowLiked) { likedIds.add(post.id); reactions[post.id] = "👍"; post.likesCount += 1 }
+            else { likedIds.remove(post.id); reactions.remove(post.id); post.likesCount = maxOf(0, post.likesCount - 1) }
             binding.tvLikesCount.text = post.likesCount.toString()
             applyLikeState(binding, nowLiked)
             onLikeClick(post)
@@ -163,6 +182,27 @@ class ForumFeedAdapter(
                 popup.show()
             }
         }
+    }
+
+    private fun showReactionPicker(anchor: android.view.View, onPick: (String) -> Unit) {
+        val d = context.resources.displayMetrics.density
+        val row = android.widget.LinearLayout(context).apply {
+            orientation = android.widget.LinearLayout.HORIZONTAL
+            setPadding((8 * d).toInt(), (6 * d).toInt(), (8 * d).toInt(), (6 * d).toInt())
+            setBackgroundResource(com.etudiantsdroitmaroc.app.R.drawable.bg_forum_tag)
+        }
+        val popup = android.widget.PopupWindow(row, android.view.ViewGroup.LayoutParams.WRAP_CONTENT,
+            android.view.ViewGroup.LayoutParams.WRAP_CONTENT, true)
+        popup.elevation = 8 * d
+        listOf("👍", "❤️", "😂", "😮", "😢", "😡").forEach { emoji ->
+            row.addView(android.widget.TextView(context).apply {
+                text = emoji
+                textSize = 26f
+                setPadding((8 * d).toInt(), (4 * d).toInt(), (8 * d).toInt(), (4 * d).toInt())
+                setOnClickListener { popup.dismiss(); onPick(emoji) }
+            })
+        }
+        popup.showAsDropDown(anchor, 0, -(anchor.height + (56 * d).toInt()))
     }
 
     /** مشاركة خارج التطبيق: مقتطف قصير من النص + رابط التطبيق على Play (بلا اسم الكاتب) */

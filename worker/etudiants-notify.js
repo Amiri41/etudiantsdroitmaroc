@@ -231,6 +231,30 @@ async function handleChat(body, caller, idToken, sa) {
   return sendFcm(sa, { token, data, android: { priority: "high" } });
 }
 
+// إشعار إعجاب/تعليق على منشور: كيتأكد بلي الإعجاب/التعليق كاين فعلا وديال المرسل، والمستقبل هو كاتب المنشور
+async function handlePostActivity(body, caller, idToken, sa) {
+  const { postId, action, commentId, title, message } = body;
+  if (!ID_RE.test(String(postId || ""))) throw new HttpError(400, "bad_postId");
+  if (action !== "like" && action !== "comment") throw new HttpError(400, "bad_action");
+  const post = await fsGet(sa.project_id, `posts/${postId}`, idToken);
+  if (!post) throw new HttpError(403, "forbidden");
+  const owner = strField(post, "authorUid");
+  if (!owner || owner === caller.uid) return { status: 200, json: { sent: false, reason: "self" } };
+  if (action === "like") {
+    const like = await fsGet(sa.project_id, `posts/${postId}/likes/${caller.uid}`, idToken);
+    if (!like) throw new HttpError(403, "forbidden");
+  } else {
+    if (!ID_RE.test(String(commentId || ""))) throw new HttpError(400, "bad_commentId");
+    const c = await fsGet(sa.project_id, `posts/${postId}/comments/${commentId}`, idToken);
+    if (!c || strField(c, "authorUid") !== caller.uid) throw new HttpError(403, "forbidden");
+  }
+  const userDoc = await fsGet(sa.project_id, `users/${owner}`, idToken);
+  const token = strField(userDoc, "fcmToken");
+  if (!token) return { status: 200, json: { sent: false, reason: "no_token" } };
+  const data = { title: clip(title, 100), body: clip(message, 300), kind: "post_activity", postId };
+  return sendFcm(sa, { token, data, android: { priority: "high" } });
+}
+
 async function handleFriendRequest(body, caller, idToken, sa) {
   const { toUid, title, message } = body;
   if (!ID_RE.test(String(toUid || ""))) throw new HttpError(400, "bad_toUid");
@@ -365,6 +389,7 @@ export default {
         if (caller.uid !== adminUid && rateLimited(caller.uid)) return json(request, 429, { error: "rate_limited" });
 
         if (body.kind === "chat") result = await handleChat(body, caller, idToken, sa);
+        else if (body.kind === "post_activity") result = await handlePostActivity(body, caller, idToken, sa);
         else if (body.kind === "friend_request") result = await handleFriendRequest(body, caller, idToken, sa);
         else if (body.topic) result = await handleTopic(body, caller, adminUid, sa);
         else throw new HttpError(400, "unknown_kind");

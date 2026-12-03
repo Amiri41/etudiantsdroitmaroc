@@ -100,6 +100,13 @@ class ForumFragment : Fragment() {
                     }
                 }
             },
+            onReact = { post, emoji ->
+                viewLifecycleOwner.lifecycleScope.launch {
+                    try { repository.setReaction(post.id, emoji) } catch (e: Exception) {
+                        if (e is kotlinx.coroutines.CancellationException) throw e
+                    }
+                }
+            },
             onEditClick = { post -> showEditPostDialog(post) },
             onDeleteClick = { post -> confirmDeletePost(post) },
             onReportClick = { post ->

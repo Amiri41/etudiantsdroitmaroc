@@ -59,6 +59,11 @@ class NotificationService : FirebaseMessagingService() {
             return
         }
 
+        if (message.data["kind"] == "post_activity") {
+            showPostActivityNotification(title, body, message.data["postId"].orEmpty())
+            return
+        }
+
         if (message.data["kind"] == "broadcast_announcement") {
             showAnnouncementNotification(
                 title = title,
@@ -99,6 +104,28 @@ class NotificationService : FirebaseMessagingService() {
             .setContentIntent(pendingIntent)
             .build()
 
+        val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        manager.notify(System.currentTimeMillis().toInt(), notification)
+    }
+
+    /** إشعار إعجاب/تعليق: كيفتح التعليقات ديال المنشور */
+    private fun showPostActivityNotification(title: String, body: String, postId: String) {
+        createChannelIfNeeded()
+        val intent = Intent(this, com.etudiantsdroitmaroc.app.ui.forum.CommentsActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+            putExtra("postId", postId)
+        }
+        val pendingIntent = PendingIntent.getActivity(
+            this, postId.hashCode(), intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        val notification = NotificationCompat.Builder(this, CHANNEL_ID)
+            .setSmallIcon(R.mipmap.ic_launcher)
+            .setContentTitle(title)
+            .setContentText(body)
+            .setAutoCancel(true)
+            .setContentIntent(pendingIntent)
+            .build()
         val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         manager.notify(System.currentTimeMillis().toInt(), notification)
     }

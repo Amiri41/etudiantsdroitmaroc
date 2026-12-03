@@ -35,6 +35,18 @@ object PushNotifier {
         })
     }
 
+    /** إشعار لكاتب المنشور: إعجاب ولا تعليق جديد (الـ Worker كيتأكد بلي الإعجاب/التعليق كاين) */
+    suspend fun sendPostActivity(postId: String, action: String, title: String, message: String, commentId: String = "") {
+        post(JSONObject().apply {
+            put("kind", "post_activity")
+            put("postId", postId)
+            put("action", action)
+            put("title", title)
+            put("message", message)
+            if (commentId.isNotBlank()) put("commentId", commentId)
+        })
+    }
+
     /** إشعار طلب صداقة (كيتقبل فقط إلا كان الطلب كاين عند الطرف الآخر) */
     suspend fun sendFriendRequest(toUid: String, title: String, message: String) {
         post(JSONObject().apply {

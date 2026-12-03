@@ -36,6 +36,12 @@ class ForumRepository {
             val docRef = firestore.collection("posts").document()
             post.id = docRef.id
             docRef.set(post).await()
+            try {
+                val name = user.displayName?.takeIf { it.isNotBlank() } ?: "شي واحد"
+                com.etudiantsdroitmaroc.app.utils.PushNotifier.sendPostActivity(
+                    postId, "comment", "تعليق جديد على منشورك", "$name: ${content.take(100)}", comment.id
+                )
+            } catch (_: Exception) { }
             Result.success(Unit)
         } catch (e: Exception) {
             if (e is kotlinx.coroutines.CancellationException) throw e
@@ -90,10 +96,34 @@ class ForumRepository {
             postRef.update("likesCount", com.google.firebase.firestore.FieldValue.increment(-1)).await()
             false
         } else {
-            likeRef.set(mapOf("likedAt" to System.currentTimeMillis())).await()
-            postRef.update("likesCount", com.google.firebase.firestore.FieldValue.increment(1)).await()
+            addLike(postId, "👍")
             true
         }
+    }
+
+    /** اختيار تفاعل (👍 ❤️ 😂 😮 😢 😡): كيزيد الإعجاب إلا ما كانش، وإلا كيبدل غير الإيموجي */
+    suspend fun setReaction(postId: String, reaction: String) {
+        val user = auth.currentUser ?: return
+        val likeRef = firestore.collection("posts").document(postId)
+            .collection("likes").document(user.uid)
+        val existing = likeRef.get().await()
+        if (existing.exists()) likeRef.update("reaction", reaction).await()
+        else addLike(postId, reaction)
+    }
+
+    private suspend fun addLike(postId: String, reaction: String) {
+        val user = auth.currentUser ?: return
+        val likeRef = firestore.collection("posts").document(postId)
+            .collection("likes").document(user.uid)
+        likeRef.set(mapOf("likedAt" to System.currentTimeMillis(), "reaction" to reaction)).await()
+        firestore.collection("posts").document(postId)
+            .update("likesCount", com.google.firebase.firestore.FieldValue.increment(1)).await()
+        try {
+            val name = user.displayName?.takeIf { it.isNotBlank() } ?: "شي واحد"
+            com.etudiantsdroitmaroc.app.utils.PushNotifier.sendPostActivity(
+                postId, "like", "تفاعل جديد على منشورك", "$name تفاعل $reaction مع منشورك"
+            )
+        } catch (_: Exception) { }
     }
 
     suspend fun isLikedByMe(postId: String): Boolean {
