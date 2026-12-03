@@ -15,10 +15,10 @@ class ForumRepository {
     private val firestore = Firebase.firestore
     private val auth = FirebaseAuth.getInstance()
 
-    suspend fun getPosts(): List<Post> {
+    suspend fun getPosts(limit: Long = 50): List<Post> {
         val snapshot = firestore.collection("posts")
             .orderBy("createdAt", Query.Direction.DESCENDING)
-            .limit(50)
+            .limit(limit)
             .getFast()
         return snapshot.toObjects()
     }

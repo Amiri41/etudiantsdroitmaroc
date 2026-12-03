@@ -119,6 +119,18 @@ class ForumFragment : Fragment() {
         binding.rvPosts.layoutManager = LinearLayoutManager(context)
         binding.rvPosts.setHasFixedSize(true)
         binding.rvPosts.adapter = adapter
+        binding.swipePosts.setOnRefreshListener { postLimit = 50L; loadPosts() }
+        binding.rvPosts.addOnScrollListener(object : androidx.recyclerview.widget.RecyclerView.OnScrollListener() {
+            override fun onScrolled(rv: androidx.recyclerview.widget.RecyclerView, dx: Int, dy: Int) {
+                val lm = rv.layoutManager as? LinearLayoutManager ?: return
+                if (dy > 0 && !loadingMore && postLimit < 300L &&
+                    lm.findLastVisibleItemPosition() >= lm.itemCount - 4 && lm.itemCount >= postLimit.toInt() - 10) {
+                    loadingMore = true
+                    postLimit += 50L
+                    loadPosts()
+                }
+            }
+        })
 
         setupFabMenu()
 
@@ -251,15 +263,20 @@ class ForumFragment : Fragment() {
         binding.fabMain.animate().rotation(if (open) 45f else 0f).setDuration(150).start()
     }
 
+    private var postLimit = 50L
+    private var loadingMore = false
+
     private fun loadPosts() {
         viewLifecycleOwner.lifecycleScope.launch {
             com.etudiantsdroitmaroc.app.utils.cacheThenServer(onError = { e ->
                 android.widget.Toast.makeText(context, com.etudiantsdroitmaroc.app.utils.ErrorUtils.friendly(e), android.widget.Toast.LENGTH_LONG).show()
             }) {
                 blockedUids = chatRepository.getBlockedUids()
-                allPosts = repository.getPosts().filter { it.authorUid !in blockedUids }
+                allPosts = repository.getPosts(postLimit).filter { it.authorUid !in blockedUids }
                 postsLoaded = true
                 applyFilters()
+                _binding?.swipePosts?.isRefreshing = false
+                loadingMore = false
             }
         }
     }

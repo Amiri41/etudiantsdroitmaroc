@@ -241,6 +241,18 @@ class ChatRepository {
         }
     }
 
+    /** حذف رسالة للجميع (القواعد كتسمح لمشارك فالمحادثة) */
+    suspend fun deleteMessage(threadId: String, messageId: String) {
+        firestore.collection("chat_threads").document(threadId)
+            .collection("messages").document(messageId).delete().await()
+    }
+
+    /** مؤشر "كيكتب..." كيتخزن فوثيقة المحادثة بوقت آخر كتابة */
+    fun setTyping(threadId: String) {
+        firestore.collection("chat_threads").document(threadId)
+            .update("typing.$myUid", System.currentTimeMillis())
+    }
+
     suspend fun sendImageMessage(threadId: String, imageUrl: String) {
         val otherUid = getOtherParticipantUid(threadId)
         val message = ChatMessage(
@@ -266,11 +278,13 @@ class ChatRepository {
         notifyOtherParticipant(threadId, "📷 صورة", message.id)
     }
 
-    suspend fun sendMessage(threadId: String, text: String) {
+    suspend fun sendMessage(threadId: String, text: String, replyToId: String = "", replyText: String = "") {
         val otherUid = getOtherParticipantUid(threadId)
         val message = ChatMessage(
             senderUid = myUid,
             text = text,
+            replyToId = replyToId,
+            replyText = replyText,
             participantUids = listOfNotNull(myUid, otherUid)
         )
         val docRef = firestore.collection("chat_threads").document(threadId)

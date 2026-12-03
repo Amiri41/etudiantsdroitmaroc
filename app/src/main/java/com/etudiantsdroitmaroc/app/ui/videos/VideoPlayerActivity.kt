@@ -61,7 +61,9 @@ class VideoPlayerActivity : AppCompatActivity() {
         videoId = YoutubeIds.extract(raw) ?: raw.trim()
 
         binding.toolbar.title = title
-        binding.toolbar.setNavigationOnClickListener { finish() }
+        binding.toolbar.setNavigationOnClickListener {
+            com.etudiantsdroitmaroc.app.utils.AdManager.showInterstitialIfReady(this) { finish() }
+        }
         binding.tvVideoTitle.text = title
         binding.tvVideoDescription.text = description
         binding.btnOpenYoutube.setOnClickListener { openInYoutube() }

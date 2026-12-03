@@ -26,7 +26,8 @@ import java.util.Locale
 class MessageAdapter(
     private var messages: List<ChatMessage>,
     private val onReportClick: (ChatMessage) -> Unit = {},
-    private val onInfoClick: (ChatMessage) -> Unit = {}
+    private val onInfoClick: (ChatMessage) -> Unit = {},
+    private val onLongPress: ((View, ChatMessage, Boolean) -> Unit)? = null
 ) : RecyclerView.Adapter<MessageAdapter.VH>() {
 
     private val myUid = FirebaseAuth.getInstance().currentUser?.uid.orEmpty()
@@ -89,6 +90,15 @@ class MessageAdapter(
             b.tvMessageText.setTextColor(textColor)
         }
 
+        // اقتباس الرد
+        if (message.replyText.isNotEmpty()) {
+            b.tvReplyQuote.visibility = View.VISIBLE
+            b.tvReplyQuote.text = message.replyText
+            b.tvReplyQuote.setTextColor(textColor)
+        } else {
+            b.tvReplyQuote.visibility = View.GONE
+        }
+
         // الوقت + حالة الرسالة
         b.tvTime.text = timeFormat.format(Date(message.sentAt))
         b.tvTime.setTextColor(metaColor)
@@ -114,6 +124,7 @@ class MessageAdapter(
 
         // ضغطة مطولة: رسائل الآخرين ← إبلاغ، رسائلي ← معلومات الرسالة
         b.bubble.setOnLongClickListener {
+            if (onLongPress != null) { onLongPress.invoke(it, message, isMine); return@setOnLongClickListener true }
             if (isMine) onInfoClick(message) else onReportClick(message)
             true
         }

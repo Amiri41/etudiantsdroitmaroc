@@ -95,6 +95,8 @@ data class ChatMessage(
     var seen: Boolean = false,
     var deliveredAt: Long = 0L, // وقت وصول الرسالة لتطبيق المستقبل (0 = ما وصلاتش)
     var seenAt: Long = 0L,      // وقت قراءتها
+    var replyToId: String = "", // رد على رسالة (فارغ = رسالة عادية)
+    var replyText: String = "", // نص مختصر من الرسالة المردود عليها
     @get:com.google.firebase.firestore.Exclude var pending: Boolean = false, // محلي فقط: قيد الإرسال (ما كيتكتبش فـ Firestore)
     var participantUids: List<String> = emptyList() // مكررة عمدا هنا باش قواعد الأمان تتحقق بلا ما تحتاج تقرا الوثيقة الأصل (كيفادي مشكل السباق مع المحادثات الجداد)
 )

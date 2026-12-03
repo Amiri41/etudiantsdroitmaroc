@@ -34,6 +34,7 @@ import com.google.firebase.firestore.ktx.firestore
 import com.google.firebase.firestore.ktx.toObjects
 import com.google.firebase.ktx.Firebase
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class ChatActivity : AppCompatActivity() {
 
@@ -46,6 +47,11 @@ class ChatActivity : AppCompatActivity() {
     private var statusListener: ListenerRegistration? = null
     private var lastMessages: List<ChatMessage> = emptyList()
     private var inForeground = false
+    private var replyTo: ChatMessage? = null
+    private var lastTypingSent = 0L
+    private var typingListener: ListenerRegistration? = null
+    private var otherTyping = false
+    private var presenceText: String? = null
 
     private val pickImageLauncher = registerForActivityResult(
         ActivityResultContracts.GetContent()
@@ -86,7 +92,8 @@ class ChatActivity : AppCompatActivity() {
                     targetPath = "chat_threads/$threadId/messages/${message.id}"
                 )
             },
-            onInfoClick = { message -> showMessageInfo(message) }
+            onInfoClick = { message -> showMessageInfo(message) },
+            onLongPress = { v, message, mine -> showMessageMenu(v, message, mine) }
         )
         binding.rvMessages.layoutManager = LinearLayoutManager(this)
         binding.rvMessages.setHasFixedSize(true)
@@ -95,6 +102,19 @@ class ChatActivity : AppCompatActivity() {
         binding.fabSend.setOnClickListener { sendMessage() }
         binding.btnAttachImage.setOnClickListener { pickImageLauncher.launch("image/*") }
 
+        binding.btnCancelReply.setOnClickListener { clearReply() }
+        binding.etMessage.addTextChangedListener(object : android.text.TextWatcher {
+            override fun afterTextChanged(s: android.text.Editable?) {
+                val now = System.currentTimeMillis()
+                if (!s.isNullOrEmpty() && now - lastTypingSent > 3000L) {
+                    lastTypingSent = now
+                    try { repository.setTyping(threadId) } catch (_: Exception) { }
+                }
+            }
+            override fun beforeTextChanged(s: CharSequence?, st: Int, c: Int, a: Int) {}
+            override fun onTextChanged(s: CharSequence?, st: Int, b: Int, c: Int) {}
+        })
+        listenTyping()
         applySavedBackground()
         listenOtherStatus()
         observeLocalMessages()
@@ -148,6 +168,12 @@ class ChatActivity : AppCompatActivity() {
                     m.id = d.id
                     m.toLocal(threadId, pending = d.metadata.hasPendingWrites())
                 }
+                val removed = docs.documentChanges
+                    .filter { it.type == com.google.firebase.firestore.DocumentChange.Type.REMOVED }
+                    .map { it.document.id }
+                if (removed.isNotEmpty() && !docs.metadata.isFromCache) {
+                    lifecycleScope.launch(Dispatchers.IO) { localDao.deleteByIds(removed) }
+                }
                 val serverConfirmed = !docs.metadata.isFromCache
                 lifecycleScope.launch(Dispatchers.IO) {
                     localDao.upsertAll(rows)
@@ -178,10 +204,85 @@ class ChatActivity : AppCompatActivity() {
                 }
                 val online = doc.getBoolean("isOnline") == true
                 val lastSeen = doc.getLong("lastSeen") ?: 0L
-                val text = statusText(online, lastSeen)
-                binding.tvOtherStatus.visibility = if (text == null) View.GONE else View.VISIBLE
-                binding.tvOtherStatus.text = text
+                presenceText = statusText(online, lastSeen)
+                renderStatus()
             }
+    }
+
+    private fun renderStatus() {
+        val text = if (otherTyping) "كيكتب..." else presenceText
+        binding.tvOtherStatus.visibility = if (text == null) View.GONE else View.VISIBLE
+        binding.tvOtherStatus.text = text
+    }
+
+    /** كنتابعو وثيقة المحادثة باش نبانو "كيكتب..." (آخر كتابة أقل من 5 ثواني) */
+    private fun listenTyping() {
+        if (otherUid.isEmpty()) return
+        typingListener = Firebase.firestore.collection("chat_threads").document(threadId)
+            .addSnapshotListener { doc, error ->
+                if (error != null || doc == null) return@addSnapshotListener
+                @Suppress("UNCHECKED_CAST")
+                val typing = doc.get("typing") as? Map<String, Any?>
+                val ts = (typing?.get(otherUid) as? Number)?.toLong() ?: 0L
+                val now = System.currentTimeMillis()
+                val active = now - ts < 5000L
+                if (active != otherTyping) { otherTyping = active; renderStatus() }
+                if (active) binding.tvOtherStatus.postDelayed({
+                    if (otherTyping && System.currentTimeMillis() - ts >= 5000L) { otherTyping = false; renderStatus() }
+                }, 5200L)
+            }
+    }
+
+    private fun showMessageMenu(anchor: View, message: ChatMessage, mine: Boolean) {
+        val popup = android.widget.PopupMenu(this, anchor)
+        popup.menu.add("رد")
+        if (mine) { popup.menu.add("حذف للجميع"); popup.menu.add("معلومات") } else popup.menu.add("إبلاغ")
+        popup.setOnMenuItemClickListener { item ->
+            when (item.title) {
+                "رد" -> startReply(message)
+                "حذف للجميع" -> confirmDeleteMessage(message)
+                "معلومات" -> showMessageInfo(message)
+                "إبلاغ" -> ReportDialog.show(
+                    this, lifecycleScope,
+                    targetType = "message", targetId = message.id,
+                    targetOwnerUid = otherUid, targetOwnerName = binding.tvOtherName.text.toString(),
+                    targetPath = "chat_threads/$threadId/messages/${message.id}"
+                )
+            }
+            true
+        }
+        popup.show()
+    }
+
+    private fun startReply(message: ChatMessage) {
+        replyTo = message
+        val preview = if (message.type == "image") "📷 صورة" else message.text
+        binding.tvReplyPreview.text = preview
+        binding.replyBar.visibility = View.VISIBLE
+        binding.etMessage.requestFocus()
+    }
+
+    private fun clearReply() {
+        replyTo = null
+        binding.replyBar.visibility = View.GONE
+    }
+
+    private fun confirmDeleteMessage(message: ChatMessage) {
+        AppDialog.Builder(this)
+            .setTitle("حذف الرسالة")
+            .setMessage("غادي تتحيد هاد الرسالة عند الجميع. متأكد؟")
+            .setPositiveButton("حذف") { _, _ ->
+                lifecycleScope.launch {
+                    try {
+                        repository.deleteMessage(threadId, message.id)
+                        withContext(Dispatchers.IO) { localDao.deleteByIds(listOf(message.id)) }
+                    } catch (e: Exception) {
+                        Toast.makeText(this@ChatActivity, com.etudiantsdroitmaroc.app.utils.ErrorUtils.friendly(e), Toast.LENGTH_SHORT).show()
+                    }
+                }
+            }
+            .setNegativeButton("إلغاء", null)
+            .show()
     }
 
     private fun statusText(online: Boolean, lastSeen: Long): String? {
@@ -222,8 +323,11 @@ class ChatActivity : AppCompatActivity() {
         val text = binding.etMessage.text?.toString()?.trim().orEmpty()
         if (text.isEmpty()) return
         binding.etMessage.setText("")
+        val r = replyTo
+        clearReply()
         lifecycleScope.launch {
-            repository.sendMessage(threadId, text)
+            repository.sendMessage(threadId, text, r?.id.orEmpty(),
+                r?.let { (if (it.type == "image") "📷 صورة" else it.text).take(120) }.orEmpty())
         }
     }
 
@@ -398,6 +502,7 @@ class ChatActivity : AppCompatActivity() {
     override fun onDestroy() {
         messagesListener?.remove()
         statusListener?.remove()
+        typingListener?.remove()
         super.onDestroy()
     }
 }

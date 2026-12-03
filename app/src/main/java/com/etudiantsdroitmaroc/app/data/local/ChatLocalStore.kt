@@ -33,6 +33,8 @@ data class LocalMessage(
     val seen: Boolean,
     val deliveredAt: Long,
     val seenAt: Long,
+    val replyToId: String = "",
+    val replyText: String = "",
     val pending: Boolean,          // مكتوبة محليا وما تأكدتش من السيرفر بعد
     val participantUids: String    // UID مفصولة بفاصلة
 )
@@ -50,11 +52,14 @@ interface LocalMessageDao {
     @Query("DELETE FROM chat_messages WHERE threadId = :threadId AND pending = 1 AND id NOT IN (:confirmedIds)")
     suspend fun deleteFailedPending(threadId: String, confirmedIds: List<String>)
 
+    @Query("DELETE FROM chat_messages WHERE id IN (:ids)")
+    suspend fun deleteByIds(ids: List<String>)
+
     @Query("DELETE FROM chat_messages WHERE threadId = :threadId")
     suspend fun clearThread(threadId: String)
 }
 
-@Database(entities = [LocalMessage::class], version = 1, exportSchema = false)
+@Database(entities = [LocalMessage::class], version = 2, exportSchema = false)
 abstract class ChatLocalDatabase : RoomDatabase() {
 
     abstract fun messageDao(): LocalMessageDao
@@ -68,7 +73,7 @@ abstract class ChatLocalDatabase : RoomDatabase() {
                     context.applicationContext,
                     ChatLocalDatabase::class.java,
                     "chat_local.db"
-                ).build().also { INSTANCE = it }
+                ).fallbackToDestructiveMigration().build().also { INSTANCE = it }
             }
         }
 
@@ -93,6 +98,8 @@ fun ChatMessage.toLocal(threadId: String, pending: Boolean) = LocalMessage(
     seen = seen,
     deliveredAt = deliveredAt,
     seenAt = seenAt,
+    replyToId = replyToId,
+    replyText = replyText,
     pending = pending,
     participantUids = participantUids.joinToString(",")
 )
@@ -107,6 +114,8 @@ fun LocalMessage.toChatMessage() = ChatMessage(
     seen = seen,
     deliveredAt = deliveredAt,
     seenAt = seenAt,
+    replyToId = replyToId,
+    replyText = replyText,
     participantUids = if (participantUids.isEmpty()) emptyList() else participantUids.split(","),
     pending = pending
 )

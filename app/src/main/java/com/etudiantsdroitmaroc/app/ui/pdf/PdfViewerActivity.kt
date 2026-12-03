@@ -39,7 +39,9 @@ class PdfViewerActivity : AppCompatActivity() {
         setContentView(binding.root)
 
         binding.toolbar.title = intent.getStringExtra("title") ?: ""
-        binding.toolbar.setNavigationOnClickListener { finish() }
+        binding.toolbar.setNavigationOnClickListener {
+            com.etudiantsdroitmaroc.app.utils.AdManager.showInterstitialIfReady(this) { finish() }
+        }
 
         val localPath = intent.getStringExtra("localPath")
         val remoteUrl = intent.getStringExtra("remoteUrl")

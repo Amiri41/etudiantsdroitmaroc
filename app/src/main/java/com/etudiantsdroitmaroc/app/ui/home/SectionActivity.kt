@@ -45,6 +45,7 @@ class SectionActivity : AppCompatActivity() {
         binding.toolbar.title = intent.getStringExtra("title") ?: ""
         binding.toolbar.setNavigationOnClickListener { finish() }
 
+        com.etudiantsdroitmaroc.app.utils.BannerAdHelper.attach(this, binding.bannerAdContainer)
         adapter = NavButtonAdapter { onItemClick(it) }
         binding.rvItems.layoutManager = LinearLayoutManager(this)
         binding.rvItems.adapter = adapter

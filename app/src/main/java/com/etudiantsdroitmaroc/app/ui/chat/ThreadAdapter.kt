@@ -46,7 +46,10 @@ class ThreadAdapter(
             holder.binding.tvUnreadBadge.visibility = View.VISIBLE
             holder.binding.tvUnreadBadge.text = if (unread > 99) "99+" else unread.toString()
             holder.binding.tvName.setTypeface(null, android.graphics.Typeface.BOLD)
+            holder.binding.tvLastMessage.setTypeface(null, android.graphics.Typeface.BOLD)
         } else {
+            holder.binding.tvLastMessage.setTypeface(null, android.graphics.Typeface.NORMAL)
+            holder.binding.tvName.setTypeface(null, android.graphics.Typeface.NORMAL)
             holder.binding.tvUnreadBadge.visibility = View.GONE
         }
 
@@ -99,14 +102,14 @@ class ThreadAdapter(
         val then = Calendar.getInstance().apply { timeInMillis = timestamp }
         val diffMinutes = (now.timeInMillis - timestamp) / 60000
 
+        val hm = SimpleDateFormat("HH:mm", Locale.US)
+        val sameDay = now.get(Calendar.DAY_OF_YEAR) == then.get(Calendar.DAY_OF_YEAR) &&
+            now.get(Calendar.YEAR) == then.get(Calendar.YEAR)
+        // بستيل واتساب: الساعة اليوم، "أمس"، ومن بعد التاريخ
         return when {
-            diffMinutes < 1 -> "الآن"
-            diffMinutes < 60 -> "منذ ${diffMinutes} د"
-            now.get(Calendar.DAY_OF_YEAR) == then.get(Calendar.DAY_OF_YEAR) &&
-                now.get(Calendar.YEAR) == then.get(Calendar.YEAR) ->
-                SimpleDateFormat("HH:mm", Locale.getDefault()).format(then.time)
+            sameDay -> hm.format(then.time)
             diffMinutes < 60 * 24 * 2 -> "أمس"
-            else -> SimpleDateFormat("dd/MM", Locale.getDefault()).format(then.time)
+            else -> SimpleDateFormat("dd/MM/yy", Locale.US).format(then.time)
         }
     }
 
