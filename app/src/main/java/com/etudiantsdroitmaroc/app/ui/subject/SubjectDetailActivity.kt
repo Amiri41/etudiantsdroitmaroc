@@ -114,12 +114,15 @@ class SubjectDetailActivity : AppCompatActivity() {
     }
 
     private suspend fun loadSection(sec: String, source: Source): List<PdfDocument> {
+        // "research" = الماستر + الدكتوراه + المواضيع العامة فقائمة وحدة
+        val sections = if (sec == "research") listOf("master", "phd", "general") else listOf(sec)
+        val order = sections.withIndex().associate { it.value to it.index }
         val subjects = Firebase.firestore.collection("subjects")
-            .whereEqualTo("section", sec)
+            .whereIn("section", sections)
             .get(source).await()
             .toObjects<Subject>()
             .filter { it.active }
-            .sortedBy { it.orderIndex }
+            .sortedWith(compareBy({ order[it.section] ?: 0 }, { it.orderIndex }))
         return coroutineScope {
             subjects.map { s -> async { repository.getPdfsForSubject(s.id, source) } }.awaitAll().flatten()
         }

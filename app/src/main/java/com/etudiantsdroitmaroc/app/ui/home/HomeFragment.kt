@@ -60,7 +60,8 @@ class HomeFragment : Fragment() {
         binding.btnPublic.setOnClickListener { openSection("public", "القانون العام") }
         binding.btnMaster.setOnClickListener { openSection("master", "بحوث الماستر") }
         binding.btnPhd.setOnClickListener { openSection("phd", "بحوث الدكتوراه") }
-        binding.btnGeneral.setOnClickListener { openSection("general", "بحوث ومقالات") }
+        // زر واحد للبحوث: كيجمع الماستر والدكتوراه والمواضيع العامة (أزرار الماستر والدكتوراه ما بقاوش كيبانو)
+        binding.btnGeneral.setOnClickListener { openSection("research", "بحوث ومقالات") }
 
         viewLifecycleOwner.lifecycleScope.launch {
             // فوري من الكاش، ومن بعد تحديث من السيرفر
@@ -89,9 +90,7 @@ class HomeFragment : Fragment() {
             "videos" to (b.btnVideos to c.showVideos),
             "private" to (b.btnPrivate to c.showPrivate),
             "public" to (b.btnPublic to c.showPublic),
-            "master" to (b.btnMaster to c.showMaster),
-            "phd" to (b.btnPhd to c.showPhd),
-            "general" to (b.btnGeneral to c.showGeneral)
+            "general" to (b.btnGeneral to (c.showGeneral || c.showMaster || c.showPhd))
         )
         val container = b.homeContainer
         container.removeAllViews()
@@ -145,7 +144,7 @@ class HomeFragment : Fragment() {
 
     private fun openSection(section: String, title: String) {
         // الماستر والدكتوراه والعام: PDF مباشرة. الخاص والعام: فصول ← مواد ← PDF
-        val target = if (section == "master" || section == "phd" || section == "general")
+        val target = if (section == "master" || section == "phd" || section == "general" || section == "research")
             com.etudiantsdroitmaroc.app.ui.subject.SubjectDetailActivity::class.java
         else SectionActivity::class.java
         startActivity(Intent(requireContext(), target)
