@@ -26,13 +26,14 @@ data class Chapter(
     var active: Boolean = true
 )
 
-/** تحكم فظهور الأقسام الرئيسية الخمسة من الأدمين */
+/** تحكم فظهور الأقسام الرئيسية الستة من الأدمين */
 data class AppSectionsConfig(
     var showPrivate: Boolean = true,
     var showPublic: Boolean = true,
     var showVideos: Boolean = true,
     var showMaster: Boolean = true,
-    var showPhd: Boolean = true
+    var showPhd: Boolean = true,
+    var showGeneral: Boolean = true
 )
 
 /** ملف PDF مرتبط بمادة */

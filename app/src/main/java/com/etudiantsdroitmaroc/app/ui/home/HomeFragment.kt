@@ -21,7 +21,7 @@ import com.google.android.gms.ads.AdView
 import com.google.firebase.firestore.Source
 import kotlinx.coroutines.launch
 
-/** الشاشة الرئيسية: 5 أزرار عمودية عريضة، كل واحد كيفتح قسمو */
+/** الشاشة الرئيسية: 6 أزرار عمودية عريضة، كل واحد كيفتح قسمو */
 class HomeFragment : Fragment() {
 
     private var _binding: FragmentHomeBinding? = null
@@ -36,7 +36,7 @@ class HomeFragment : Fragment() {
 
     companion object {
         /** الترتيب الافتراضي إلا ماكاينش home_layout: إعلان فوق، من بعد الأقسام */
-        private val DEFAULT_ORDER = listOf("ad1", "videos", "private", "public", "master", "phd")
+        private val DEFAULT_ORDER = listOf("ad1", "videos", "private", "public", "master", "phd", "general")
         private val AD_SLOTS = (1..7).map { "ad$it" }.toSet()
     }
 
@@ -50,7 +50,7 @@ class HomeFragment : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         // marquee كيتحرك غير إلا كان النص كبر من العرض
-        listOf(binding.tvVideos, binding.tvPrivate, binding.tvPublic, binding.tvMaster, binding.tvPhd)
+        listOf(binding.tvVideos, binding.tvPrivate, binding.tvPublic, binding.tvMaster, binding.tvPhd, binding.tvGeneral)
             .forEach { it.isSelected = true }
 
         binding.btnVideos.setOnClickListener {
@@ -60,6 +60,7 @@ class HomeFragment : Fragment() {
         binding.btnPublic.setOnClickListener { openSection("public", "القانون العام") }
         binding.btnMaster.setOnClickListener { openSection("master", "بحوث الماستر") }
         binding.btnPhd.setOnClickListener { openSection("phd", "بحوث الدكتوراه") }
+        binding.btnGeneral.setOnClickListener { openSection("general", "بحوث ومقالات") }
 
         viewLifecycleOwner.lifecycleScope.launch {
             // فوري من الكاش، ومن بعد تحديث من السيرفر
@@ -80,7 +81,7 @@ class HomeFragment : Fragment() {
         val b = _binding ?: return
         val c = sectionsConfig
         val key = order.joinToString(",") + "|" +
-            listOf(c.showVideos, c.showPrivate, c.showPublic, c.showMaster, c.showPhd).joinToString(",")
+            listOf(c.showVideos, c.showPrivate, c.showPublic, c.showMaster, c.showPhd, c.showGeneral).joinToString(",")
         if (key == renderedKey) return
         renderedKey = key
 
@@ -89,7 +90,8 @@ class HomeFragment : Fragment() {
             "private" to (b.btnPrivate to c.showPrivate),
             "public" to (b.btnPublic to c.showPublic),
             "master" to (b.btnMaster to c.showMaster),
-            "phd" to (b.btnPhd to c.showPhd)
+            "phd" to (b.btnPhd to c.showPhd),
+            "general" to (b.btnGeneral to c.showGeneral)
         )
         val container = b.homeContainer
         container.removeAllViews()
@@ -106,6 +108,13 @@ class HomeFragment : Fragment() {
             } else if (token in AD_SLOTS && !lastWasAd) {
                 container.addView(adSlot(token))
                 lastWasAd = true
+            }
+        }
+        // أي قسم ظاهر ماشي فـ home_layout.order المحفوظ كيتزاد فاللخر (توافق مع التركيبات القديمة)
+        for ((token, section) in sections) {
+            if (token !in seen && section.second) {
+                container.addView(section.first)
+                lastWasAd = false
             }
         }
     }
@@ -135,8 +144,8 @@ class HomeFragment : Fragment() {
     }
 
     private fun openSection(section: String, title: String) {
-        // الماستر والدكتوراه: PDF مباشرة. الخاص والعام: فصول ← مواد ← PDF
-        val target = if (section == "master" || section == "phd")
+        // الماستر والدكتوراه والعام: PDF مباشرة. الخاص والعام: فصول ← مواد ← PDF
+        val target = if (section == "master" || section == "phd" || section == "general")
             com.etudiantsdroitmaroc.app.ui.subject.SubjectDetailActivity::class.java
         else SectionActivity::class.java
         startActivity(Intent(requireContext(), target)

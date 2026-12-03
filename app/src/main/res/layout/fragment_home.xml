@@ -291,6 +291,53 @@
                     android:importantForAccessibility="no" />
             </LinearLayout>
 
+            <LinearLayout
+                android:id="@+id/btnGeneral"
+                android:layout_width="match_parent"
+                android:layout_height="68dp"
+                android:layout_marginTop="14dp"
+                android:layoutDirection="rtl"
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:background="@drawable/bg_section_button"
+                android:clickable="true"
+                android:focusable="true"
+                android:foreground="?attr/selectableItemBackground"
+                android:paddingStart="12dp"
+                android:paddingEnd="18dp">
+
+                <ImageView
+                    android:layout_width="46dp"
+                    android:layout_height="46dp"
+                    android:background="@drawable/bg_icon_teal"
+                    android:padding="11dp"
+                    android:src="@drawable/ic_globe"
+                    app:tint="@color/white"
+                    android:importantForAccessibility="no" />
+
+                <TextView
+                    android:id="@+id/tvGeneral"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:layout_marginStart="14dp"
+                    android:layout_marginEnd="8dp"
+                    android:text="بحوث ومقالات"
+                    android:singleLine="true"
+                    android:ellipsize="marquee"
+                    android:marqueeRepeatLimit="marquee_forever"
+                    android:textColor="@color/white"
+                    android:textSize="18sp"
+                    android:textStyle="bold" />
+
+                <ImageView
+                    android:layout_width="24dp"
+                    android:layout_height="24dp"
+                    android:src="@drawable/ic_chevron_right"
+                    android:alpha="0.85"
+                    android:importantForAccessibility="no" />
+            </LinearLayout>
+
         </LinearLayout>
     </androidx.core.widget.NestedScrollView>
 </LinearLayout>
