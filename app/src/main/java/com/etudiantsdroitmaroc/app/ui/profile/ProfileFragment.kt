@@ -86,6 +86,9 @@ class ProfileFragment : Fragment() {
         binding.tvPolicyLink.setOnClickListener { openLink("https://amiri41.github.io/etudiantsdroitmaroc/privacy.html") }
         binding.tvTermsLink.setOnClickListener { openLink("https://amiri41.github.io/etudiantsdroitmaroc/terms.html") }
 
+        binding.btnRateApp.setOnClickListener { com.etudiantsdroitmaroc.app.utils.ReviewPrompt.openStorePage(requireContext()) }
+        binding.btnShareApp.setOnClickListener { com.etudiantsdroitmaroc.app.utils.ReviewPrompt.shareApp(requireContext()) }
+
         updatePresenceButton()
         binding.btnPresence.setOnClickListener {
             val ctx = requireContext()

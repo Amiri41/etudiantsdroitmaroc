@@ -170,6 +170,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        com.etudiantsdroitmaroc.app.utils.ReviewPrompt.onAppUsed(this)
         updateUnreadBadge()
     }
 
