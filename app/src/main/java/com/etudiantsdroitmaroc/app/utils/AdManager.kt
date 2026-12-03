@@ -47,7 +47,7 @@ object AdManager {
     /** مقفول بسبب سياسة Google Play: ما كيبانش إعلان بشاشة كاملة مباشرة ملي يتفتح التطبيق */
     private const val APP_OPEN_ENABLED = false
 
-    private const val MIN_GAP_MS = 2 * 60 * 1000L
+    private const val MIN_GAP_MS = 4 * 60 * 1000L
     private const val MAX_RETRIES = 3
 
     private fun cooldownPassed(): Boolean {
@@ -104,10 +104,13 @@ object AdManager {
         ad.show(activity)
     }
 
-    /** كتبان غير كل 3 فتحات محتوى، وبشرط دقيقتين على الأقل من آخر إعلان */
+    /** كتبان غير كل 3 خرجات من محتوى، وبشرط 4 دقايق على الأقل من آخر إعلان */
     fun showInterstitialIfReady(activity: Activity, onDismissed: () -> Unit = {}) {
         interstitialShownCount++
-        if (interstitialShownCount % 3 != 0 || !cooldownPassed()) {
+        val sessions = activity.applicationContext
+            .getSharedPreferences("ad_prefs", Context.MODE_PRIVATE).getInt("session_count", 0)
+        // المستخدم الجديد ما كيشوف حتى إعلان كامل ف أول جلستين
+        if (sessions <= 2 || interstitialShownCount % 3 != 0 || !cooldownPassed()) {
             if (interstitialAd == null) loadInterstitial(activity)
             onDismissed()
             return

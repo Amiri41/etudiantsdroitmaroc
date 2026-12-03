@@ -66,6 +66,9 @@ class EtudiantsApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        getSharedPreferences("ad_prefs", MODE_PRIVATE).let {
+            it.edit().putInt("session_count", it.getInt("session_count", 0) + 1).apply()
+        }
         registerActivityLifecycleCallbacks(com.etudiantsdroitmaroc.app.utils.EdgeToEdgeHelper)
         com.etudiantsdroitmaroc.app.utils.NetworkStatus.init(this)
 

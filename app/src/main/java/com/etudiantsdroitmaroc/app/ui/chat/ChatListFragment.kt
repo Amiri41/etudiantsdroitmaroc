@@ -41,7 +41,6 @@ class ChatListFragment : Fragment() {
             if (on) { if (wasOffline) { wasOffline = false; loadData() } } else wasOffline = true
         }
 
-        com.etudiantsdroitmaroc.app.utils.BannerAdHelper.attach(requireContext(), binding.bannerAdContainer)
 
         onlineAdapter = OnlineUserAdapter(emptyList()) { user -> openUserProfile(user) }
         binding.rvOnlineUsers.layoutManager =
