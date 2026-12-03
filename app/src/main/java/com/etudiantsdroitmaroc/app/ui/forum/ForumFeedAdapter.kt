@@ -34,6 +34,31 @@ class ForumFeedAdapter(
     RecyclerView.Adapter<RecyclerView.ViewHolder>() {
 
     private val loadedAds = mutableMapOf<Int, NativeAd>()
+    private val likedIds = mutableSetOf<String>()
+    private val likeChecked = mutableSetOf<String>()
+    private val blue = android.graphics.Color.parseColor("#2F7BE0")
+    private val grey = androidx.core.content.ContextCompat.getColor(context, com.etudiantsdroitmaroc.app.R.color.text_secondary)
+
+    private fun applyLikeState(binding: ItemPostBinding, liked: Boolean) {
+        val c = if (liked) blue else grey
+        binding.ivLikeIcon.imageTintList = android.content.res.ColorStateList.valueOf(c)
+        binding.tvLikeLabel.setTextColor(c)
+    }
+
+    /** كنعرفو واش المستخدم دار إعجاب (قراءة وحدة لكل منشور) باش يتلون الزر بحال فيسبوك */
+    private fun checkLiked(post: Post, binding: ItemPostBinding) {
+        val uid = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.uid ?: return
+        if (!likeChecked.add(post.id)) return
+        com.google.firebase.firestore.FirebaseFirestore.getInstance()
+            .collection("posts").document(post.id).collection("likes").document(uid).get()
+            .addOnSuccessListener { doc ->
+                if (doc.exists()) {
+                    likedIds.add(post.id)
+                    if (binding.btnLike.tag == post.id) applyLikeState(binding, true)
+                }
+            }
+            .addOnFailureListener { likeChecked.remove(post.id) }
+    }
 
     inner class PostVH(val binding: ItemPostBinding) : RecyclerView.ViewHolder(binding.root)
     inner class AdVH(val binding: ItemNativeAdBinding) : RecyclerView.ViewHolder(binding.root)
@@ -61,6 +86,9 @@ class ForumFeedAdapter(
         binding.tvAuthorName.text = post.authorName
         binding.tvTime.text = DateUtils.getRelativeTimeSpanString(post.createdAt)
         binding.tvCommentsCount.text = post.commentsCount.toString()
+        binding.btnLike.tag = post.id
+        applyLikeState(binding, likedIds.contains(post.id))
+        checkLiked(post, binding)
         binding.ivVerified.visibility =
             if (OfficialAccounts.isOfficial(post.authorUid)) android.view.View.VISIBLE else android.view.View.GONE
         bindContentAndTags(binding, post.content)
@@ -89,7 +117,14 @@ class ForumFeedAdapter(
         binding.btnComments.setOnClickListener(openComments)
         binding.btnOpenPost.setOnClickListener(openComments)
         binding.tvLikesCount.text = post.likesCount.toString()
+        binding.btnShare.setOnClickListener { sharePost(post) }
         binding.btnLike.setOnClickListener {
+            // تحديث فوري (optimistic) قبل ما يرجع السيرفر
+            val nowLiked = !likedIds.contains(post.id)
+            if (nowLiked) { likedIds.add(post.id); post.likesCount += 1 }
+            else { likedIds.remove(post.id); post.likesCount = maxOf(0, post.likesCount - 1) }
+            binding.tvLikesCount.text = post.likesCount.toString()
+            applyLikeState(binding, nowLiked)
             onLikeClick(post)
         }
 
