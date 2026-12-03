@@ -36,12 +36,6 @@ class ForumRepository {
             val docRef = firestore.collection("posts").document()
             post.id = docRef.id
             docRef.set(post).await()
-            try {
-                val name = user.displayName?.takeIf { it.isNotBlank() } ?: "شي واحد"
-                com.etudiantsdroitmaroc.app.utils.PushNotifier.sendPostActivity(
-                    postId, "comment", "تعليق جديد على منشورك", "$name: ${content.take(100)}", comment.id
-                )
-            } catch (_: Exception) { }
             Result.success(Unit)
         } catch (e: Exception) {
             if (e is kotlinx.coroutines.CancellationException) throw e
@@ -161,6 +155,12 @@ class ForumRepository {
                 .update("commentsCount", com.google.firebase.firestore.FieldValue.increment(1))
                 .await()
 
+            try {
+                val name = user.displayName?.takeIf { it.isNotBlank() } ?: "شي واحد"
+                com.etudiantsdroitmaroc.app.utils.PushNotifier.sendPostActivity(
+                    postId, "comment", "تعليق جديد على منشورك", "$name: ${content.take(100)}", comment.id
+                )
+            } catch (_: Exception) { }
             Result.success(Unit)
         } catch (e: Exception) {
             if (e is kotlinx.coroutines.CancellationException) throw e
