@@ -134,6 +134,13 @@ class PdfViewerActivity : AppCompatActivity() {
             try { descriptor?.close() } catch (_: Exception) {}
             // الـ viewer الداخلي فشل: نجربو نفتحو الملف بتطبيق PDF خارجي (Drive PDF Viewer، متصفح...)
             try {
+                val remote = intent.getStringExtra("remoteUrl")
+                if (!remote.isNullOrEmpty() && intent.getStringExtra("localPath") == null) {
+                    // رابط خارجي (مثلا أطروحة من Toubkal): كيتحل فالمتصفح
+                    startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(remote)))
+                    finish()
+                    return
+                }
                 val uri = androidx.core.content.FileProvider.getUriForFile(
                     this, "$packageName.fileprovider", file
                 )
