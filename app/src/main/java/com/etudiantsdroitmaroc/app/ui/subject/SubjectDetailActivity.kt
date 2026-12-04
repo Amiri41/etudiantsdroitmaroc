@@ -142,6 +142,7 @@ class SubjectDetailActivity : AppCompatActivity() {
     }
 
     private fun downloadPdf(pdf: PdfDocument) {
+        if (pdf.linkOnly) { openPdf(pdf); return }
         com.etudiantsdroitmaroc.app.ui.common.AppDialog.Builder(this)
             .setTitle("تحميل الملف")
             .setMessage("شوف إعلان قصير باش تحمل هاد الملف وتقدر تقراه بلا أنترنت")
@@ -173,7 +174,14 @@ class SubjectDetailActivity : AppCompatActivity() {
 
     private fun openPdf(pdf: PdfDocument) {
         lifecycleScope.launch {
-            val localPath = repository.getLocalPath(pdf.id)
+            var localPath = repository.getLocalPath(pdf.id)
+            if (localPath != null && !repository.isRealPdf(localPath)) {
+                // نسخة محملة بالغلط (صفحة ويب محفوظة كـ PDF): نمسحوها ونفتحو الرابط
+                repository.deleteOfflineCopy(pdf.id)
+                downloadedIds.remove(pdf.id)
+                render()
+                localPath = null
+            }
             if (pdf.linkOnly && localPath == null) {
                 try {
                     startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(pdf.storageUrl)))

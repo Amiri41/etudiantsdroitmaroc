@@ -53,6 +53,10 @@ class PdfRepository(private val context: Context) {
                 return@withContext Result.failure(Exception("فشل التحميل: ${response.code}"))
             }
 
+            val ct = response.header("Content-Type") ?: ""
+            if (ct.startsWith("text/html")) {
+                return@withContext Result.failure(Exception("رابط صفحة ويب، ماشي PDF"))
+            }
             val pdfDir = File(context.filesDir, "offline_pdfs")
             if (!pdfDir.exists()) pdfDir.mkdirs()
             val localFile = File(pdfDir, "${pdf.id}.pdf")
@@ -70,12 +74,21 @@ class PdfRepository(private val context: Context) {
                 )
             )
 
+            if (!isRealPdf(localFile.absolutePath)) {
+                localFile.delete()
+                db.downloadedPdfDao().deleteById(pdf.id)
+                return@withContext Result.failure(Exception("الملف ماشي PDF"))
+            }
             Result.success(localFile.absolutePath)
         } catch (e: Exception) {
             if (e is kotlinx.coroutines.CancellationException) throw e
             Result.failure(e)
         }
     }
+
+    fun isRealPdf(path: String): Boolean = try {
+        File(path).inputStream().use { val b = ByteArray(5); it.read(b) == 5 && String(b, Charsets.ISO_8859_1) == "%PDF-" }
+    } catch (_: Exception) { false }
 
     suspend fun deleteOfflineCopy(pdfId: String) = withContext(Dispatchers.IO) {
         db.downloadedPdfDao().getById(pdfId)?.let { entity ->
