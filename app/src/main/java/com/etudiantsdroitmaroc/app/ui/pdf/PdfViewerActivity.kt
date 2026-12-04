@@ -130,8 +130,20 @@ class PdfViewerActivity : AppCompatActivity() {
                     if (pos >= 0) binding.tvPageIndicator.text = "${pos + 1} / ${r.pageCount}"
                 }
             })
-        } catch (e: Exception) {
-            Toast.makeText(this, "تعذر فتح الملف", Toast.LENGTH_SHORT).show()
+        } catch (e: Throwable) {
+            try { descriptor?.close() } catch (_: Exception) {}
+            // الـ viewer الداخلي فشل: نجربو نفتحو الملف بتطبيق PDF خارجي (Drive PDF Viewer، متصفح...)
+            try {
+                val uri = androidx.core.content.FileProvider.getUriForFile(
+                    this, "$packageName.fileprovider", file
+                )
+                val view = android.content.Intent(android.content.Intent.ACTION_VIEW)
+                    .setDataAndType(uri, "application/pdf")
+                    .addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                startActivity(android.content.Intent.createChooser(view, "افتح الملف بـ"))
+            } catch (_: Exception) {
+                Toast.makeText(this, "تعذر فتح الملف (${e.javaClass.simpleName})", Toast.LENGTH_LONG).show()
+            }
             finish()
         }
     }
