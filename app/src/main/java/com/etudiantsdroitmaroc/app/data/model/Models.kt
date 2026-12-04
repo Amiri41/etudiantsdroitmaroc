@@ -47,7 +47,9 @@ data class PdfDocument(
     var fileSizeKb: Long = 0,
     @get:PropertyName("isNew") @set:PropertyName("isNew")
     var isNew: Boolean = false,
-    var uploadedAt: Long = System.currentTimeMillis()
+    var uploadedAt: Long = System.currentTimeMillis(),
+    /** true = رابط خارجي (صفحة ويب): كيتحل مباشرة فالمتصفح بلا قارئ PDF */
+    var linkOnly: Boolean = false
 )
 
 /** منشور فالمنتدى (مرتبط بمادة أو عام) */

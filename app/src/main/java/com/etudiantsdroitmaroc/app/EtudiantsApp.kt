@@ -69,6 +69,21 @@ class EtudiantsApp : Application() {
         getSharedPreferences("ad_prefs", MODE_PRIVATE).let {
             it.edit().putInt("session_count", it.getInt("session_count", 0) + 1).apply()
         }
+        // إعدادات الإعلانات من لوحة الأدمين (قراءة فقط، إلا فشلات كنبقاو بالقيم القديمة)
+        try {
+            com.google.firebase.firestore.FirebaseFirestore.getInstance()
+                .collection("app_config").document("ads").get()
+                .addOnSuccessListener { d ->
+                    if (d != null && d.exists()) {
+                        val e = getSharedPreferences("ad_prefs", MODE_PRIVATE).edit()
+                        d.getLong("gapMinutes")?.let { e.putInt("gap_min", it.toInt()) }
+                        d.getLong("everyN")?.let { e.putInt("every_n", it.toInt()) }
+                        d.getLong("skipSessions")?.let { e.putInt("skip_sessions", it.toInt()) }
+                        d.getBoolean("interstitialEnabled")?.let { e.putBoolean("interstitial_on", it) }
+                        e.apply()
+                    }
+                }
+        } catch (_: Exception) {}
         registerActivityLifecycleCallbacks(com.etudiantsdroitmaroc.app.utils.EdgeToEdgeHelper)
         com.etudiantsdroitmaroc.app.utils.NetworkStatus.init(this)
 

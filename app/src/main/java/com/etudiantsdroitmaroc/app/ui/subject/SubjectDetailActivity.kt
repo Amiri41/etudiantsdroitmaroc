@@ -174,6 +174,14 @@ class SubjectDetailActivity : AppCompatActivity() {
     private fun openPdf(pdf: PdfDocument) {
         lifecycleScope.launch {
             val localPath = repository.getLocalPath(pdf.id)
+            if (pdf.linkOnly && localPath == null) {
+                try {
+                    startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(pdf.storageUrl)))
+                } catch (_: Exception) {
+                    Toast.makeText(this@SubjectDetailActivity, "تعذر فتح الرابط", Toast.LENGTH_SHORT).show()
+                }
+                return@launch
+            }
             // بلا إعلان قبل المحتوى (سياسة Google Play): الملف كيتحل مباشرة
             val intent = Intent(this@SubjectDetailActivity, PdfViewerActivity::class.java)
             intent.putExtra("title", pdf.title)

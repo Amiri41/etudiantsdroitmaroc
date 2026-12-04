@@ -47,12 +47,12 @@ object AdManager {
     /** مقفول بسبب سياسة Google Play: ما كيبانش إعلان بشاشة كاملة مباشرة ملي يتفتح التطبيق */
     private const val APP_OPEN_ENABLED = false
 
-    private const val MIN_GAP_MS = 4 * 60 * 1000L
+    private var minGapMs = 4 * 60 * 1000L
     private const val MAX_RETRIES = 3
 
     private fun cooldownPassed(): Boolean {
         val last = lastInterstitialShownAt
-        return last == 0L || SystemClock.elapsedRealtime() - last >= MIN_GAP_MS
+        return last == 0L || SystemClock.elapsedRealtime() - last >= minGapMs
     }
 
     fun loadInterstitial(context: Context) {
@@ -107,10 +107,15 @@ object AdManager {
     /** كتبان غير كل 3 خرجات من محتوى، وبشرط 4 دقايق على الأقل من آخر إعلان */
     fun showInterstitialIfReady(activity: Activity, onDismissed: () -> Unit = {}) {
         interstitialShownCount++
-        val sessions = activity.applicationContext
-            .getSharedPreferences("ad_prefs", Context.MODE_PRIVATE).getInt("session_count", 0)
-        // المستخدم الجديد ما كيشوف حتى إعلان كامل ف أول جلستين
-        if (sessions <= 2 || interstitialShownCount % 3 != 0 || !cooldownPassed()) {
+        val prefs = activity.applicationContext.getSharedPreferences("ad_prefs", Context.MODE_PRIVATE)
+        val sessions = prefs.getInt("session_count", 0)
+        // الإعدادات كتجي من لوحة الأدمين (app_config/ads) وكتتخزن هنا، والقيم الافتراضية: 4 دقايق، كل 3 خرجات، أول جلستين بلا إعلان
+        val gapMin = prefs.getInt("gap_min", 4).coerceIn(1, 60)
+        val everyN = prefs.getInt("every_n", 3).coerceIn(1, 20)
+        val skipSessions = prefs.getInt("skip_sessions", 2).coerceIn(0, 20)
+        val enabled = prefs.getBoolean("interstitial_on", true)
+        minGapMs = gapMin * 60 * 1000L
+        if (!enabled || sessions <= skipSessions || interstitialShownCount % everyN != 0 || !cooldownPassed()) {
             if (interstitialAd == null) loadInterstitial(activity)
             onDismissed()
             return

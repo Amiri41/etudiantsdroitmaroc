@@ -278,6 +278,11 @@ html, body { overflow-x:hidden; }
     <select id="pdfSubjectSelect"></select>
     <input id="pdfTitle" placeholder="عنوان الملف">
     <input id="pdfUrl" placeholder="الصق رابط GitHub Raw هنا">
+    <label style="font-size:12px;color:#666;">نوع الرابط</label>
+    <select id="pdfLinkType">
+      <option value="pdf">ملف PDF مباشر (خاصو يسالي بـ .pdf)</option>
+      <option value="link">رابط خارجي (صفحة ويب، كيتحل فالمتصفح)</option>
+    </select>
     <textarea id="pdfDescription" placeholder="وصف الملف (اختياري - كيبان فالبطاقة فـ4 أسطر ماكس)" rows="3"></textarea>
     <label style="font-size:12px;color:#666;">صورة الغلاف (اختياري)</label>
     <input id="pdfCoverInput" type="file" accept="image/*">
@@ -376,6 +381,21 @@ html, body { overflow-x:hidden; }
   </div>
 </section>
       <section class="page" id="page-notify">
+  <div class="card" id="card-admob">
+    <h2>💰 إعدادات إعلانات AdMob (الشاشة الكاملة)</h2>
+    <p style="font-size:12px;color:#666;margin-bottom:8px;">كتطبق على التطبيق ملي يتفتح من جديد. إعلان المكافأة قبل تحميل PDF ثابت. إعلان فتح التطبيق ومؤقت الإعلانات مطفيين (سياسة Google Play).</p>
+    <label style="display:flex;align-items:center;gap:8px;font-size:13px;">
+      <input type="checkbox" id="admobOn" checked style="width:auto;margin:0;"> إعلان الشاشة الكاملة مفعل (عند الخروج من PDF أو فيديو)
+    </label>
+    <label style="font-size:12px;color:#666;">الفاصل الأدنى بين إعلانين بالدقائق (1 حتى 60)</label>
+    <input id="admobGap" type="number" value="4" min="1" max="60">
+    <label style="font-size:12px;color:#666;">يبان مرة كل كم خرجة من ملف/فيديو (1 حتى 20)</label>
+    <input id="admobEvery" type="number" value="3" min="1" max="20">
+    <label style="font-size:12px;color:#666;">عدد الجلسات الأولى للمستخدم الجديد بلا إعلان كامل (0 حتى 20)</label>
+    <input id="admobSkip" type="number" value="2" min="0" max="20">
+    <button onclick="saveAdmobSettings()">حفظ</button>
+    <p id="admobProgressText"></p>
+  </div>
   <div class="card" id="card-broadcast">
     <h2>📤 إرسال إشعار لجميع المستخدمين</h2>
     <p style="font-size:12px;color:#666;margin-bottom:8px;">كيوصل كإشعار حتى للي التطبيق مسدود عندهم، والضغط عليه كيوديهم لصفحة احترافية بشاشة كاملة</p>
@@ -634,7 +654,7 @@ auth.onAuthStateChanged(user => {
     loadContentList();
     loadPagesList();
     loadVideosList();
-    loadAnnouncement();
+    loadAnnouncement(); loadAdmobSettings();
     loadSectionsConfig();
     loadChaptersList();
     loadVideoChaptersList();
@@ -661,6 +681,33 @@ document.getElementById("annImageInput").addEventListener("change", (e) => {
   preview.src = URL.createObjectURL(file);
   preview.classList.remove("hidden");
 });
+
+
+async function loadAdmobSettings() {
+  try {
+    const d = await db.collection("app_config").doc("ads").get();
+    if (!d.exists) return;
+    const x = d.data();
+    if (typeof x.interstitialEnabled === "boolean") document.getElementById("admobOn").checked = x.interstitialEnabled;
+    if (x.gapMinutes) document.getElementById("admobGap").value = x.gapMinutes;
+    if (x.everyN) document.getElementById("admobEvery").value = x.everyN;
+    if (x.skipSessions !== undefined) document.getElementById("admobSkip").value = x.skipSessions;
+  } catch (e) {}
+}
+async function saveAdmobSettings() {
+  const clamp = (v, a, b, def) => { v = parseInt(v, 10); return isNaN(v) ? def : Math.min(b, Math.max(a, v)); };
+  const out = document.getElementById("admobProgressText");
+  try {
+    await db.collection("app_config").doc("ads").set({
+      interstitialEnabled: document.getElementById("admobOn").checked,
+      gapMinutes: clamp(document.getElementById("admobGap").value, 1, 60, 4),
+      everyN: clamp(document.getElementById("admobEvery").value, 1, 20, 3),
+      skipSessions: clamp(document.getElementById("admobSkip").value, 0, 20, 2),
+      updatedAt: Date.now()
+    }, { merge: true });
+    out.textContent = "تم الحفظ ✅";
+  } catch (e) { out.textContent = "فشل الحفظ: " + e.message; }
+}
 
 async function loadAnnouncement() {
   const doc = await db.collection("app_announcement").doc("current").get();
@@ -1318,6 +1365,15 @@ async function addPdfLink() {
     return alert("الرابط خاصو يبدا بـ https://");
   }
 
+  const linkType = document.getElementById("pdfLinkType").value;
+  if (linkType === "pdf") {
+    let pathOnly = url.split("#")[0].split("?")[0];
+    try { pathOnly = decodeURIComponent(pathOnly); } catch (e) {}
+    if (!/\.pdf$/i.test(pathOnly)) {
+      return alert("هاد الرابط ماشي ملف PDF (ما كيسالاش بـ .pdf). إلا كان صفحة ويب، بدل النوع لـ 'رابط خارجي'. ملفات Word وPowerPoint ما كيتحلوش فالتطبيق: حولهم لـ PDF قبل.");
+    }
+  }
+
   let coverImageUrl = "";
   const coverFile = document.getElementById("pdfCoverInput").files[0];
   if (coverFile) {
@@ -1348,7 +1404,8 @@ async function addPdfLink() {
     description: document.getElementById("pdfDescription").value.trim(),
     fileSizeKb: 0,
     isNew: true,
-    uploadedAt: Date.now()
+    uploadedAt: Date.now(),
+    linkOnly: linkType === "link"
   });
   progressText.textContent = "تم الحفظ بنجاح ✅";
   document.getElementById("pdfTitle").value = "";
