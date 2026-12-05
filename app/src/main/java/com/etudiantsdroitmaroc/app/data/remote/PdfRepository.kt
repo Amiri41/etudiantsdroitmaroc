@@ -32,7 +32,7 @@ class PdfRepository(private val context: Context) {
             .collection("pdfs")
             .get(source)
             .await()
-        return snapshot.toObjects()
+        return snapshot.toObjects<PdfDocument>().filter { !it.hidden }
     }
 
     suspend fun isDownloaded(pdfId: String): Boolean {

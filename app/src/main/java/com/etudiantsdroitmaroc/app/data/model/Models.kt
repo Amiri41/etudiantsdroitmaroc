@@ -49,7 +49,9 @@ data class PdfDocument(
     var isNew: Boolean = false,
     var uploadedAt: Long = System.currentTimeMillis(),
     /** true = رابط خارجي (صفحة ويب): كيتحل مباشرة فالمتصفح بلا قارئ PDF */
-    var linkOnly: Boolean = false
+    var linkOnly: Boolean = false,
+    /** true = مخبي مؤقتا من التطبيق (البيانات كتبقى) */
+    var hidden: Boolean = false
 )
 
 /** منشور فالمنتدى (مرتبط بمادة أو عام) */
