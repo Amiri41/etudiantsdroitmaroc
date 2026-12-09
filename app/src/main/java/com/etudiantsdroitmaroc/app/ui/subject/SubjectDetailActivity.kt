@@ -128,12 +128,20 @@ class SubjectDetailActivity : AppCompatActivity() {
         }
     }
 
+    /** الحجم كيبان فالبطاقة غير للملفات الكبار (5 ميغا وفوق) باش المستخدم يعرف شحال غيتحمل */
+    private fun withSize(p: PdfDocument): String {
+        val mb = p.fileSizeKb / 1024
+        if (mb < 5) return p.description
+        val size = "الحجم: $mb ميغا"
+        return if (p.description.isBlank()) size else p.description + "\n" + size
+    }
+
     private fun render() {
         adapter.submitList(pdfs.map { p ->
             ContentCard(
                 id = p.id,
                 title = p.title,
-                description = p.description,
+                description = withSize(p),
                 imageUrl = p.coverImageUrl,
                 placeholderRes = R.drawable.ic_pdf,
                 downloaded = downloadedIds.contains(p.id)

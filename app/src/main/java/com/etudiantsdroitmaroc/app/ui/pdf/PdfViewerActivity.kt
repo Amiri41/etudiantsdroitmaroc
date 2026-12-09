@@ -155,20 +155,79 @@ class PdfViewerActivity : AppCompatActivity() {
         }
     }
 
+    /** ملف مؤقت لكل رابط: ملي كيتحمل مرة، فتح نفس الكتاب مرة أخرى كيكون فوري */
+    private fun cachedFileFor(url: String): File {
+        val dir = File(cacheDir, "remote_pdfs")
+        if (!dir.exists()) dir.mkdirs()
+        val name = java.security.MessageDigest.getInstance("SHA-1")
+            .digest(url.toByteArray()).joinToString("") { "%02x".format(it) }
+        return File(dir, "$name.pdf")
+    }
+
+    /** كنخلي غير آخر ~300 ميغا من الملفات المؤقتة، ونمسحو الأقدم */
+    private fun trimCache(keep: File) {
+        val dir = keep.parentFile ?: return
+        val files = dir.listFiles()?.filter { it != keep }?.sortedBy { it.lastModified() } ?: return
+        var total = files.sumOf { it.length() } + keep.length()
+        val limit = 300L * 1024 * 1024
+        for (f in files) {
+            if (total <= limit) break
+            total -= f.length()
+            f.delete()
+        }
+    }
+
     private fun loadRemotePdf(url: String) {
         lifecycleScope.launch {
             try {
-                val tempFile = withContext(Dispatchers.IO) {
+                val cached = cachedFileFor(url)
+                val hit = withContext(Dispatchers.IO) {
+                    cached.exists() && cached.length() > 0 && PdfRepository(applicationContext).isRealPdf(cached.absolutePath)
+                }
+                if (hit) {
+                    cached.setLastModified(System.currentTimeMillis())
+                    binding.tvDownloadProgress.visibility = View.GONE
+                    openFile(cached)
+                    return@launch
+                }
+                binding.tvDownloadProgress.visibility = View.VISIBLE
+                binding.tvDownloadProgress.text = "جاري التحميل…"
+                val file = withContext(Dispatchers.IO) {
                     val client = OkHttpClient()
                     val response = client.newCall(Request.Builder().url(url).build()).execute()
-                    if (!response.isSuccessful) throw java.io.IOException("HTTP ${response.code}")
-                    val file = File(cacheDir, "temp_view.pdf")
-                    response.body?.byteStream()?.use { input ->
-                        file.outputStream().use { output -> input.copyTo(output) }
+                    response.use { resp ->
+                        if (!resp.isSuccessful) throw java.io.IOException("HTTP ${resp.code}")
+                        val body = resp.body ?: throw java.io.IOException("empty")
+                        val total = body.contentLength()
+                        val part = File(cached.parentFile, cached.name + ".part")
+                        var done = 0L
+                        var lastPct = -1
+                        body.byteStream().use { input ->
+                            part.outputStream().use { output ->
+                                val buf = ByteArray(64 * 1024)
+                                while (true) {
+                                    val n = input.read(buf)
+                                    if (n < 0) break
+                                    output.write(buf, 0, n)
+                                    done += n
+                                    val pct = if (total > 0) ((done * 100) / total).toInt() else -1
+                                    if (pct != lastPct) {
+                                        lastPct = pct
+                                        val doneMb = done / (1024 * 1024)
+                                        val text = if (total > 0) "جاري التحميل… $pct٪ ($doneMb / ${total / (1024 * 1024)} ميغا)" else "جاري التحميل… $doneMb ميغا"
+                                        withContext(Dispatchers.Main) { binding.tvDownloadProgress.text = text }
+                                    }
+                                }
+                            }
+                        }
+                        if (cached.exists()) cached.delete()
+                        if (!part.renameTo(cached)) throw java.io.IOException("rename")
                     }
-                    file
+                    trimCache(cached)
+                    cached
                 }
-                openFile(tempFile)
+                binding.tvDownloadProgress.visibility = View.GONE
+                openFile(file)
             } catch (e: Exception) {
                 if (e is CancellationException) throw e
                 Toast.makeText(this@PdfViewerActivity, "تحتاج انترنت باش تفتح هاد الملف", Toast.LENGTH_SHORT).show()
