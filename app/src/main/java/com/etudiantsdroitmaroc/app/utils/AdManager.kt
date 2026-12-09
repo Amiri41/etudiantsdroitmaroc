@@ -64,11 +64,13 @@ object AdManager {
             app, AdIds.INTERSTITIAL, AdRequest.Builder().build(),
             object : InterstitialAdLoadCallback() {
                 override fun onAdLoaded(ad: InterstitialAd) {
+                    AdDiag.log(app, "ad_ok", "interstitial")
                     interstitialLoading = false
                     interstitialRetries = 0
                     interstitialAd = ad
                 }
                 override fun onAdFailedToLoad(error: LoadAdError) {
+                    AdDiag.log(app, "ad_fail", "interstitial", error.code, error.message)
                     interstitialLoading = false
                     interstitialAd = null
                     // نعاودو نجربو (ماكسيمم 3 مرات) باش ما نبقاوش بلا إعلان جاهز
@@ -143,11 +145,13 @@ object AdManager {
             app, AdIds.REWARDED, AdRequest.Builder().build(),
             object : RewardedAdLoadCallback() {
                 override fun onAdLoaded(ad: RewardedAd) {
+                    AdDiag.log(app, "ad_ok", "rewarded")
                     rewardedLoading = false
                     rewardedRetries = 0
                     rewardedAd = ad
                 }
                 override fun onAdFailedToLoad(error: LoadAdError) {
+                    AdDiag.log(app, "ad_fail", "rewarded", error.code, error.message)
                     rewardedLoading = false
                     rewardedAd = null
                     if (rewardedRetries < MAX_RETRIES) {

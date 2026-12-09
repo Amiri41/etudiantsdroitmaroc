@@ -14,6 +14,12 @@ object BannerAdHelper {
         val adView = AdView(context)
         adView.setAdSize(AdSize.BANNER)
         adView.adUnitId = AdIds.BANNER
+        adView.adListener = object : com.google.android.gms.ads.AdListener() {
+            override fun onAdLoaded() { AdDiag.log(context, "ad_ok", "banner") }
+            override fun onAdFailedToLoad(error: com.google.android.gms.ads.LoadAdError) {
+                AdDiag.log(context, "ad_fail", "banner", error.code, error.message)
+            }
+        }
         container.addView(adView)
         adView.loadAd(AdRequest.Builder().build())
     }

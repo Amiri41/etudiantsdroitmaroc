@@ -25,6 +25,7 @@ object ConsentManager {
         val info = UserMessagingPlatform.getConsentInformation(app)
         val done = AtomicBoolean(false)
         val finish = {
+            AdDiag.log(app, "consent_state", if (info.canRequestAds()) "can_request" else "cannot_request", info.consentStatus)
             if (info.canRequestAds()) startAds(app)
             if (done.compareAndSet(false, true)) onDone()
         }
@@ -39,7 +40,10 @@ object ConsentManager {
                 {
                     UserMessagingPlatform.loadAndShowConsentFormIfRequired(activity) { _ -> finish() }
                 },
-                { _ -> finish() }
+                { err ->
+                    AdDiag.log(app, "consent_error", "update_failed", err.errorCode, err.message)
+                    finish()
+                }
             )
         } catch (_: Exception) {
             finish()
