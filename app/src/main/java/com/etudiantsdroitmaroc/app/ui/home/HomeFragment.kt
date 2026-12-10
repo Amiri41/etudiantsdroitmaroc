@@ -135,6 +135,12 @@ class HomeFragment : Fragment() {
         frame.addView(adView, FrameLayout.LayoutParams(
             ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL
         ))
+        adView.adListener = object : com.google.android.gms.ads.AdListener() {
+            override fun onAdLoaded() { com.etudiantsdroitmaroc.app.utils.AdDiag.log(ctx, "ad_ok", "banner_home") }
+            override fun onAdFailedToLoad(error: com.google.android.gms.ads.LoadAdError) {
+                com.etudiantsdroitmaroc.app.utils.AdDiag.log(ctx, "ad_fail", "banner_home", error.code, error.message)
+            }
+        }
         adViews.add(adView)
         if (com.etudiantsdroitmaroc.app.utils.ConsentManager.canRequestAds(ctx)) {
             adView.loadAd(AdRequest.Builder().build())
