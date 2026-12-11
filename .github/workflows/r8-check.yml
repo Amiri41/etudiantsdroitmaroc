@@ -1,0 +1,30 @@
+name: R8 size check (temporary)
+on:
+  push:
+    branches: [ r8-dex-fix ]
+  workflow_dispatch:
+
+jobs:
+  size-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v3
+        with:
+          gradle-version: '8.11.1'
+      - name: Build unsigned release AAB with R8
+        run: gradle bundleRelease --stacktrace > r8_build.log 2>&1 || { tail -n 60 r8_build.log; exit 1; }
+      - name: Report DEX sizes
+        run: |
+          echo "== AAB contents (dex):"
+          unzip -l app/build/outputs/bundle/release/app-release.aab | grep -E '\.dex' || true
+          echo "== total dex bytes:"
+          unzip -l app/build/outputs/bundle/release/app-release.aab | awk '/\.dex/{s+=$1} END{printf "%.2f MB\n", s/1048576}'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: r8-release-aab
+          path: app/build/outputs/bundle/release/app-release.aab
