@@ -9,7 +9,9 @@ import android.view.ViewGroup
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
 import com.etudiantsdroitmaroc.app.R
+import com.etudiantsdroitmaroc.app.data.model.PdfDocument
 import com.etudiantsdroitmaroc.app.data.remote.AppConfigRepository
+import com.etudiantsdroitmaroc.app.data.remote.PdfRepository
 import com.etudiantsdroitmaroc.app.databinding.FragmentHomeBinding
 import com.etudiantsdroitmaroc.app.databinding.ItemHomeRecentBinding
 import com.etudiantsdroitmaroc.app.ui.pdf.PdfViewerActivity
@@ -49,6 +51,7 @@ class HomeFragment : Fragment() {
         binding.btnGeneral.setOnClickListener { openSection("research", "بحوث ومقالات") }
 
         BannerAdHelper.attach(requireContext(), binding.bannerAdContainer)
+        loadNewItems()
 
         viewLifecycleOwner.lifecycleScope.launch {
             appConfigRepository.getCachedSectionsConfig()?.let { applyVisibility(it) }
@@ -69,6 +72,43 @@ class HomeFragment : Fragment() {
     override fun onResume() {
         super.onResume()
         bindRecents()
+    }
+
+    /** "جديد هاد الأسبوع": آخر الملفات المضافة فكل الأقسام (collection group على pdfs) */
+    private fun loadNewItems() {
+        viewLifecycleOwner.lifecycleScope.launch {
+            val items: List<PdfDocument> = try {
+                PdfRepository(requireContext()).getLatestPdfs(12).take(4)
+            } catch (e: Exception) {
+                if (e is kotlinx.coroutines.CancellationException) throw e
+                emptyList() // بلا إنترنت ولا بلا فهرس: القسم كيبقى مخبي، الرئيسية ما كتتوقفش
+            }
+            val b = _binding ?: return@launch
+            b.llNewItems.removeAllViews()
+            if (items.isEmpty()) {
+                b.llNew.visibility = View.GONE
+                return@launch
+            }
+            b.llNew.visibility = View.VISIBLE
+            items.forEach { pdf ->
+                val row = ItemHomeRecentBinding.inflate(layoutInflater, b.llNewItems, false)
+                row.tvRecentTitle.text = pdf.title.ifBlank { "بلا عنوان" }
+                val whenText = if (pdf.uploadedAt > 0)
+                    DateUtils.getRelativeTimeSpanString(pdf.uploadedAt).toString() else ""
+                row.tvRecentMeta.text = if (whenText.isBlank()) "PDF" else "PDF · $whenText"
+                row.ivRecentIcon.setImageResource(R.drawable.ic_pdf)
+                row.root.setOnClickListener {
+                    startActivity(
+                        Intent(requireContext(), PdfViewerActivity::class.java)
+                            .putExtra("pdfId", pdf.id)
+                            .putExtra("title", pdf.title)
+                            .putExtra("subjectId", pdf.subjectId)
+                            .putExtra("remoteUrl", pdf.storageUrl)
+                    )
+                }
+                b.llNewItems.addView(row.root)
+            }
+        }
     }
 
     /** "آخر ما تصفحتي": آخر 3 ملفات/فيديوهات محلولة من هاد التلفون */

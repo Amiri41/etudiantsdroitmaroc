@@ -11,6 +11,14 @@
   ],
   "fieldOverrides": [
     {
+      "collectionGroup": "pdfs",
+      "fieldPath": "uploadedAt",
+      "indexes": [
+        { "order": "ASCENDING", "queryScope": "COLLECTION_GROUP" },
+        { "order": "DESCENDING", "queryScope": "COLLECTION_GROUP" }
+      ]
+    },
+    {
       "collectionGroup": "comments",
       "fieldPath": "authorUid",
       "indexes": [

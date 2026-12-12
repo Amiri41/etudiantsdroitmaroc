@@ -4,6 +4,7 @@ import android.content.Context
 import com.etudiantsdroitmaroc.app.data.local.AppDatabase
 import com.etudiantsdroitmaroc.app.data.local.DownloadedPdfEntity
 import com.etudiantsdroitmaroc.app.data.model.PdfDocument
+import com.google.firebase.firestore.Query
 import com.google.firebase.firestore.Source
 import com.google.firebase.firestore.ktx.firestore
 import com.google.firebase.ktx.Firebase
@@ -40,6 +41,22 @@ class PdfRepository(private val context: Context) {
         return snapshot.documents
             .mapNotNull { doc -> doc.toObject(PdfDocument::class.java)?.also { it.id = doc.id } }
             .filter { !it.hidden && it.id.isNotBlank() }
+    }
+
+    /**
+     * آخر الملفات المضافة فجميع المواد (collection group على uploadedAt).
+     * كيرجع غير الملفات الظاهرة واللي ماشي روابط خارجية.
+     */
+    suspend fun getLatestPdfs(limit: Long = 12): List<PdfDocument> {
+        val snapshot = firestore.collectionGroup("pdfs")
+            .orderBy("uploadedAt", Query.Direction.DESCENDING)
+            .limit(limit)
+            .get()
+            .await()
+        // نفس القاعدة: المعرف كيتاخد من الوثيقة، باش كل بطاقة تحل الملف ديالها
+        return snapshot.documents
+            .mapNotNull { doc -> doc.toObject(PdfDocument::class.java)?.also { it.id = doc.id } }
+            .filter { !it.hidden && !it.linkOnly && it.id.isNotBlank() }
     }
 
     suspend fun isDownloaded(pdfId: String): Boolean {
