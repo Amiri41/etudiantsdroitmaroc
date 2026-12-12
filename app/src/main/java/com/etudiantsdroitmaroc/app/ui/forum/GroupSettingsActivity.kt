@@ -14,6 +14,7 @@ import com.etudiantsdroitmaroc.app.data.remote.GroupRepository
 import com.etudiantsdroitmaroc.app.databinding.ActivityGroupSettingsBinding
 import com.etudiantsdroitmaroc.app.utils.ImageUploader
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.tasks.await
 
 class GroupSettingsActivity : AppCompatActivity() {
 
