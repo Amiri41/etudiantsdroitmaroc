@@ -33,6 +33,17 @@
                 android:scaleType="centerCrop"
                 android:background="@color/navy_dark" />
 
+            <TextView
+                android:id="@+id/tvCardInitial"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center"
+                android:alpha="0.9"
+                android:textColor="@color/white"
+                android:textSize="44sp"
+                android:textStyle="bold"
+                android:visibility="gone" />
+
             <ImageView
                 android:id="@+id/ivCardPlay"
                 android:layout_width="56dp"
@@ -62,10 +73,9 @@
             android:paddingStart="12dp"
             android:paddingEnd="12dp"
             android:paddingTop="10dp"
-            android:singleLine="true"
-            android:ellipsize="marquee"
-            android:marqueeRepeatLimit="marquee_forever"
-            android:focusable="true"
+            android:ellipsize="end"
+            android:maxLines="2"
+            android:minHeight="44dp"
             android:textColor="@color/text_primary"
             android:textSize="15sp"
             android:textStyle="bold" />
