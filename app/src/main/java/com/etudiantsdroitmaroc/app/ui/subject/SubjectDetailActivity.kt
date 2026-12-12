@@ -25,7 +25,9 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.tasks.await
 
 /**
@@ -107,7 +109,11 @@ class SubjectDetailActivity : AppCompatActivity() {
         lastPdfs = list
         pdfs = list
         downloadedIds.clear()
-        list.forEach { if (repository.isDownloaded(it.id)) downloadedIds.add(it.id) }
+        list.forEach {
+            if (repository.isDownloaded(it.id) ||
+                (!it.linkOnly && withContext(Dispatchers.IO) { com.etudiantsdroitmaroc.app.data.local.PdfCache.find(applicationContext, it.storageUrl) } != null)
+            ) downloadedIds.add(it.id)
+        }
         render()
         binding.tvEmpty.visibility = if (list.isEmpty()) View.VISIBLE else View.GONE
         return true
