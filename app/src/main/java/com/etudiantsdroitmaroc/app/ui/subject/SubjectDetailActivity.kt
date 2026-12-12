@@ -19,7 +19,6 @@ import com.etudiantsdroitmaroc.app.utils.AdManager
 import com.etudiantsdroitmaroc.app.utils.ErrorUtils
 import com.google.firebase.firestore.Source
 import com.google.firebase.firestore.ktx.firestore
-import com.google.firebase.firestore.ktx.toObjects
 import com.google.firebase.ktx.Firebase
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
@@ -79,6 +78,8 @@ class SubjectDetailActivity : AppCompatActivity() {
 
     private fun load() {
         lifecycleScope.launch {
+            // نحيّدو التحميلات الخايبة (بلا معرف / ملف تمسح) قبل ما نعرضو، باش ما يتحلش ملف غالط
+            try { repository.cleanupBrokenDownloads() } catch (_: Exception) {}
             var shown = false
             try {
                 shown = fetchAndRender(Source.CACHE)
@@ -107,7 +108,7 @@ class SubjectDetailActivity : AppCompatActivity() {
         lastPdfs = list
         pdfs = list
         downloadedIds.clear()
-        list.forEach { if (repository.isDownloaded(it.id)) downloadedIds.add(it.id) }
+        list.forEach { if (repository.hasLocalCopy(it)) downloadedIds.add(it.id) }
         render()
         binding.tvEmpty.visibility = if (list.isEmpty()) View.VISIBLE else View.GONE
         return true
@@ -120,8 +121,9 @@ class SubjectDetailActivity : AppCompatActivity() {
         val subjects = Firebase.firestore.collection("subjects")
             .whereIn("section", sections)
             .get(source).await()
-            .toObjects<Subject>()
-            .filter { it.active }
+            .documents
+            .mapNotNull { doc -> doc.toObject(Subject::class.java)?.also { it.id = doc.id } }
+            .filter { it.active && it.id.isNotBlank() }
             .sortedWith(compareBy({ order[it.section] ?: 0 }, { it.orderIndex }))
         return coroutineScope {
             subjects.map { s -> async { repository.getPdfsForSubject(s.id, source) } }.awaitAll().flatten()
@@ -183,6 +185,13 @@ class SubjectDetailActivity : AppCompatActivity() {
     private fun openPdf(pdf: PdfDocument) {
         lifecycleScope.launch {
             var localPath = repository.getLocalPath(pdf.id)
+            if (localPath != null && !repository.isOwnLocalCopy(pdf.id, localPath)) {
+                // سطر قديم كيشارك ملف آخر: نمسخوه ونعرضو التحميل من جديد
+                repository.deleteOfflineCopy(pdf.id)
+                downloadedIds.remove(pdf.id)
+                render()
+                localPath = null
+            }
             if (localPath != null && !repository.isRealPdf(localPath)) {
                 // نسخة محملة بالغلط (صفحة ويب محفوظة كـ PDF): نمسحوها ونفتحو الرابط
                 repository.deleteOfflineCopy(pdf.id)

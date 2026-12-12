@@ -16,7 +16,6 @@ import com.etudiantsdroitmaroc.app.ui.subject.SubjectDetailActivity
 import com.etudiantsdroitmaroc.app.utils.ErrorUtils
 import com.google.firebase.firestore.Source
 import com.google.firebase.firestore.ktx.firestore
-import com.google.firebase.firestore.ktx.toObjects
 import com.google.firebase.ktx.Firebase
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
@@ -91,8 +90,9 @@ class SectionActivity : AppCompatActivity() {
             Firebase.firestore.collection("subjects")
                 .whereEqualTo("chapterId", cid)
                 .get(source).await()
-                .toObjects<Subject>()
-                .filter { it.active && it.section == section }
+                .documents
+                .mapNotNull { doc -> doc.toObject(Subject::class.java)?.also { it.id = doc.id } }
+                .filter { it.active && it.section == section && it.id.isNotBlank() }
                 .sortedBy { it.orderIndex }
                 .map { NavItem(it.id, it.name) }
         }
