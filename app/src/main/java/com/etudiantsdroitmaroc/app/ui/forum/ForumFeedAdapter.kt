@@ -47,6 +47,9 @@ class ForumFeedAdapter(
         binding.tvLikeLabel.text = if (liked && r != "👍") r else "إعجاب"
         binding.ivLikeIcon.imageTintList = android.content.res.ColorStateList.valueOf(c)
         binding.tvLikeLabel.setTextColor(c)
+        binding.btnLike.backgroundTintList = android.content.res.ColorStateList.valueOf(
+            android.graphics.Color.parseColor(if (liked) "#E8F1FF" else "#F3F7FD")
+        )
     }
 
     /** كنعرفو واش المستخدم دار إعجاب (قراءة وحدة لكل منشور) باش يتلون الزر بحال فيسبوك */
@@ -90,6 +93,7 @@ class ForumFeedAdapter(
         val binding = (holder as PostVH).binding
         binding.tvAuthorName.text = post.authorName
         binding.tvTime.text = DateUtils.getRelativeTimeSpanString(post.createdAt)
+        bindCategory(binding, post)
         binding.tvCommentsCount.text = post.commentsCount.toString()
         binding.btnLike.tag = post.id
         applyLikeState(binding, likedIds.contains(post.id))
@@ -102,10 +106,19 @@ class ForumFeedAdapter(
         }
 
         if (post.imageUrl.isNotEmpty()) {
-            binding.ivPostImage.visibility = android.view.View.VISIBLE
+            binding.imageCard.visibility = android.view.View.VISIBLE
             com.etudiantsdroitmaroc.app.utils.ImageLoader.load(binding.ivPostImage, post.imageUrl)
+            binding.imageCard.setOnClickListener {
+                val viewer = android.content.Intent(
+                    context,
+                    com.etudiantsdroitmaroc.app.ui.common.ImageFullscreenActivity::class.java
+                )
+                viewer.putExtra("url", post.imageUrl)
+                context.startActivity(viewer)
+            }
         } else {
-            binding.ivPostImage.visibility = android.view.View.GONE
+            binding.imageCard.visibility = android.view.View.GONE
+            binding.imageCard.setOnClickListener(null)
         }
         val openAuthorProfile = android.view.View.OnClickListener {
             val intent = android.content.Intent(context, com.etudiantsdroitmaroc.app.ui.userprofile.UserProfileActivity::class.java)
@@ -166,15 +179,19 @@ class ForumFeedAdapter(
                 popup.show()
             }
         } else {
+            // حساب الإدارة: كيقدر يحيد أي منشور
+            val iAmAdmin = OfficialAccounts.isOfficial(myUid.orEmpty())
             binding.btnPostMenu.setOnClickListener { anchor ->
                 val popup = android.widget.PopupMenu(context, anchor)
                 popup.menu.add("مشاركة")
                 popup.menu.add("إبلاغ")
+                if (iAmAdmin) popup.menu.add("حذف المنشور")
                 popup.menu.add("حظر ${post.authorName}")
                 popup.setOnMenuItemClickListener { item ->
                     when (item.title) {
                         "مشاركة" -> sharePost(post)
                         "إبلاغ" -> onReportClick(post)
+                        "حذف المنشور" -> onDeleteClick(post)
                         else -> onBlockClick(post)
                     }
                     true
@@ -182,6 +199,26 @@ class ForumFeedAdapter(
                 popup.show()
             }
         }
+    }
+
+    /** شريحة الفئة: الإعلان من الحساب الرسمي، وباقي المنشورات حسب الفئة المختارة */
+    private fun bindCategory(binding: ItemPostBinding, post: Post) {
+        val label: String
+        val bg: String
+        val fg: String
+        if (OfficialAccounts.isOfficial(post.authorUid)) {
+            label = "إعلان"; bg = "#FBF0D9"; fg = "#9C6C16"
+        } else if (post.category == "ملخص") {
+            label = "ملخص"; bg = "#DDF5E9"; fg = "#0D8A4E"
+        } else if (post.category == "نقاش") {
+            label = "نقاش"; bg = "#EFE4FE"; fg = "#6B2FC4"
+        } else {
+            label = "سؤال"; bg = "#E6F0FF"; fg = "#2B6CDF"
+        }
+        binding.tvCategory.text = label
+        binding.tvCategory.backgroundTintList =
+            android.content.res.ColorStateList.valueOf(android.graphics.Color.parseColor(bg))
+        binding.tvCategory.setTextColor(android.graphics.Color.parseColor(fg))
     }
 
     private fun showReactionPicker(anchor: android.view.View, onPick: (String) -> Unit) {
@@ -231,7 +268,18 @@ class ForumFeedAdapter(
             val stripped = HASHTAG.replace(content, "").replace(Regex("[ \\t]{2,}"), " ").trim()
             if (stripped.isEmpty()) content else stripped
         }
-        com.etudiantsdroitmaroc.app.utils.LinkifyHelper.setText(binding.tvContent, body)
+        // السطر الأول هو العنوان، وباقي النص كيبان تحت بخط أصغر
+        val cut = body.indexOf('\n')
+        val title = (if (cut > 0) body.substring(0, cut) else body).trim()
+        val rest = if (cut > 0) body.substring(cut + 1).trim() else ""
+        binding.tvTitle.text = title
+        if (rest.isEmpty()) {
+            binding.tvContent.text = ""
+            binding.tvContent.visibility = android.view.View.GONE
+        } else {
+            binding.tvContent.visibility = android.view.View.VISIBLE
+            com.etudiantsdroitmaroc.app.utils.LinkifyHelper.setText(binding.tvContent, rest)
+        }
         binding.llTags.removeAllViews()
         if (tags.isEmpty()) {
             binding.llTags.visibility = android.view.View.GONE

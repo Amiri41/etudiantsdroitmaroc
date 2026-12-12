@@ -103,6 +103,10 @@ class GroupChatActivity : AppCompatActivity() {
     private fun sendText() {
         val text = binding.etMessage.text?.toString()?.trim().orEmpty()
         if (text.isEmpty()) return
+        com.etudiantsdroitmaroc.app.utils.BadWordFilter.firstHit(this, text)?.let { hit ->
+            Toast.makeText(this, "فيه كلمة ماشي مناسبة: «$hit». بدلها باش تصيفط", Toast.LENGTH_SHORT).show()
+            return
+        }
         binding.etMessage.setText("")
         lifecycleScope.launch {
             repository.sendGroupTextMessage(groupId, text)

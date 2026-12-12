@@ -129,6 +129,130 @@
             android:textSize="15sp" />
     </LinearLayout>
 
+    <!-- شريط الكتابة + فلاتر الفئات (غير فتبويب المنشورات) -->
+    <LinearLayout
+        android:id="@+id/composerBlock"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="16dp"
+        android:layout_marginTop="10dp"
+        android:layout_marginEnd="16dp"
+        android:orientation="vertical">
+
+        <LinearLayout
+            android:id="@+id/composerBar"
+            android:layout_width="match_parent"
+            android:layout_height="52dp"
+            android:background="@drawable/bg_forum_search"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="12dp"
+            android:paddingEnd="12dp">
+
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="40dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_composer_field"
+                android:gravity="center_vertical"
+                android:paddingStart="14dp"
+                android:paddingEnd="14dp"
+                android:text="@string/forum_composer_hint"
+                android:textColor="@color/text_secondary"
+                android:textSize="13sp" />
+
+            <ImageView
+                android:layout_width="24dp"
+                android:layout_height="24dp"
+                android:layout_marginStart="10dp"
+                android:src="@drawable/ic_image"
+                app:tint="@color/text_secondary" />
+        </LinearLayout>
+
+        <HorizontalScrollView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:scrollbars="none">
+
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/chipAll"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/bg_chip_on"
+                    android:paddingStart="13dp"
+                    android:paddingTop="6dp"
+                    android:paddingEnd="13dp"
+                    android:paddingBottom="6dp"
+                    android:text="@string/forum_chip_all"
+                    android:textColor="@color/white"
+                    android:textSize="11.5sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/chipAnnounce"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="6dp"
+                    android:background="@drawable/bg_chip"
+                    android:paddingStart="13dp"
+                    android:paddingTop="6dp"
+                    android:paddingEnd="13dp"
+                    android:paddingBottom="6dp"
+                    android:text="@string/forum_chip_announce"
+                    android:textColor="@color/text_primary"
+                    android:textSize="11.5sp" />
+
+                <TextView
+                    android:id="@+id/chipQuestion"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="6dp"
+                    android:background="@drawable/bg_chip"
+                    android:paddingStart="13dp"
+                    android:paddingTop="6dp"
+                    android:paddingEnd="13dp"
+                    android:paddingBottom="6dp"
+                    android:text="@string/forum_chip_question"
+                    android:textColor="@color/text_primary"
+                    android:textSize="11.5sp" />
+
+                <TextView
+                    android:id="@+id/chipSummary"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="6dp"
+                    android:background="@drawable/bg_chip"
+                    android:paddingStart="13dp"
+                    android:paddingTop="6dp"
+                    android:paddingEnd="13dp"
+                    android:paddingBottom="6dp"
+                    android:text="@string/forum_chip_summary"
+                    android:textColor="@color/text_primary"
+                    android:textSize="11.5sp" />
+
+                <TextView
+                    android:id="@+id/chipDiscuss"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="6dp"
+                    android:background="@drawable/bg_chip"
+                    android:paddingStart="13dp"
+                    android:paddingTop="6dp"
+                    android:paddingEnd="13dp"
+                    android:paddingBottom="6dp"
+                    android:text="@string/forum_chip_discuss"
+                    android:textColor="@color/text_primary"
+                    android:textSize="11.5sp" />
+            </LinearLayout>
+        </HorizontalScrollView>
+    </LinearLayout>
+
     <FrameLayout
         android:layout_width="match_parent"
         android:layout_height="0dp"

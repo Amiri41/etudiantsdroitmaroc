@@ -46,6 +46,7 @@ class ForumFragment : Fragment() {
     private var allGroups: List<ForumGroup> = emptyList()
     private var friendUids: Set<String>? = null
     private var currentTab = TAB_PUBLIC
+    private var categoryFilter = "الكل"
     private var postsLoaded = false
     private var groupsLoaded = false
     private var fabOpen = false
@@ -147,9 +148,10 @@ class ForumFragment : Fragment() {
             onOpen = { openGroupChat(it) },
             onJoin = { joinGroup(it) }
         )
-        binding.rvGroups.layoutManager = GridLayoutManager(context, 2)
+        binding.rvGroups.layoutManager = LinearLayoutManager(context)
         binding.rvGroups.adapter = groupAdapter
         setupTabs()
+        setupComposerAndChips()
         loadGroups()
 
         com.etudiantsdroitmaroc.app.utils.BannerAdHelper.attach(requireContext(), binding.bannerAdContainer)
@@ -167,6 +169,40 @@ class ForumFragment : Fragment() {
 
     // ---------- التبويبات الثلاثة ----------
 
+    /** شريط الكتابة فوق المنشورات + شرائح الفئات */
+    private fun setupComposerAndChips() {
+        binding.composerBar.setOnClickListener { showNewPostDialog() }
+        binding.chipAll.setOnClickListener { setCategory("الكل") }
+        binding.chipAnnounce.setOnClickListener { setCategory("إعلانات") }
+        binding.chipQuestion.setOnClickListener { setCategory("أسئلة") }
+        binding.chipSummary.setOnClickListener { setCategory("ملخصات") }
+        binding.chipDiscuss.setOnClickListener { setCategory("نقاش") }
+        styleChips()
+    }
+
+    private fun setCategory(value: String) {
+        categoryFilter = value
+        styleChips()
+        applyFilters()
+    }
+
+    private fun styleChips() {
+        val ctx = requireContext()
+        val chips = listOf(
+            binding.chipAll to "الكل",
+            binding.chipAnnounce to "إعلانات",
+            binding.chipQuestion to "أسئلة",
+            binding.chipSummary to "ملخصات",
+            binding.chipDiscuss to "نقاش"
+        )
+        chips.forEach { (chip, value) ->
+            val on = categoryFilter == value
+            chip.setBackgroundResource(if (on) R.drawable.bg_chip_on else R.drawable.bg_chip)
+            chip.setTextColor(ContextCompat.getColor(ctx, if (on) R.color.white else R.color.text_primary))
+            chip.setTypeface(null, if (on) android.graphics.Typeface.BOLD else android.graphics.Typeface.NORMAL)
+        }
+    }
+
     private fun setupTabs() {
         binding.tabPublic.setOnClickListener { selectTab(TAB_PUBLIC) }
         binding.tabFriends.setOnClickListener { selectTab(TAB_FRIENDS) }
@@ -179,6 +215,7 @@ class ForumFragment : Fragment() {
         styleTab(binding.tabPublic, tab == TAB_PUBLIC)
         styleTab(binding.tabFriends, tab == TAB_FRIENDS)
         styleTab(binding.tabGroups, tab == TAB_GROUPS)
+        binding.composerBlock.visibility = if (tab == TAB_PUBLIC) View.VISIBLE else View.GONE
         binding.etSearch.hint = getString(
             if (tab == TAB_GROUPS) R.string.forum_search_groups else R.string.forum_search_posts
         )
@@ -226,6 +263,18 @@ class ForumFragment : Fragment() {
         if (currentTab == TAB_FRIENDS) {
             val friends = friendUids.orEmpty()
             posts = posts.filter { it.authorUid in friends }
+        }
+        if (categoryFilter != "الكل") {
+            posts = posts.filter { post ->
+                val official = com.etudiantsdroitmaroc.app.utils.OfficialAccounts.isOfficial(post.authorUid)
+                when (categoryFilter) {
+                    "إعلانات" -> official
+                    "أسئلة" -> !official && post.category != "ملخص" && post.category != "نقاش"
+                    "ملخصات" -> !official && post.category == "ملخص"
+                    "نقاش" -> !official && post.category == "نقاش"
+                    else -> true
+                }
+            }
         }
         if (query.isNotEmpty()) {
             posts = posts.filter {
@@ -302,6 +351,26 @@ class ForumFragment : Fragment() {
             Glide.with(this).load(uri).centerCrop().into(dialogBinding.ivPostImagePreview)
         }
         dialog.setOnDismissListener { postImagePreviewCallback = null }
+        var newCategory = "سؤال"
+        val catChips = listOf(
+            dialogBinding.chipCatQuestion to "سؤال",
+            dialogBinding.chipCatSummary to "ملخص",
+            dialogBinding.chipCatDiscuss to "نقاش"
+        )
+        fun styleCatChips() {
+            catChips.forEach { (chip, value) ->
+                val on = newCategory == value
+                chip.setBackgroundResource(if (on) R.drawable.bg_chip_on else R.drawable.bg_chip)
+                chip.setTextColor(
+                    ContextCompat.getColor(requireContext(), if (on) R.color.white else R.color.text_primary)
+                )
+                chip.setTypeface(null, if (on) android.graphics.Typeface.BOLD else android.graphics.Typeface.NORMAL)
+            }
+        }
+        catChips.forEach { (chip, value) ->
+            chip.setOnClickListener { newCategory = value; styleCatChips() }
+        }
+        styleCatChips()
         dialogBinding.btnPickPostImage.setOnClickListener { pickPostImageLauncher.launch("image/*") }
         dialogBinding.btnRemoveImage.setOnClickListener {
             pickedPostImageUri = null
@@ -314,6 +383,10 @@ class ForumFragment : Fragment() {
                 Toast.makeText(context, "اكتب شي حاجة أو زيد صورة قبل النشر", Toast.LENGTH_SHORT).show()
                 return@setOnClickListener
             }
+            com.etudiantsdroitmaroc.app.utils.BadWordFilter.firstHit(requireContext(), content)?.let { hit ->
+                Toast.makeText(context, "فيه كلمة ماشي مناسبة: «$hit». بدلها باش تنشر", Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
+            }
             dialogBinding.btnPublish.isEnabled = false
             dialogBinding.btnPublish.setText(R.string.post_dialog_publishing)
             viewLifecycleOwner.lifecycleScope.launch {
@@ -323,7 +396,7 @@ class ForumFragment : Fragment() {
                     val uploadResult = ImageUploader.uploadImage(requireContext(), imageUri)
                     imageUrl = uploadResult.getOrNull() ?: ""
                 }
-                val result = repository.createPost(content, imageUrl)
+                val result = repository.createPost(content, imageUrl, newCategory)
                 if (result.isSuccess) {
                     dialog.dismiss()
                     loadPosts()
@@ -354,6 +427,10 @@ class ForumFragment : Fragment() {
         dialogBinding.btnPublish.setOnClickListener {
             val content = dialogBinding.etPostContent.text?.toString()?.trim().orEmpty()
             if (content.isEmpty()) return@setOnClickListener
+            com.etudiantsdroitmaroc.app.utils.BadWordFilter.firstHit(requireContext(), content)?.let { hit ->
+                Toast.makeText(context, "فيه كلمة ماشي مناسبة: «$hit». بدلها باش تحفظ", Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
+            }
             dialogBinding.btnPublish.isEnabled = false
             viewLifecycleOwner.lifecycleScope.launch {
                 val result = repository.updatePost(post.id, content)

@@ -76,6 +76,10 @@ class CommentsActivity : AppCompatActivity() {
     private fun sendComment() {
         val text = binding.etComment.text?.toString()?.trim().orEmpty()
         if (text.isEmpty()) return
+        com.etudiantsdroitmaroc.app.utils.BadWordFilter.firstHit(this, text)?.let { hit ->
+            Toast.makeText(this, "فيه كلمة ماشي مناسبة: «$hit». بدلها باش تعلق", Toast.LENGTH_SHORT).show()
+            return
+        }
         binding.etComment.setText("")
         lifecycleScope.launch {
             repository.addComment(postId, text)

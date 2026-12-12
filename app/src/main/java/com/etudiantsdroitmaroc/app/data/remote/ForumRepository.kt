@@ -23,7 +23,7 @@ class ForumRepository {
         return snapshot.toObjects()
     }
 
-    suspend fun createPost(content: String, imageUrl: String = ""): Result<Unit> {
+    suspend fun createPost(content: String, imageUrl: String = "", category: String = "سؤال"): Result<Unit> {
         val user = auth.currentUser ?: return Result.failure(Exception("خاصك تسجل الدخول"))
         return try {
             val post = Post(
@@ -31,7 +31,8 @@ class ForumRepository {
                 authorName = user.displayName ?: "",
                 authorPhotoUrl = user.photoUrl?.toString() ?: "",
                 content = content,
-                imageUrl = imageUrl
+                imageUrl = imageUrl,
+                category = category
             )
             val docRef = firestore.collection("posts").document()
             post.id = docRef.id

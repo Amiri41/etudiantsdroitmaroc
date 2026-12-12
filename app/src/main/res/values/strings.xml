@@ -73,4 +73,14 @@
     <string name="group_dialog_desc_hint">اكتب وصفاً مختصراً يوضح فكرة المجموعة…</string>
     <string name="group_dialog_create">إنشاء المجموعة</string>
     <string name="group_dialog_creating">جاري الإنشاء…</string>
+    <string name="forum_composer_hint">شارك سؤال ولا صورة مع زملائك…</string>
+    <string name="forum_chip_all">الكل</string>
+    <string name="forum_chip_announce">إعلانات</string>
+    <string name="forum_chip_question">أسئلة</string>
+    <string name="forum_chip_summary">ملخصات</string>
+    <string name="forum_chip_discuss">نقاش</string>
+    <string name="post_cat_question">سؤال</string>
+    <string name="post_cat_summary">ملخص</string>
+    <string name="post_cat_discuss">نقاش</string>
+    <string name="post_blocked_word">فيه كلمة ماشي مناسبة: «%1$s». بدلها باش تنشر</string>
 </resources>

@@ -65,7 +65,8 @@ data class Post(
     var imageUrl: String = "",
     var likesCount: Int = 0,
     var commentsCount: Int = 0,
-    var createdAt: Long = System.currentTimeMillis()
+    var createdAt: Long = System.currentTimeMillis(),
+    var category: String = "سؤال" // سؤال / ملخص / نقاش (الإعلانات كتجي من الحساب الرسمي)
 )
 
 data class Comment(
