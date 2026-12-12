@@ -87,6 +87,18 @@ class ProfileFragment : Fragment() {
         binding.btnRateApp.setOnClickListener { com.etudiantsdroitmaroc.app.utils.ReviewPrompt.openStorePage(requireContext()) }
         binding.btnShareApp.setOnClickListener { com.etudiantsdroitmaroc.app.utils.ReviewPrompt.shareApp(requireContext()) }
 
+        binding.btnClearPdfCache.setOnClickListener {
+            val ctx = requireContext().applicationContext
+            viewLifecycleOwner.lifecycleScope.launch {
+                val mb = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                    val m = com.etudiantsdroitmaroc.app.data.local.PdfCache.sizeBytes(ctx) / (1024 * 1024)
+                    com.etudiantsdroitmaroc.app.data.local.PdfCache.clear(ctx)
+                    m
+                }
+                android.widget.Toast.makeText(ctx, "تم مسح $mb ميغا من الملفات المخزنة", android.widget.Toast.LENGTH_SHORT).show()
+            }
+        }
+
         updatePresenceButton()
         binding.btnPresence.setOnClickListener {
             val ctx = requireContext()
