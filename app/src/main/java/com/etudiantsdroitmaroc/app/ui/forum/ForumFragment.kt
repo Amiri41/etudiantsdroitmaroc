@@ -560,7 +560,10 @@ class ForumFragment : Fragment() {
                     iconUrl = result.getOrNull() ?: ""
                 }
                 try {
-                    groupRepository.createGroup(name, description, iconUrl)
+                    groupRepository.createGroup(
+                        name, description, iconUrl,
+                        dialogBinding.cbPrivateGroup.isChecked
+                    )
                     dialog.dismiss()
                     Toast.makeText(context, "تم إنشاء المجموعة ✅", Toast.LENGTH_SHORT).show()
                     loadGroups()

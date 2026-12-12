@@ -18,7 +18,7 @@ class GroupRepository {
     private val auth = FirebaseAuth.getInstance()
     private val myUid get() = auth.currentUser?.uid.orEmpty()
 
-    suspend fun createGroup(name: String, description: String, iconUrl: String): String {
+    suspend fun createGroup(name: String, description: String, iconUrl: String, isPrivate: Boolean = false): String {
         val docRef = firestore.collection("forum_groups").document()
         val group = ForumGroup(
             id = docRef.id,
@@ -27,7 +27,8 @@ class GroupRepository {
             iconUrl = iconUrl,
             creatorUid = myUid,
             creatorName = auth.currentUser?.displayName ?: "",
-            memberUids = listOf(myUid)
+            memberUids = listOf(myUid),
+            isPrivate = isPrivate
         )
         docRef.set(group).await()
         return docRef.id
