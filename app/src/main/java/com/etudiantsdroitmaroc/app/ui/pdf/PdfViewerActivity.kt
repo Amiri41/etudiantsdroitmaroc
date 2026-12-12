@@ -10,6 +10,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.etudiantsdroitmaroc.app.R
+import com.etudiantsdroitmaroc.app.data.local.PdfCache
 import com.etudiantsdroitmaroc.app.data.model.PdfDocument
 import com.etudiantsdroitmaroc.app.data.remote.PdfRepository
 import com.etudiantsdroitmaroc.app.databinding.ActivityPdfViewerBinding
@@ -155,45 +156,24 @@ class PdfViewerActivity : AppCompatActivity() {
         }
     }
 
-    /** ملف مؤقت لكل رابط: ملي كيتحمل مرة، فتح نفس الكتاب مرة أخرى كيكون فوري */
-    private fun cachedFileFor(url: String): File {
-        val dir = File(cacheDir, "remote_pdfs")
-        if (!dir.exists()) dir.mkdirs()
-        val name = java.security.MessageDigest.getInstance("SHA-1")
-            .digest(url.toByteArray()).joinToString("") { "%02x".format(it) }
-        return File(dir, "$name.pdf")
-    }
-
-    /** كنخلي غير آخر ~300 ميغا من الملفات المؤقتة، ونمسحو الأقدم */
-    private fun trimCache(keep: File) {
-        val dir = keep.parentFile ?: return
-        val files = dir.listFiles()?.filter { it != keep }?.sortedBy { it.lastModified() } ?: return
-        var total = files.sumOf { it.length() } + keep.length()
-        val limit = 300L * 1024 * 1024
-        for (f in files) {
-            if (total <= limit) break
-            total -= f.length()
-            f.delete()
-        }
-    }
-
     private fun loadRemotePdf(url: String) {
         lifecycleScope.launch {
             try {
-                val cached = cachedFileFor(url)
-                val hit = withContext(Dispatchers.IO) {
-                    cached.exists() && cached.length() > 0 && PdfRepository(applicationContext).isRealPdf(cached.absolutePath)
+                val cached = PdfCache.fileFor(applicationContext, url)
+                val hitFile = withContext(Dispatchers.IO) {
+                    PdfCache.find(applicationContext, url)
+                        ?.takeIf { PdfRepository(applicationContext).isRealPdf(it.absolutePath) }
                 }
-                if (hit) {
-                    cached.setLastModified(System.currentTimeMillis())
+                if (hitFile != null) {
+                    PdfCache.touch(hitFile)
                     binding.tvDownloadProgress.visibility = View.GONE
-                    openFile(cached)
+                    openFile(hitFile)
                     return@launch
                 }
                 binding.tvDownloadProgress.visibility = View.VISIBLE
                 binding.tvDownloadProgress.text = "جاري التحميل…"
                 val file = withContext(Dispatchers.IO) {
-                    val client = OkHttpClient()
+                    val client = OkHttpClient.Builder().connectTimeout(20, java.util.concurrent.TimeUnit.SECONDS).readTimeout(30, java.util.concurrent.TimeUnit.SECONDS).build()
                     val response = client.newCall(Request.Builder().url(url).build()).execute()
                     response.use { resp ->
                         if (!resp.isSuccessful) throw java.io.IOException("HTTP ${resp.code}")
@@ -223,14 +203,15 @@ class PdfViewerActivity : AppCompatActivity() {
                         if (cached.exists()) cached.delete()
                         if (!part.renameTo(cached)) throw java.io.IOException("rename")
                     }
-                    trimCache(cached)
+                    PdfCache.trim(applicationContext, cached)
                     cached
                 }
                 binding.tvDownloadProgress.visibility = View.GONE
                 openFile(file)
             } catch (e: Exception) {
                 if (e is CancellationException) throw e
-                Toast.makeText(this@PdfViewerActivity, "تحتاج انترنت باش تفتح هاد الملف", Toast.LENGTH_SHORT).show()
+                try { PdfCache.fileFor(applicationContext, url).let { File(it.parentFile, it.name + ".part").delete() } } catch (_: Exception) {}
+                Toast.makeText(this@PdfViewerActivity, "هاد الملف ما تفتحش من قبل، تحتاج انترنت باش تفتحو أول مرة (من بعد غيتفتح بلا انترنت)", Toast.LENGTH_LONG).show()
                 finish()
             }
         }
