@@ -16,7 +16,10 @@ import com.google.android.gms.ads.nativead.NativeAd
 
 private const val TYPE_POST = 0
 private const val TYPE_AD = 1
-private const val AD_INTERVAL = 5 // إعلان واحد كل 5 منشورات
+// إعلان أصلي: الأول بعد 5 منشورات، ومن بعد واحد بعد كل 10 منشورات (5، 16، 27…)
+private const val FIRST_AD_AFTER = 5
+private const val THEN_EVERY = 10
+private const val AD_PERIOD = THEN_EVERY + 1
 private val HASHTAG = Regex("#[\\p{L}\\p{N}_]+")
 
 /**
@@ -30,7 +33,9 @@ class ForumFeedAdapter(
     private val onDeleteClick: (Post) -> Unit,
     private val onReportClick: (Post) -> Unit,
     private val onBlockClick: (Post) -> Unit,
-    private val onReact: (Post, String) -> Unit = { _, _ -> }
+    private val onReact: (Post, String) -> Unit = { _, _ -> },
+    /** false = بلا إعلانات (بحال دردشة المجموعة) */
+    private val showAds: Boolean = true
 ) :
     RecyclerView.Adapter<RecyclerView.ViewHolder>() {
 
@@ -71,8 +76,13 @@ class ForumFeedAdapter(
     inner class PostVH(val binding: ItemPostBinding) : RecyclerView.ViewHolder(binding.root)
     inner class AdVH(val binding: ItemNativeAdBinding) : RecyclerView.ViewHolder(binding.root)
 
+    /** الإعلان كيبان غير إلا كان 5 منشورات على الأقل */
+    private fun adsEnabled(): Boolean = showAds && posts.size >= FIRST_AD_AFTER
+
     override fun getItemViewType(position: Int): Int {
-        return if (position > 0 && position % (AD_INTERVAL + 1) == AD_INTERVAL) TYPE_AD else TYPE_POST
+        if (!adsEnabled()) return TYPE_POST
+        if (position < FIRST_AD_AFTER) return TYPE_POST
+        return if ((position - FIRST_AD_AFTER) % AD_PERIOD == 0) TYPE_AD else TYPE_POST
     }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): RecyclerView.ViewHolder {
@@ -306,30 +316,45 @@ class ForumFeedAdapter(
 
     /** كيرجع الـ index الحقيقي فـ لائحة المنشورات، محسوب بلا الأسطر ديال الإعلانات */
     private fun postIndexFor(position: Int): Int {
-        val adsBefore = (position / (AD_INTERVAL + 1))
-        return position - adsBefore
+        if (!adsEnabled()) return position
+        if (position < FIRST_AD_AFTER) return position
+        val adsBefore = (position - FIRST_AD_AFTER) / AD_PERIOD
+        return position - 1 - adsBefore
     }
 
     private fun bindAd(holder: AdVH, position: Int) {
+        holder.binding.root.visibility = android.view.View.VISIBLE
         val existing = loadedAds[position]
         if (existing != null) {
             populateNativeAdView(existing, holder)
             return
         }
-
+        // بلا موافقة الإعلانات ما كنطلبو حتى إعلان، والبلاصة كتطوى
+        if (!com.etudiantsdroitmaroc.app.utils.ConsentManager.canRequestAds(context)) {
+            holder.binding.root.visibility = android.view.View.GONE
+            return
+        }
         val adLoader = AdLoader.Builder(context, AdIds.NATIVE_ADVANCED)
             .forNativeAd { nativeAd ->
                 loadedAds[position] = nativeAd
                 populateNativeAdView(nativeAd, holder)
             }
+            .withAdListener(object : com.google.android.gms.ads.AdListener() {
+                override fun onAdFailedToLoad(error: com.google.android.gms.ads.LoadAdError) {
+                    // ما جاش إعلان: كنطويو البلاصة فحالها وكيبقى الفيد خدام
+                    holder.binding.root.visibility = android.view.View.GONE
+                    com.etudiantsdroitmaroc.app.utils.AdDiag.log(
+                        context, "ad_fail", "native_feed", error.code, error.message
+                    )
+                }
+            })
             .build()
-        if (com.etudiantsdroitmaroc.app.utils.ConsentManager.canRequestAds(context)) {
-            adLoader.loadAd(AdRequest.Builder().build())
-        }
+        adLoader.loadAd(AdRequest.Builder().build())
     }
 
     private fun populateNativeAdView(nativeAd: NativeAd, holder: AdVH) {
         val adView = holder.binding.root
+        adView.visibility = android.view.View.VISIBLE
         adView.headlineView = holder.binding.adHeadline
         adView.bodyView = holder.binding.adBody
         adView.callToActionView = holder.binding.adCallToAction
@@ -345,7 +370,8 @@ class ForumFeedAdapter(
 
     override fun getItemCount(): Int {
         if (posts.isEmpty()) return 0
-        val adsCount = posts.size / AD_INTERVAL
+        if (!adsEnabled()) return posts.size
+        val adsCount = 1 + (posts.size - FIRST_AD_AFTER) / THEN_EVERY
         return posts.size + adsCount
     }
 

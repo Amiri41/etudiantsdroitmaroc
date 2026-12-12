@@ -209,7 +209,8 @@ class GroupChatActivity : AppCompatActivity() {
                 ReportDialog.confirmBlock(this, lifecycleScope, post.authorUid, post.authorName) {
                     loadGroupPosts()
                 }
-            }
+            },
+            showAds = false // ما كاينش إعلانات داخل مجموعات
         )
         binding.rvGroupPosts.layoutManager = LinearLayoutManager(this)
         binding.rvGroupPosts.adapter = postsAdapter
