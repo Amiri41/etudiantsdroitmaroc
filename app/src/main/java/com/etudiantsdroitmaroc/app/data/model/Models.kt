@@ -66,7 +66,8 @@ data class Post(
     var likesCount: Int = 0,
     var commentsCount: Int = 0,
     var createdAt: Long = System.currentTimeMillis(),
-    var category: String = "سؤال" // سؤال / ملخص / نقاش (الإعلانات كتجي من الحساب الرسمي)
+    var category: String = "سؤال", // سؤال / ملخص / نقاش (الإعلانات كتجي من الحساب الرسمي)
+    var groupId: String = "" // فارغ = المنشورات العامة، وإلا منشور داخل مجموعة
 )
 
 data class Comment(
@@ -166,7 +167,10 @@ data class ForumGroup(
     var creatorUid: String = "",
     var creatorName: String = "",
     var memberUids: List<String> = emptyList(),
-    var createdAt: Long = System.currentTimeMillis()
+    var createdAt: Long = System.currentTimeMillis(),
+    var adminUids: List<String> = emptyList(), // أدمينات زايدين على اللي خلقها
+    var pendingUids: List<String> = emptyList(), // طلبات الانضمام للمجموعة الخاصة
+    var isPrivate: Boolean = false
 )
 
 /** رسالة داخل مجموعة (فيها اسم المرسل، بخلاف الدردشة الفردية) */

@@ -66,6 +66,8 @@ class EtudiantsApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        // لائحة الكلمات الممنوعة: كتتحدث من Firebase Remote Config بلا ما نطلعو نسخة جديدة
+        com.etudiantsdroitmaroc.app.utils.BadWordFilter.syncRemote(this)
         getSharedPreferences("ad_prefs", MODE_PRIVATE).let {
             it.edit().putInt("session_count", it.getInt("session_count", 0) + 1).apply()
         }

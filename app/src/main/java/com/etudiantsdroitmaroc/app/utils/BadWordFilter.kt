@@ -20,6 +20,11 @@ object BadWordFilter {
     @Volatile
     private var ready = false
 
+    @Volatile
+    private var remoteTried = false
+
+    private const val REMOTE_KEY = "bad_words"
+
     private val DIACRITICS =
         Regex("[\\u064B-\\u0652\\u0670\\u06D6-\\u06ED\\u0640\\u200C\\u200D\\uFEFF]")
     private val REPEAT = Regex("(\\p{L})\\1{2,}")
@@ -49,6 +54,38 @@ object BadWordFilter {
             words = set
             ready = true
         }
+    }
+
+    /**
+     * كيجيب اللائحة الزايدة من Firebase Remote Config (باراميتر bad_words، سطر ولا فاصلة بين الكلمات).
+     * اللائحة المحلية كتبقى هي الأساس، وإلا ما كانش الإنترنت كنبقاو عليها.
+     */
+    fun syncRemote(context: Context) {
+        if (remoteTried) return
+        remoteTried = true
+        try {
+            val rc = com.google.firebase.remoteconfig.FirebaseRemoteConfig.getInstance()
+            rc.setDefaultsAsync(mapOf<String, Any>(REMOTE_KEY to "")).addOnCompleteListener {
+                rc.fetchAndActivate().addOnCompleteListener { task ->
+                    if (task.isSuccessful) {
+                        val extra = rc.getString(REMOTE_KEY)
+                        if (!extra.isNullOrBlank()) mergeExtra(context, extra)
+                    }
+                }
+            }
+        } catch (_: Exception) {
+            // بلا Remote Config، الفلتر كيبقى على اللائحة اللي فالتطبيق
+        }
+    }
+
+    private fun mergeExtra(context: Context, raw: String) {
+        ensureLoaded(context)
+        val set = HashSet(words)
+        raw.split('\n', ',').forEach { line ->
+            val w = normalize(line.trim())
+            if (w.length >= 2) set.add(w)
+        }
+        words = set
     }
 
     /** تطبيع الكلمة: تشكيل، مد، همزات، تاء مربوطة، ياء، حروف مكررة، رموز وفراغات */

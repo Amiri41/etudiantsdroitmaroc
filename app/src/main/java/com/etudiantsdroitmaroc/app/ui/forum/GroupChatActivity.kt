@@ -1,18 +1,27 @@
 package com.etudiantsdroitmaroc.app.ui.forum
 
+import android.graphics.Color
+import android.graphics.Typeface
 import android.net.Uri
 import android.os.Bundle
+import android.view.View
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.bumptech.glide.Glide
+import com.etudiantsdroitmaroc.app.R
 import com.etudiantsdroitmaroc.app.data.model.GroupMessage
+import com.etudiantsdroitmaroc.app.data.model.Post
+import com.etudiantsdroitmaroc.app.data.remote.ForumRepository
 import com.etudiantsdroitmaroc.app.data.remote.GroupRepository
+import com.etudiantsdroitmaroc.app.databinding.DialogNewPostBinding
 import com.etudiantsdroitmaroc.app.databinding.ActivityGroupChatBinding
 import com.etudiantsdroitmaroc.app.ui.moderation.ReportDialog
+import com.etudiantsdroitmaroc.app.utils.BadWordFilter
 import com.etudiantsdroitmaroc.app.utils.ImageUploader
 import kotlinx.coroutines.launch
 
@@ -23,6 +32,20 @@ class GroupChatActivity : AppCompatActivity() {
     private lateinit var adapter: GroupMessageAdapter
     private lateinit var groupId: String
     private var isAdmin = false
+
+    private val forumRepository = ForumRepository()
+    private lateinit var postsAdapter: ForumFeedAdapter
+    private var groupPostImageUri: Uri? = null
+    private var groupPostPreview: ((Uri) -> Unit)? = null
+
+    private val pickGroupPostImage = registerForActivityResult(
+        ActivityResultContracts.GetContent()
+    ) { uri: Uri? ->
+        if (uri != null) {
+            groupPostImageUri = uri
+            groupPostPreview?.invoke(uri)
+        }
+    }
 
     private val pickImageLauncher = registerForActivityResult(
         ActivityResultContracts.GetContent()
@@ -85,6 +108,8 @@ class GroupChatActivity : AppCompatActivity() {
         binding.fabSend.setOnClickListener { sendText() }
         binding.btnAttachImage.setOnClickListener { pickImageLauncher.launch("image/*") }
 
+        setupTabs()
+        setupPosts()
         loadMessages()
     }
 
@@ -132,6 +157,180 @@ class GroupChatActivity : AppCompatActivity() {
         val intent = android.content.Intent(this, com.etudiantsdroitmaroc.app.ui.userprofile.UserProfileActivity::class.java)
         intent.putExtra("uid", message.senderUid)
         startActivity(intent)
+    }
+
+    // ---------- تبويب المنشورات ----------
+
+    private fun setupTabs() {
+        binding.tabPosts.setOnClickListener { selectTab(true) }
+        binding.tabChat.setOnClickListener { selectTab(false) }
+        selectTab(true)
+    }
+
+    private fun selectTab(posts: Boolean) {
+        binding.postsContainer.visibility = if (posts) View.VISIBLE else View.GONE
+        binding.chatContainer.visibility = if (posts) View.GONE else View.VISIBLE
+        val on = ContextCompat.getColor(this, R.color.text_primary)
+        val off = ContextCompat.getColor(this, R.color.text_secondary)
+        val gold = ContextCompat.getColor(this, R.color.gold)
+        binding.tvTabPosts.setTextColor(if (posts) on else off)
+        binding.tvTabChat.setTextColor(if (posts) off else on)
+        binding.tvTabPosts.setTypeface(null, if (posts) Typeface.BOLD else Typeface.NORMAL)
+        binding.tvTabChat.setTypeface(null, if (posts) Typeface.NORMAL else Typeface.BOLD)
+        binding.indicatorPosts.setBackgroundColor(if (posts) gold else Color.TRANSPARENT)
+        binding.indicatorChat.setBackgroundColor(if (posts) Color.TRANSPARENT else gold)
+        if (posts) loadGroupPosts()
+    }
+
+    private fun setupPosts() {
+        postsAdapter = ForumFeedAdapter(
+            this, emptyList(),
+            onLikeClick = { post ->
+                lifecycleScope.launch {
+                    try {
+                        forumRepository.toggleLike(post.id)
+                        loadGroupPosts()
+                    } catch (e: Exception) {
+                        if (e is kotlinx.coroutines.CancellationException) throw e
+                    }
+                }
+            },
+            onEditClick = { post -> showEditPostDialog(post) },
+            onDeleteClick = { post -> confirmDeletePost(post) },
+            onReportClick = { post ->
+                ReportDialog.show(
+                    this, lifecycleScope,
+                    targetType = "post", targetId = post.id,
+                    targetOwnerUid = post.authorUid, targetOwnerName = post.authorName,
+                    targetPath = "posts/${post.id}"
+                )
+            },
+            onBlockClick = { post ->
+                ReportDialog.confirmBlock(this, lifecycleScope, post.authorUid, post.authorName) {
+                    loadGroupPosts()
+                }
+            }
+        )
+        binding.rvGroupPosts.layoutManager = LinearLayoutManager(this)
+        binding.rvGroupPosts.adapter = postsAdapter
+        binding.groupComposerBar.setOnClickListener { showNewGroupPostDialog() }
+    }
+
+    private fun loadGroupPosts() {
+        lifecycleScope.launch {
+            try {
+                val posts = forumRepository.getGroupPosts(groupId)
+                postsAdapter.updateData(posts)
+            } catch (e: Exception) {
+                if (e is kotlinx.coroutines.CancellationException) throw e
+                Toast.makeText(this@GroupChatActivity, com.etudiantsdroitmaroc.app.utils.ErrorUtils.friendly(e), Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+
+    private fun showNewGroupPostDialog() {
+        groupPostImageUri = null
+        val dialogBinding = DialogNewPostBinding.inflate(layoutInflater)
+        val dialog = AlertDialog.Builder(this).setView(dialogBinding.root).create()
+        dialogBinding.btnCloseDialog.setOnClickListener { dialog.dismiss() }
+        dialogBinding.btnCancelDialog.setOnClickListener { dialog.dismiss() }
+        dialogBinding.tvDialogTitle.setText("منشور جديد فالمجموعة")
+        dialogBinding.tvDialogSubtitle.setText("سؤال، ملخص ولا صورة للزملاء فالمجموعة")
+
+        var category = "سؤال"
+        val chips = listOf(
+            dialogBinding.chipCatQuestion to "سؤال",
+            dialogBinding.chipCatSummary to "ملخص",
+            dialogBinding.chipCatDiscuss to "نقاش"
+        )
+        fun styleChips() {
+            chips.forEach { (chip, value) ->
+                val on = category == value
+                chip.setBackgroundResource(if (on) R.drawable.bg_chip_on else R.drawable.bg_chip)
+                chip.setTextColor(ContextCompat.getColor(this, if (on) R.color.white else R.color.text_primary))
+                chip.setTypeface(null, if (on) Typeface.BOLD else Typeface.NORMAL)
+            }
+        }
+        chips.forEach { (chip, value) -> chip.setOnClickListener { category = value; styleChips() } }
+        styleChips()
+
+        groupPostPreview = { uri ->
+            dialogBinding.previewContainer.visibility = View.VISIBLE
+            Glide.with(this).load(uri).centerCrop().into(dialogBinding.ivPostImagePreview)
+        }
+        dialog.setOnDismissListener { groupPostPreview = null }
+        dialogBinding.btnPickPostImage.setOnClickListener { pickGroupPostImage.launch("image/*") }
+        dialogBinding.btnRemoveImage.setOnClickListener {
+            groupPostImageUri = null
+            dialogBinding.previewContainer.visibility = View.GONE
+        }
+
+        dialogBinding.btnPublish.setOnClickListener {
+            val content = dialogBinding.etPostContent.text?.toString()?.trim().orEmpty()
+            if (content.isEmpty() && groupPostImageUri == null) {
+                Toast.makeText(this, "اكتب شي حاجة أو زيد صورة", Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
+            }
+            BadWordFilter.firstHit(this, content)?.let { hit ->
+                Toast.makeText(this, "فيه كلمة ماشي مناسبة: «$hit». بدلها باش تنشر", Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
+            }
+            dialogBinding.btnPublish.isEnabled = false
+            lifecycleScope.launch {
+                var imageUrl = ""
+                val uri = groupPostImageUri
+                if (uri != null) {
+                    imageUrl = ImageUploader.uploadImage(this@GroupChatActivity, uri).getOrNull().orEmpty()
+                }
+                val result = forumRepository.createPost(content, imageUrl, category, groupId)
+                if (result.isSuccess) {
+                    dialog.dismiss()
+                    loadGroupPosts()
+                } else {
+                    dialogBinding.btnPublish.isEnabled = true
+                    Toast.makeText(this@GroupChatActivity, "فشل النشر، تأكد من الانترنت", Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
+        dialog.show()
+    }
+
+    private fun showEditPostDialog(post: Post) {
+        val input = android.widget.EditText(this).apply {
+            setText(post.content)
+            setPadding(48, 36, 48, 36)
+        }
+        AlertDialog.Builder(this)
+            .setTitle("تعديل المنشور")
+            .setView(input)
+            .setPositiveButton("حفظ") { _, _ ->
+                val text = input.text?.toString()?.trim().orEmpty()
+                if (text.isEmpty()) return@setPositiveButton
+                BadWordFilter.firstHit(this, text)?.let { hit ->
+                    Toast.makeText(this, "فيه كلمة ماشي مناسبة: «$hit»", Toast.LENGTH_SHORT).show()
+                    return@setPositiveButton
+                }
+                lifecycleScope.launch {
+                    forumRepository.updatePost(post.id, text)
+                    loadGroupPosts()
+                }
+            }
+            .setNegativeButton("إلغاء", null)
+            .show()
+    }
+
+    private fun confirmDeletePost(post: Post) {
+        com.etudiantsdroitmaroc.app.ui.common.AppDialog.Builder(this)
+            .setTitle("حذف المنشور")
+            .setMessage("واش متأكد بغيتي تحيد هاد المنشور؟")
+            .setPositiveButton("حذف") { _, _ ->
+                lifecycleScope.launch {
+                    forumRepository.deletePost(post.id)
+                    loadGroupPosts()
+                }
+            }
+            .setNegativeButton("إلغاء", null)
+            .show()
     }
 
     private fun confirmDelete(message: GroupMessage) {

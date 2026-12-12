@@ -499,8 +499,13 @@ class ForumFragment : Fragment() {
     private fun joinGroup(group: ForumGroup) {
         viewLifecycleOwner.lifecycleScope.launch {
             try {
-                groupRepository.joinGroup(group.id)
-                Toast.makeText(context, "انضميتي لمجموعة ${group.name} ✅", Toast.LENGTH_SHORT).show()
+                if (group.isPrivate) {
+                    groupRepository.requestJoin(group.id)
+                    Toast.makeText(context, "تصيفط طلب الانضمام لـ ${group.name}", Toast.LENGTH_SHORT).show()
+                } else {
+                    groupRepository.joinGroup(group.id)
+                    Toast.makeText(context, "انضميتي لمجموعة ${group.name} ✅", Toast.LENGTH_SHORT).show()
+                }
                 loadGroups()
             } catch (e: Exception) {
             if (e is kotlinx.coroutines.CancellationException) throw e

@@ -46,6 +46,35 @@ class GroupRepository {
             .await()
     }
 
+    /** طلب انضمام لمجموعة خاصة: كيمشي للأدمين باش يقبل ولا يرفض */
+    suspend fun requestJoin(groupId: String) {
+        firestore.collection("forum_groups").document(groupId)
+            .update("pendingUids", FieldValue.arrayUnion(myUid))
+            .await()
+    }
+
+    suspend fun approveMember(groupId: String, uid: String) {
+        firestore.collection("forum_groups").document(groupId)
+            .update(
+                "memberUids", FieldValue.arrayUnion(uid),
+                "pendingUids", FieldValue.arrayRemove(uid)
+            )
+            .await()
+    }
+
+    suspend fun rejectMember(groupId: String, uid: String) {
+        firestore.collection("forum_groups").document(groupId)
+            .update("pendingUids", FieldValue.arrayRemove(uid))
+            .await()
+    }
+
+    /** ترقية عضو لأدمين */
+    suspend fun promoteToAdmin(groupId: String, uid: String) {
+        firestore.collection("forum_groups").document(groupId)
+            .update("adminUids", FieldValue.arrayUnion(uid))
+            .await()
+    }
+
     suspend fun leaveGroup(groupId: String) {
         firestore.collection("forum_groups").document(groupId)
             .update("memberUids", FieldValue.arrayRemove(myUid))
@@ -97,7 +126,8 @@ class GroupRepository {
             .collection("messages").document(messageId).delete().await()
     }
 
-    fun isGroupAdmin(group: ForumGroup): Boolean = group.creatorUid == myUid
+    fun isGroupAdmin(group: ForumGroup): Boolean =
+        group.creatorUid == myUid || group.adminUids.contains(myUid)
 
     suspend fun getGroup(groupId: String): ForumGroup? {
         return firestore.collection("forum_groups").document(groupId).getFast()

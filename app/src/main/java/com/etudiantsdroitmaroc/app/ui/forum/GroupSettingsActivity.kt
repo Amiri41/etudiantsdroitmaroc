@@ -40,7 +40,11 @@ class GroupSettingsActivity : AppCompatActivity() {
         groupId = intent.getStringExtra("groupId") ?: return
         binding.toolbar.setNavigationOnClickListener { finish() }
 
-        memberAdapter = GroupMemberAdapter(emptyList()) { member -> confirmRemoveMember(member) }
+        memberAdapter = GroupMemberAdapter(
+            emptyList(),
+            onRemove = { member -> confirmRemoveMember(member) },
+            onLongPress = { member -> confirmPromote(member) }
+        )
         binding.rvMembers.layoutManager = LinearLayoutManager(this)
         binding.rvMembers.adapter = memberAdapter
 
@@ -67,6 +71,7 @@ class GroupSettingsActivity : AppCompatActivity() {
         lifecycleScope.launch {
             try {
                 memberAdapter.updateData(repository.getGroupMembers(groupId))
+                checkPendingRequests()
             } catch (e: Exception) {
             if (e is kotlinx.coroutines.CancellationException) throw e
                 Toast.makeText(this@GroupSettingsActivity, com.etudiantsdroitmaroc.app.utils.ErrorUtils.friendly(e), Toast.LENGTH_SHORT).show()
@@ -96,6 +101,85 @@ class GroupSettingsActivity : AppCompatActivity() {
                 Toast.makeText(this@GroupSettingsActivity, "فشل الحفظ: ${com.etudiantsdroitmaroc.app.utils.ErrorUtils.friendly(e)}", Toast.LENGTH_SHORT).show()
             }
         }
+    }
+
+    /** ترقية عضو لأدمين (ضغطة طويلة على الاسم) */
+    private fun confirmPromote(member: UserProfile) {
+        com.etudiantsdroitmaroc.app.ui.common.AppDialog.Builder(this)
+            .setTitle("ترقية لأدمين")
+            .setMessage("واش بغيتي تخلي ${member.name} أدمين فالمجموعة؟")
+            .setPositiveButton("خليه أدمين") { _, _ ->
+                lifecycleScope.launch {
+                    try {
+                        repository.promoteToAdmin(groupId, member.uid)
+                        Toast.makeText(this@GroupSettingsActivity, "ولى أدمين", Toast.LENGTH_SHORT).show()
+                    } catch (e: Exception) {
+                        if (e is kotlinx.coroutines.CancellationException) throw e
+                        Toast.makeText(this@GroupSettingsActivity, com.etudiantsdroitmaroc.app.utils.ErrorUtils.friendly(e), Toast.LENGTH_SHORT).show()
+                    }
+                }
+            }
+            .setNegativeButton("إلغاء", null)
+            .show()
+    }
+
+    /** طلبات الانضمام: الأدمين كيقبل ولا كيرفض */
+    private fun checkPendingRequests() {
+        lifecycleScope.launch {
+            try {
+                val group = repository.getGroup(groupId) ?: return@launch
+                if (group.pendingUids.isEmpty()) return@launch
+                if (!repository.isGroupAdmin(group)) return@launch
+                val uids = group.pendingUids
+                val labels = ArrayList<String>()
+                for (uid in uids) {
+                    var name = uid
+                    try {
+                        val doc = com.google.firebase.firestore.FirebaseFirestore.getInstance()
+                            .collection("users").document(uid).get().await()
+                        name = doc.getString("name") ?: doc.getString("displayName") ?: uid
+                    } catch (_: Exception) {
+                    }
+                    labels.add(name)
+                }
+                AlertDialog.Builder(this@GroupSettingsActivity)
+                    .setTitle("طلبات الانضمام (${uids.size})")
+                    .setItems(labels.toTypedArray()) { _, which -> askApprove(uids[which], labels[which]) }
+                    .setNegativeButton("من بعد", null)
+                    .show()
+            } catch (e: Exception) {
+                if (e is kotlinx.coroutines.CancellationException) throw e
+            }
+        }
+    }
+
+    private fun askApprove(uid: String, name: String) {
+        AlertDialog.Builder(this)
+            .setTitle(name)
+            .setMessage("واش تقبل هاد العضو فالمجموعة؟")
+            .setPositiveButton("قبل") { _, _ ->
+                lifecycleScope.launch {
+                    try {
+                        repository.approveMember(groupId, uid)
+                        loadMembers()
+                        Toast.makeText(this@GroupSettingsActivity, "تقبل العضو", Toast.LENGTH_SHORT).show()
+                    } catch (e: Exception) {
+                        if (e is kotlinx.coroutines.CancellationException) throw e
+                        Toast.makeText(this@GroupSettingsActivity, com.etudiantsdroitmaroc.app.utils.ErrorUtils.friendly(e), Toast.LENGTH_SHORT).show()
+                    }
+                }
+            }
+            .setNegativeButton("رفض") { _, _ ->
+                lifecycleScope.launch {
+                    try {
+                        repository.rejectMember(groupId, uid)
+                        loadMembers()
+                    } catch (e: Exception) {
+                        if (e is kotlinx.coroutines.CancellationException) throw e
+                    }
+                }
+            }
+            .show()
     }
 
     private fun confirmRemoveMember(member: UserProfile) {

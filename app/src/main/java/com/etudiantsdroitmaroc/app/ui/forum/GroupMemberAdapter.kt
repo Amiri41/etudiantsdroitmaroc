@@ -9,7 +9,8 @@ import com.etudiantsdroitmaroc.app.databinding.ItemGroupMemberBinding
 
 class GroupMemberAdapter(
     private var members: List<UserProfile>,
-    private val onRemove: (UserProfile) -> Unit
+    private val onRemove: (UserProfile) -> Unit,
+    private val onLongPress: ((UserProfile) -> Unit)? = null
 ) : RecyclerView.Adapter<GroupMemberAdapter.VH>() {
 
     inner class VH(val binding: ItemGroupMemberBinding) : RecyclerView.ViewHolder(binding.root)
@@ -26,6 +27,10 @@ class GroupMemberAdapter(
             Glide.with(holder.itemView).load(member.photoUrl).into(holder.binding.ivMemberAvatar)
         }
         holder.binding.btnRemoveMember.setOnClickListener { onRemove(member) }
+        holder.binding.root.setOnLongClickListener {
+            onLongPress?.invoke(member)
+            onLongPress != null
+        }
     }
 
     override fun getItemCount() = members.size
