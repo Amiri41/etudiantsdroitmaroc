@@ -48,6 +48,19 @@ class PdfViewerActivity : AppCompatActivity() {
 
         // زر التحميل: كيبان غير ملي الملف مازال ما تحملش، وكيدوز بإعلان مكافأة (اختياري من المستخدم)
         val pdfId = intent.getStringExtra("pdfId")
+
+        // نسجلو الملف فـ "آخر ما تصفحتي" فالرئيسية
+        com.etudiantsdroitmaroc.app.utils.RecentStore.record(
+            this,
+            com.etudiantsdroitmaroc.app.utils.RecentItem(
+                id = pdfId.orEmpty(),
+                title = intent.getStringExtra("title") ?: "",
+                type = "pdf",
+                subjectId = intent.getStringExtra("subjectId") ?: "",
+                localPath = intent.getStringExtra("localPath") ?: "",
+                remoteUrl = intent.getStringExtra("remoteUrl") ?: ""
+            )
+        )
         binding.toolbar.inflateMenu(R.menu.menu_pdf_viewer)
         val downloadItem = binding.toolbar.menu.findItem(R.id.action_download)
         downloadItem.icon?.mutate()?.setTint(android.graphics.Color.WHITE)

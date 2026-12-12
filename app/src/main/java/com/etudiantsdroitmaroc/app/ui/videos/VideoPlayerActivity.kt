@@ -58,6 +58,18 @@ class VideoPlayerActivity : AppCompatActivity() {
         val title = intent.getStringExtra("title") ?: ""
         val description = intent.getStringExtra("description") ?: ""
         val raw = intent.getStringExtra("youtubeId") ?: ""
+
+        // نسجلو الفيديو فـ "آخر ما تصفحتي" فالرئيسية
+        com.etudiantsdroitmaroc.app.utils.RecentStore.record(
+            this,
+            com.etudiantsdroitmaroc.app.utils.RecentItem(
+                id = "video_" + raw,
+                title = title,
+                type = "video",
+                description = description,
+                youtubeId = raw
+            )
+        )
         videoId = YoutubeIds.extract(raw) ?: raw.trim()
 
         binding.toolbar.title = title
