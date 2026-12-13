@@ -97,12 +97,14 @@ class GroupRepository {
 
     fun isMember(group: ForumGroup): Boolean = group.memberUids.contains(myUid)
 
-    suspend fun getGroupMessages(groupId: String): List<GroupMessage> {
+    /** آخر [limit] رسالة (الأحدث من التحت)، مرتّبة من القديم للجديد */
+    suspend fun getGroupMessages(groupId: String, limit: Long = 80L): List<GroupMessage> {
         val snapshot = firestore.collection("forum_groups").document(groupId)
             .collection("messages")
-            .orderBy("sentAt", Query.Direction.ASCENDING)
+            .orderBy("sentAt", Query.Direction.DESCENDING)
+            .limit(limit)
             .getFast()
-        return snapshot.toObjects()
+        return snapshot.toObjects<GroupMessage>().sortedBy { it.sentAt }
     }
 
     suspend fun sendGroupTextMessage(

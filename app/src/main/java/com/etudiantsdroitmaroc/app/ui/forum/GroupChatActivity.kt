@@ -40,6 +40,7 @@ class GroupChatActivity : AppCompatActivity() {
     private var chatSettings = com.etudiantsdroitmaroc.app.data.remote.ChatSettings()
     private var clearedAt = 0L
     private var searchQuery = ""
+    private var pageSize = 80L   // شحال من رسالة كنقراو فالدورة
     private var hiddenIds: MutableSet<String> = mutableSetOf()   // حذف عندي (محلي)
     private var allMessages: List<com.etudiantsdroitmaroc.app.data.model.GroupMessage> = emptyList()
     private var groupDocListener: com.google.firebase.firestore.ListenerRegistration? = null
@@ -126,6 +127,19 @@ class GroupChatActivity : AppCompatActivity() {
             }
             override fun beforeTextChanged(s: CharSequence?, st: Int, c: Int, a: Int) {}
             override fun onTextChanged(s: CharSequence?, st: Int, b: Int, c: Int) {}
+        })
+
+        // فاش يوصل لفوق القائمة: كنقراو شحال آخر من الرسائل القديمة
+        binding.rvMessages.addOnScrollListener(object : androidx.recyclerview.widget.RecyclerView.OnScrollListener() {
+            override fun onScrolled(rv: androidx.recyclerview.widget.RecyclerView, dx: Int, dy: Int) {
+                if (dy < 0 && !rv.canScrollVertically(-1) && allMessages.size >= pageSize) {
+                    pageSize += 80L
+                    messagesListener?.remove()
+                    messagesListener = null
+                    listenMessages()
+                    loadMessages()
+                }
+            }
         })
 
         setupTabs()
@@ -442,7 +456,8 @@ class GroupChatActivity : AppCompatActivity() {
         messagesListener = com.google.firebase.firestore.FirebaseFirestore.getInstance()
             .collection("forum_groups").document(groupId)
             .collection("messages")
-            .orderBy("sentAt", com.google.firebase.firestore.Query.Direction.ASCENDING)
+            .orderBy("sentAt", com.google.firebase.firestore.Query.Direction.DESCENDING)
+            .limit(pageSize)
             .addSnapshotListener { snapshot, error ->
                 if (error != null) {
                     if (!listenerErrorShown) {
@@ -458,7 +473,7 @@ class GroupChatActivity : AppCompatActivity() {
                 val docs = snapshot ?: return@addSnapshotListener
                 val messages = docs.documents.mapNotNull { d ->
                     d.toObject(com.etudiantsdroitmaroc.app.data.model.GroupMessage::class.java)?.apply { id = d.id }
-                }.sortedBy { it.sentAt }
+                }.sortedBy { it.sentAt }   // الاستعلام نازل، كنرجعوهم طالعين
                 allMessages = messages.filter { it.sentAt > clearedAt && !hiddenIds.contains(it.id) }
                 val grew = allMessages.size > adapter.itemCount
                 applyMessages()
@@ -561,7 +576,7 @@ class GroupChatActivity : AppCompatActivity() {
             com.etudiantsdroitmaroc.app.utils.cacheThenServer(onError = { e ->
                 Toast.makeText(this@GroupChatActivity, com.etudiantsdroitmaroc.app.utils.ErrorUtils.friendly(e), Toast.LENGTH_SHORT).show()
             }) {
-                allMessages = repository.getGroupMessages(groupId)
+                allMessages = repository.getGroupMessages(groupId, pageSize)
                     .filter { it.sentAt > clearedAt && !hiddenIds.contains(it.id) }
                 applyMessages()
                 if (searchQuery.isEmpty()) binding.rvMessages.scrollToPosition(maxOf(0, allMessages.size - 1))
