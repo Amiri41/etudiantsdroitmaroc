@@ -22,6 +22,9 @@ class GroupMessageAdapter(
     private var readTimes: Map<String, Long> = emptyMap()
     private var memberCount = 0
 
+    /** فالبحث: الضغطة على الرسالة كترجع للقائمة الكاملة وكتنقز ليها */
+    var onRowClick: ((GroupMessage) -> Unit)? = null
+
     inner class VH(val binding: ItemGroupMessageBinding) : RecyclerView.ViewHolder(binding.root)
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): VH {
@@ -90,6 +93,8 @@ class GroupMessageAdapter(
         } else {
             holder.binding.ivStatus.visibility = View.GONE
         }
+
+        bubble.setOnClickListener(if (onRowClick != null) View.OnClickListener { onRowClick?.invoke(message) } else null)
 
         // الضغطة المطولة كتفتح القائمة (رد / حذف / إبلاغ) فالActivity
         bubble.setOnLongClickListener { v ->

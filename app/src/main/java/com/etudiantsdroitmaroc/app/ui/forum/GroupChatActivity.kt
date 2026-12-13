@@ -39,6 +39,8 @@ class GroupChatActivity : AppCompatActivity() {
     private val settingsRepo = com.etudiantsdroitmaroc.app.data.remote.ChatSettingsRepository()
     private var chatSettings = com.etudiantsdroitmaroc.app.data.remote.ChatSettings()
     private var clearedAt = 0L
+    private var searchQuery = ""
+    private var allMessages: List<com.etudiantsdroitmaroc.app.data.model.GroupMessage> = emptyList()
     private var groupDocListener: com.google.firebase.firestore.ListenerRegistration? = null
     private var lastTypingSent = 0L
     private var typingSnapshot: Map<String, Long> = emptyMap()
@@ -97,6 +99,16 @@ class GroupChatActivity : AppCompatActivity() {
         binding.fabSend.setOnClickListener { sendText() }
         binding.btnAttachImage.setOnClickListener { pickImageLauncher.launch("image/*") }
         binding.btnCancelReply.setOnClickListener { clearReply() }
+        binding.btnGroupSearch.setOnClickListener { openSearch() }
+        binding.btnCloseGroupSearch.setOnClickListener { closeSearch() }
+        binding.etGroupSearch.addTextChangedListener(object : android.text.TextWatcher {
+            override fun afterTextChanged(editable: android.text.Editable?) {
+                searchQuery = editable?.toString().orEmpty()
+                applyMessages()
+            }
+            override fun beforeTextChanged(s: CharSequence?, st: Int, c: Int, a: Int) {}
+            override fun onTextChanged(s: CharSequence?, st: Int, b: Int, c: Int) {}
+        })
 
         // "كيكتب..." : كنتسجلو الكتابة كل 3 ثواني، وكنسمعو للي كيكتب
         binding.etMessage.addTextChangedListener(object : android.text.TextWatcher {
@@ -141,6 +153,54 @@ class GroupChatActivity : AppCompatActivity() {
     override fun onPause() {
         super.onPause()
         com.etudiantsdroitmaroc.app.utils.ActiveGroup.id = null
+    }
+
+    /** كتطبق البحث إلا كان، وإلا كتعرض القائمة الكاملة */
+    private fun applyMessages() {
+        if (!::adapter.isInitialized) return
+        val query = searchQuery.trim()
+        if (query.isEmpty()) {
+            adapter.onRowClick = null
+            binding.tvGroupSearchCount.visibility = android.view.View.GONE
+            adapter.updateData(allMessages)
+            return
+        }
+        val hits = allMessages.filter { it.text.contains(query, ignoreCase = true) }
+        adapter.onRowClick = { message -> jumpToMessage(message) }
+        adapter.updateData(hits)
+        binding.tvGroupSearchCount.visibility = android.view.View.VISIBLE
+        binding.tvGroupSearchCount.text =
+            if (hits.isEmpty()) "بلا نتيجة"
+            else "${hits.size} " + com.etudiantsdroitmaroc.app.utils.Plural.label(hits.size, "نتيجة", "نتائج")
+        if (hits.isNotEmpty()) binding.rvMessages.scrollToPosition(hits.size - 1)
+    }
+
+    private fun openSearch() {
+        binding.groupSearchBar.visibility = android.view.View.VISIBLE
+        binding.etGroupSearch.requestFocus()
+        binding.etGroupSearch.post {
+            (getSystemService(INPUT_METHOD_SERVICE) as? android.view.inputmethod.InputMethodManager)
+                ?.showSoftInput(binding.etGroupSearch, android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT)
+        }
+    }
+
+    private fun closeSearch() {
+        searchQuery = ""
+        binding.etGroupSearch.setText("")
+        binding.groupSearchBar.visibility = android.view.View.GONE
+        binding.tvGroupSearchCount.visibility = android.view.View.GONE
+        (getSystemService(INPUT_METHOD_SERVICE) as? android.view.inputmethod.InputMethodManager)
+            ?.hideSoftInputFromWindow(binding.etGroupSearch.windowToken, 0)
+        applyMessages()
+    }
+
+    private fun jumpToMessage(message: com.etudiantsdroitmaroc.app.data.model.GroupMessage) {
+        val id = message.id
+        closeSearch()
+        binding.rvMessages.post {
+            val index = allMessages.indexOfFirst { it.id == id }
+            if (index >= 0) binding.rvMessages.scrollToPosition(index)
+        }
     }
 
     /** قائمة الرسالة: رد، وحذف (رسالتي ولا أنا أدمين)، وإبلاغ على رسائل الآخرين */
@@ -335,10 +395,12 @@ class GroupChatActivity : AppCompatActivity() {
                 val messages = docs.documents.mapNotNull { d ->
                     d.toObject(com.etudiantsdroitmaroc.app.data.model.GroupMessage::class.java)?.apply { id = d.id }
                 }.sortedBy { it.sentAt }
-                val visible = messages.filter { it.sentAt > clearedAt }
-                val grew = visible.size > adapter.itemCount
-                adapter.updateData(visible)
-                if (grew && visible.isNotEmpty()) binding.rvMessages.scrollToPosition(visible.size - 1)
+                allMessages = messages.filter { it.sentAt > clearedAt }
+                val grew = allMessages.size > adapter.itemCount
+                applyMessages()
+                if (grew && searchQuery.isEmpty() && allMessages.isNotEmpty()) {
+                    binding.rvMessages.scrollToPosition(allMessages.size - 1)
+                }
             }
     }
 
@@ -435,9 +497,9 @@ class GroupChatActivity : AppCompatActivity() {
             com.etudiantsdroitmaroc.app.utils.cacheThenServer(onError = { e ->
                 Toast.makeText(this@GroupChatActivity, com.etudiantsdroitmaroc.app.utils.ErrorUtils.friendly(e), Toast.LENGTH_SHORT).show()
             }) {
-                val messages = repository.getGroupMessages(groupId).filter { it.sentAt > clearedAt }
-                adapter.updateData(messages)
-                binding.rvMessages.scrollToPosition(maxOf(0, messages.size - 1))
+                allMessages = repository.getGroupMessages(groupId).filter { it.sentAt > clearedAt }
+                applyMessages()
+                if (searchQuery.isEmpty()) binding.rvMessages.scrollToPosition(maxOf(0, allMessages.size - 1))
             }
         }
     }
