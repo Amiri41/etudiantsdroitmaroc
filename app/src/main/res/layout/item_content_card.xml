@@ -31,7 +31,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
                 android:scaleType="centerCrop"
-                android:background="#E9EEF8" />
+                android:background="@color/action_bg" />
 
             <TextView
                 android:id="@+id/tvCardInitial"
@@ -39,7 +39,7 @@
                 android:layout_height="wrap_content"
                 android:layout_gravity="center"
                 android:alpha="0.9"
-                android:textColor="#41536B"
+                android:textColor="@color/text_secondary"
                 android:textSize="17sp"
                 android:textStyle="bold"
                 android:visibility="gone" />
@@ -51,7 +51,7 @@
                 android:layout_gravity="center"
                 android:src="@drawable/ic_play_circle"
                 android:visibility="gone"
-                app:tint="@color/navy_dark" />
+                app:tint="@color/text_secondary" />
         </FrameLayout>
 
         <LinearLayout
@@ -88,7 +88,7 @@
                 android:layout_marginTop="2dp"
                 android:ellipsize="end"
                 android:maxLines="1"
-                android:textColor="#A6B0C0"
+                android:textColor="@color/text_secondary"
                 android:textSize="10sp" />
         </LinearLayout>
 
@@ -99,7 +99,7 @@
             android:padding="4dp"
             android:background="@drawable/bg_icon_circle_soft"
             android:src="@drawable/ic_download"
-            app:tint="#41536B"
+            app:tint="@color/text_secondary"
             android:visibility="gone"
             android:contentDescription="حالة التحميل" />
     </LinearLayout>
@@ -109,5 +109,5 @@
         android:layout_height="1dp"
         android:layout_marginStart="71dp"
         android:layout_marginEnd="14dp"
-        android:background="#F0F2F5" />
+        android:background="@color/divider" />
 </LinearLayout>

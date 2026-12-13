@@ -22,7 +22,7 @@
         android:layout_height="186dp"
         android:layout_marginBottom="9dp"
         android:visibility="gone"
-        app:cardBackgroundColor="#123A70"
+        app:cardBackgroundColor="@color/action_bg"
         app:cardCornerRadius="14dp"
         app:cardElevation="0dp"
         app:strokeWidth="0dp">
@@ -63,7 +63,7 @@
                     android:paddingEnd="7dp"
                     android:paddingBottom="2dp"
                     android:text="PDF"
-                    android:textColor="#FFFFFF"
+                    android:textColor="@color/text_primary"
                     android:textSize="9sp"
                     android:textStyle="bold" />
 
@@ -103,7 +103,7 @@
             android:paddingEnd="7dp"
             android:paddingBottom="2dp"
             android:text="PDF"
-            android:textColor="#E7EDF7"
+            android:textColor="@color/text_secondary"
             android:textSize="9sp"
             android:textStyle="bold" />
 
@@ -131,7 +131,7 @@
         android:ellipsize="end"
         android:maxLines="2"
         android:minLines="1"
-        android:textColor="#FFFFFF"
+        android:textColor="@color/text_primary"
         android:textSize="13sp"
         android:textStyle="bold" />
 
@@ -142,7 +142,7 @@
         android:layout_marginTop="3dp"
         android:ellipsize="end"
         android:maxLines="1"
-        android:textColor="#A9BCD6"
+        android:textColor="@color/text_secondary"
         android:textSize="10sp"
         android:visibility="gone" />
 </LinearLayout>

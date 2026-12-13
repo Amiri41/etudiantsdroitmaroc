@@ -55,6 +55,9 @@ class SubjectDetailActivity : AppCompatActivity() {
             return
         }
         binding.toolbar.title = intent.getStringExtra("subjectName") ?: intent.getStringExtra("title") ?: ""
+        binding.toolbar.navigationIcon?.setTint(
+            androidx.core.content.ContextCompat.getColor(this, com.etudiantsdroitmaroc.app.R.color.hdr_fg)
+        )
         binding.toolbar.setNavigationOnClickListener { finish() }
 
         repository = PdfRepository(this)
