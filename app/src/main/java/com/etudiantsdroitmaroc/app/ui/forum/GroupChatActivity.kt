@@ -210,7 +210,8 @@ class GroupChatActivity : AppCompatActivity() {
                     loadGroupPosts()
                 }
             },
-            showAds = false // ما كاينش إعلانات داخل مجموعات
+            // إعلانات المجموعات كيتحكمو فيها من لوحة التحكم (مطفية افتراضيا فالمجموعة)
+            showAds = com.etudiantsdroitmaroc.app.utils.AdsConfig.groupsAdEnabled(this)
         )
         binding.rvGroupPosts.layoutManager = LinearLayoutManager(this)
         binding.rvGroupPosts.adapter = postsAdapter

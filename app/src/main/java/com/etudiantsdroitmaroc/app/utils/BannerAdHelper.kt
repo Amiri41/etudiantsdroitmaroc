@@ -20,6 +20,12 @@ object BannerAdHelper {
 
     fun attach(context: Context, container: FrameLayout) {
         container.removeAllViews()
+        // الإعلانات كيتحكمو فيها من لوحة التحكم: إلا كان البانر مطفي ما كنحملو حتى حاجة
+        if (!AdsConfig.bannerEnabled(context)) {
+            container.visibility = View.GONE
+            AdDiag.log(context, "ad_skip", "banner_disabled")
+            return
+        }
         container.visibility = View.VISIBLE
         waitForConsent(context, container, 0)
     }
@@ -46,7 +52,7 @@ object BannerAdHelper {
 
     private fun load(context: Context, container: FrameLayout, attempt: Int) {
         val adView = AdView(context)
-        adView.adUnitId = AdIds.BANNER
+        adView.adUnitId = AdsConfig.bannerUnitId(context)
         adView.setAdSize(
             AdSize.getCurrentOrientationAnchoredAdaptiveBannerAdSize(context, adWidthDp(context, container))
         )

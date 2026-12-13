@@ -8,7 +8,6 @@ import androidx.recyclerview.widget.RecyclerView
 import com.etudiantsdroitmaroc.app.data.model.Post
 import com.etudiantsdroitmaroc.app.databinding.ItemNativeAdBinding
 import com.etudiantsdroitmaroc.app.databinding.ItemPostBinding
-import com.etudiantsdroitmaroc.app.utils.AdIds
 import com.etudiantsdroitmaroc.app.utils.OfficialAccounts
 import com.google.android.gms.ads.AdLoader
 import com.google.android.gms.ads.AdRequest
@@ -16,10 +15,8 @@ import com.google.android.gms.ads.nativead.NativeAd
 
 private const val TYPE_POST = 0
 private const val TYPE_AD = 1
-// إعلان أصلي: الأول بعد 5 منشورات، ومن بعد واحد بعد كل 10 منشورات (5، 16، 27…)
+// إعلان أصلي: الأول بعد 5 منشورات، ومن بعد واحد كل «عدد المنشورات» اللي كيتحدد من لوحة التحكم (الافتراضي 10)
 private const val FIRST_AD_AFTER = 5
-private const val THEN_EVERY = 10
-private const val AD_PERIOD = THEN_EVERY + 1
 private val HASHTAG = Regex("#[\\p{L}\\p{N}_]+")
 
 /**
@@ -39,6 +36,9 @@ class ForumFeedAdapter(
 ) :
     RecyclerView.Adapter<RecyclerView.ViewHolder>() {
 
+    // الإعدادات كتجي من لوحة التحكم (app_config/ads): العدد بين الإعلانات والتشغيل/التوقيف
+    private val thenEvery = com.etudiantsdroitmaroc.app.utils.AdsConfig.postsBetweenAds(context)
+    private val adPeriod = thenEvery + 1
     private val loadedAds = mutableMapOf<Int, NativeAd>()
     private val likedIds = mutableSetOf<String>()
     private val reactions = mutableMapOf<String, String>()
@@ -77,12 +77,13 @@ class ForumFeedAdapter(
     inner class AdVH(val binding: ItemNativeAdBinding) : RecyclerView.ViewHolder(binding.root)
 
     /** الإعلان كيبان غير إلا كان 5 منشورات على الأقل */
-    private fun adsEnabled(): Boolean = showAds && posts.size >= FIRST_AD_AFTER
+    private fun adsEnabled(): Boolean =
+        showAds && com.etudiantsdroitmaroc.app.utils.AdsConfig.feedAdEnabled(context) && posts.size >= FIRST_AD_AFTER
 
     override fun getItemViewType(position: Int): Int {
         if (!adsEnabled()) return TYPE_POST
         if (position < FIRST_AD_AFTER) return TYPE_POST
-        return if ((position - FIRST_AD_AFTER) % AD_PERIOD == 0) TYPE_AD else TYPE_POST
+        return if ((position - FIRST_AD_AFTER) % adPeriod == 0) TYPE_AD else TYPE_POST
     }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): RecyclerView.ViewHolder {
@@ -339,7 +340,7 @@ class ForumFeedAdapter(
     private fun postIndexFor(position: Int): Int {
         if (!adsEnabled()) return position
         if (position < FIRST_AD_AFTER) return position
-        val adsBefore = (position - FIRST_AD_AFTER) / AD_PERIOD
+        val adsBefore = (position - FIRST_AD_AFTER) / adPeriod
         return position - 1 - adsBefore
     }
 
@@ -355,7 +356,7 @@ class ForumFeedAdapter(
             holder.binding.root.visibility = android.view.View.GONE
             return
         }
-        val adLoader = AdLoader.Builder(context, AdIds.NATIVE_ADVANCED)
+        val adLoader = AdLoader.Builder(context, com.etudiantsdroitmaroc.app.utils.AdsConfig.nativeUnitId(context))
             .forNativeAd { nativeAd ->
                 loadedAds[position] = nativeAd
                 populateNativeAdView(nativeAd, holder)
@@ -392,7 +393,7 @@ class ForumFeedAdapter(
     override fun getItemCount(): Int {
         if (posts.isEmpty()) return 0
         if (!adsEnabled()) return posts.size
-        val adsCount = 1 + (posts.size - FIRST_AD_AFTER) / THEN_EVERY
+        val adsCount = 1 + (posts.size - FIRST_AD_AFTER) / thenEvery
         return posts.size + adsCount
     }
 

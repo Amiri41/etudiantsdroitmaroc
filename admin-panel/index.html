@@ -177,6 +177,17 @@ button.btn-secondary { width:100%; min-height:48px; margin:10px 0 4px; border-ra
   background:rgba(255,255,255,.16); border-radius:12px; padding:6px 12px; }
 @media (max-width:820px) { .act-grid { grid-template-columns:minmax(0,1fr); } }
 
+/* switches + field labels (الإعلانات) */
+label.qa.app-row { cursor:pointer; }
+label.qa.app-row:hover { filter:brightness(1.08); }
+input.sw { appearance:none; -webkit-appearance:none; width:52px; height:30px; flex:none; margin:0; padding:0; border:none;
+  border-radius:15px; background:rgba(255,255,255,.22); position:relative; cursor:pointer; transition:background .15s ease; }
+input.sw::after { content:""; position:absolute; top:3px; right:3px; width:24px; height:24px; border-radius:50%; background:#fff;
+  transition:transform .15s ease; }
+input.sw:checked { background:#2E9E5B; }
+input.sw:checked::after { transform:translateX(-22px); }
+label.fld { display:block; font-size:13px; font-weight:bold; color:#12305C; margin:14px 0 4px; }
+
 .card, .panel, .hero, .kpi { border-radius:var(--row-r); }
 .kpi .ico { border-radius:12px; border:2.5px solid rgba(18,58,112,.14); }
 
@@ -208,6 +219,7 @@ button.btn-secondary { width:100%; min-height:48px; margin:10px 0 4px; border-ra
       <a class="nav-item" data-page="videos" onclick="showPage('videos')"><span class="ico">🎥</span><span>الفيديوهات</span></a>
       <a class="nav-item" data-page="pages" onclick="showPage('pages')"><span class="ico">📄</span><span>الصفحات</span></a>
       <a class="nav-item" data-page="home" onclick="showPage('home')"><span class="ico">🎛️</span><span>الصفحة الرئيسية</span></a>
+      <a class="nav-item" data-page="ads" onclick="showPage('ads')"><span class="ico">💰</span><span>الإعلانات</span></a>
       <a class="nav-item" data-page="notify" onclick="showPage('notify')"><span class="ico">📢</span><span>الإشعارات والبانر</span></a>
       <a class="nav-item" data-page="community" onclick="showPage('community')"><span class="ico">📌</span><span>منشورات المنتدى</span></a>
       <a class="nav-item" data-page="reports" onclick="showPage('reports')"><span class="ico">🚨</span><span>الإبلاغات</span><span class="nav-badge zero" id="navReportsBadge">0</span></a>
@@ -427,6 +439,30 @@ button.btn-secondary { width:100%; min-height:48px; margin:10px 0 4px; border-ra
     <div id="homeRows"></div>
     <button class="btn-primary" data-ico="🎛️" style="margin-top:14px;" onclick="saveSectionsConfig()">حفظ</button>
     <p id="cfgProgressText"></p>
+  </div>
+</section>
+      <section class="page" id="page-ads">
+  <div class="card" id="card-ads">
+    <h2>💰 إعدادات الإعلانات</h2>
+    <p style="font-size:12px;color:#6B7280;margin:-4px 0 14px;">هاد الإعدادات كتوصل للتطبيق فاش كيتفتح، بلا ما نطلعو نسخة جديدة. إلا كان شي حقل خاوي، التطبيق كيرجع للقيمة الافتراضية (الإعلانات خدامة، كل 10 منشورات).</p>
+
+    <div class="quick" style="margin-bottom:6px;">
+      <label class="qa app-row act" for="admBanner"><span class="ring" style="--c:#2E9E5B">📢</span><span class="rlabel">إعلان البانر</span><input type="checkbox" class="sw" id="admBanner"></label>
+      <label class="qa app-row act" for="admFeed"><span class="ring" style="--c:#2F7BE0">📰</span><span class="rlabel">إعلان فالخلاصة</span><input type="checkbox" class="sw" id="admFeed"></label>
+      <label class="qa app-row act" for="admGroups"><span class="ring" style="--c:#8138DF">👥</span><span class="rlabel">إعلانات فالمجموعات</span><input type="checkbox" class="sw" id="admGroups"></label>
+    </div>
+
+    <label class="fld" for="admBetween">شحال من منشور بين كل إعلان فالخلاصة (3 حتى 50)</label>
+    <input id="admBetween" type="number" min="3" max="50" step="1" value="10">
+
+    <label class="fld" for="admBannerId">معرّف وحدة البانر (AdMob)</label>
+    <input id="admBannerId" type="text" dir="ltr" placeholder="ca-app-pub-0000000000000000/0000000000">
+
+    <label class="fld" for="admNativeId">معرّف وحدة الإعلان الأصلي فالخلاصة (AdMob)</label>
+    <input id="admNativeId" type="text" dir="ltr" placeholder="ca-app-pub-0000000000000000/0000000000">
+
+    <button class="btn-primary" data-ico="💾" onclick="saveAdsConfig()">حفظ</button>
+    <p id="adsProgressText" style="font-size:13px;color:#2E9E5B;"></p>
   </div>
 </section>
       <section class="page" id="page-notify">
@@ -785,6 +821,55 @@ async function saveAdmobSettings() {
     }, { merge: true });
     out.textContent = "تم الحفظ ✅";
   } catch (e) { out.textContent = "فشل الحفظ: " + e.message; }
+}
+
+async function loadAdsConfig() {
+  const setChk = (id, v) => { const e = document.getElementById(id); if (e) e.checked = v !== false; };
+  try {
+    const d = await db.collection("app_config").doc("ads").get();
+    const x = d.exists ? (d.data() || {}) : {};
+    setChk("admBanner", x.bannerEnabled !== false);
+    setChk("admFeed", x.feedAdEnabled !== false);
+    setChk("admGroups", x.groupsAdEnabled === true);
+    const between = document.getElementById("admBetween");
+    if (between) between.value = (typeof x.postsBetweenAds === "number" && x.postsBetweenAds > 0) ? x.postsBetweenAds : 10;
+    document.getElementById("admBannerId").value = x.bannerUnitId || "";
+    document.getElementById("admNativeId").value = x.nativeUnitId || "";
+    const p = document.getElementById("adsProgressText");
+    if (p) p.textContent = "";
+  } catch (e) {
+    const p = document.getElementById("adsProgressText");
+    if (p) p.textContent = "تعذر تحميل الإعدادات: " + e.message;
+  }
+}
+
+async function saveAdsConfig() {
+  const out = document.getElementById("adsProgressText");
+  const unitOk = (v) => !v || /^ca-app-pub-[0-9]{16}[/][0-9]{10}$/.test(v);
+  const bannerId = document.getElementById("admBannerId").value.trim();
+  const nativeId = document.getElementById("admNativeId").value.trim();
+  if (!unitOk(bannerId) || !unitOk(nativeId)) {
+    if (out) { out.style.color = "#C0392B"; out.textContent = "معرّف AdMob ماشي صحيح: خاصو يكون بحال ca-app-pub-0000000000000000/0000000000 (خليه خاوي إلا ما بدلتيش)."; }
+    return;
+  }
+  let between = parseInt(document.getElementById("admBetween").value, 10);
+  if (isNaN(between)) between = 10;
+  between = Math.min(50, Math.max(3, between));
+  if (out) { out.style.color = "#2E9E5B"; out.textContent = "كنحفظو…"; }
+  try {
+    await db.collection("app_config").doc("ads").set({
+      bannerEnabled: document.getElementById("admBanner").checked,
+      feedAdEnabled: document.getElementById("admFeed").checked,
+      groupsAdEnabled: document.getElementById("admGroups").checked,
+      postsBetweenAds: between,
+      bannerUnitId: bannerId,
+      nativeUnitId: nativeId,
+      updatedAt: Date.now()
+    }, { merge: true });
+    if (out) out.textContent = "تم الحفظ ✅ التطبيق كياخذ هاد الإعدادات فاش كيتفتح من جديد.";
+  } catch (e) {
+    if (out) { out.style.color = "#C0392B"; out.textContent = "فشل الحفظ: " + e.message; }
+  }
 }
 
 async function loadAnnouncement() {
@@ -1928,7 +2013,7 @@ async function deleteReport(reportId) {
 const _PAGE_TITLES = {
   dashboard: "لوحة التحكم", content: "المواد والملفات", videos: "الفيديوهات",
   pages: "الصفحات", home: "الصفحة الرئيسية", notify: "الإشعارات والبانر",
-  community: "منشورات المنتدى", reports: "الإبلاغات"
+  community: "منشورات المنتدى", ads: "الإعلانات", reports: "الإبلاغات"
 };
 
 function toggleSidebar(open) {
@@ -2051,6 +2136,7 @@ function showPage(name, anchorId) {
   }
   if (name === "dashboard" || name === "reports") refreshReportBadge();
   if (name === "community") loadPostsAdmin();
+  if (name === "ads") loadAdsConfig();
 }
 
 function goTo(page, anchorId) { showPage(page, anchorId); }

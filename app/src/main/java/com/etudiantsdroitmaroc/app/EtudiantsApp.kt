@@ -82,6 +82,13 @@ class EtudiantsApp : Application() {
                         d.getLong("everyN")?.let { e.putInt("every_n", it.toInt()) }
                         d.getLong("skipSessions")?.let { e.putInt("skip_sessions", it.toInt()) }
                         d.getBoolean("interstitialEnabled")?.let { e.putBoolean("interstitial_on", it) }
+                        // إعدادات الإعلانات اللي كتتحكم فيها من لوحة التحكم
+                        d.getBoolean("bannerEnabled")?.let { e.putBoolean("banner_on", it) }
+                        d.getBoolean("feedAdEnabled")?.let { e.putBoolean("feed_ad_on", it) }
+                        d.getBoolean("groupsAdEnabled")?.let { e.putBoolean("groups_ad_on", it) }
+                        d.getLong("postsBetweenAds")?.let { e.putInt("posts_between_ads", it.toInt()) }
+                        d.getString("bannerUnitId")?.let { if (it.isNotBlank()) e.putString("banner_unit_id", it) }
+                        d.getString("nativeUnitId")?.let { if (it.isNotBlank()) e.putString("native_unit_id", it) }
                         e.apply()
                     }
                 }
