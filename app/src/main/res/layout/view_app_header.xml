@@ -3,6 +3,11 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical">
+
+<LinearLayout
+    android:layout_width="match_parent"
     android:layout_height="62dp"
     android:layoutDirection="rtl"
     android:orientation="horizontal"
@@ -54,4 +59,11 @@
         android:scaleType="fitCenter"
         android:src="@drawable/header_logo"
         android:contentDescription="@string/app_name" />
+</LinearLayout>
+
+    <!-- خط ذهبي رقيق على الحد السفلي ديال الهيدر (بلون التطبيق) -->
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="2dp"
+        android:background="@color/gold_brand" />
 </LinearLayout>
