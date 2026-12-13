@@ -149,7 +149,7 @@ class SubjectDetailActivity : AppCompatActivity() {
     private fun coverUrlFor(p: PdfDocument): String {
         if (p.coverImageUrl.isNotBlank()) return p.coverImageUrl
         if (com.etudiantsdroitmaroc.app.utils.PdfCovers.isMissing(this, p.id)) return ""
-        return com.etudiantsdroitmaroc.app.utils.PdfCovers.derivedUrl(p.id)
+        return com.etudiantsdroitmaroc.app.utils.PdfCovers.derivedUrl(this, p.id)
     }
 
     private fun render() {
