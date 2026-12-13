@@ -6,17 +6,19 @@
     android:layout_height="wrap_content"
     android:layoutDirection="rtl"
     android:orientation="vertical"
+    android:clickable="true"
+    android:focusable="true"
+    android:foreground="?attr/selectableItemBackground"
     android:background="@color/card_bg">
 
+    <!-- الضغط على الصف كامل: الخاصية clickable كانت هنا، وكانت كتاكل اللمسة قبل ما توصل للجذر
+         (root)، والنتيجة: الصف كيولي رمادي وما كتحلش المحادثة. -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layoutDirection="rtl"
         android:orientation="horizontal"
         android:gravity="center_vertical"
-        android:clickable="true"
-        android:focusable="true"
-        android:foreground="?attr/selectableItemBackground"
         android:paddingStart="12dp"
         android:paddingTop="8dp"
         android:paddingEnd="12dp"

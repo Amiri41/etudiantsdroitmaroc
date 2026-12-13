@@ -39,7 +39,13 @@ class ChatRepository {
             .whereArrayContains("participantUids", myUid)
             .orderBy("lastMessageAt", Query.Direction.DESCENDING)
             .getFastStrict() // ما كنخبيوش أخطاء الصلاحيات/الـ index: كتبان للمستخدم عوض لائحة فارغة
-        return snapshot.toObjects<ChatThread>().filter { thread ->
+        // المعرّف كيتاخد من الوثيقة نفسها: بعض المحادثات القديمة ما فيهاش خانة "id"،
+        // وكانت كتولي عندها معرّف فارغ (الضغط على الصف ما كيحلش المحادثة، والإخفاء ما كيتطبقش).
+        return snapshot.documents.mapNotNull { d ->
+            val thread = d.toObject(ChatThread::class.java) ?: return@mapNotNull null
+            if (thread.id.isEmpty()) thread.id = d.id
+            thread
+        }.filter { thread ->
             val otherUid = thread.participantUids.firstOrNull { it != myUid }
             val hidden = settings[thread.id]?.hidden == true
             !hidden && (otherUid == null || !blocked.contains(otherUid))

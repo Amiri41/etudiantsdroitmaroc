@@ -232,8 +232,14 @@ class ChatListFragment : Fragment() {
         val otherUid = thread.participantUids.firstOrNull { it != myUid } ?: ""
         val otherName = thread.participantNames[otherUid] ?: "طالب"
 
+        // إلا ما كانش المعرّف (محادثة قديمة بلا خانة "id"): كنحسبوه بنفس طريقة getOrCreateThread
+        val threadId = thread.id.ifEmpty {
+            if (otherUid.isEmpty()) "" else listOf(myUid, otherUid).sorted().joinToString("_")
+        }
+        if (threadId.isEmpty()) return
+
         val intent = Intent(requireContext(), ChatActivity::class.java)
-        intent.putExtra("threadId", thread.id)
+        intent.putExtra("threadId", threadId)
         intent.putExtra("otherName", otherName)
         intent.putExtra("otherUid", otherUid)
         startActivity(intent)

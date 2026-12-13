@@ -74,7 +74,10 @@ class ChatActivity : AppCompatActivity() {
         binding = ActivityChatBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
-        threadId = intent.getStringExtra("threadId") ?: return
+        // بلا معرّف ما كاين حتى محادثة تتحل: ما كنخليوش الشاشة تبقى فارغة ولا تتكسر
+        val incomingThreadId = intent.getStringExtra("threadId").orEmpty()
+        if (incomingThreadId.isEmpty()) { finish(); return }
+        threadId = incomingThreadId
         hiddenIds = HiddenMessages.ids(this, threadId)
         otherUid = intent.getStringExtra("otherUid") ?: ""
         binding.tvOtherName.text = intent.getStringExtra("otherName") ?: ""
