@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- كارط ملف فشبكة جوج فالصف: كحلي بحال أسطر الرئيسية، شارة PDF، الاسم، الحجم، وزر تحميل ذهبي -->
+<!-- كارط ملف فشبكة جوج فالصف: الغلاف فوق (إلا كان)، شارة PDF وزر تحميل ذهبي، الاسم، الحجم.
+     إلا ما كانش الغلاف كترجع الكارط بلا غلاف: شارة وزر فوق والاسم والحجم تحت. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
@@ -14,7 +15,79 @@
     android:foreground="?attr/selectableItemBackground"
     android:padding="12dp">
 
+    <!-- الغلاف: كيبان غير إلا تحمل الصورة -->
+    <com.google.android.material.card.MaterialCardView
+        android:id="@+id/coverWrap"
+        android:layout_width="match_parent"
+        android:layout_height="186dp"
+        android:layout_marginBottom="9dp"
+        android:visibility="gone"
+        app:cardBackgroundColor="#123A70"
+        app:cardCornerRadius="14dp"
+        app:cardElevation="0dp"
+        app:strokeWidth="0dp">
+
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="match_parent">
+
+            <ImageView
+                android:id="@+id/ivPdfCover"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:scaleType="centerCrop"
+                android:contentDescription=" " />
+
+            <!-- طبقة خفيفة باش الشارة والزر يبانو فوق أي غلاف -->
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:background="#330A1F3D" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layoutDirection="rtl"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="9dp"
+                android:paddingTop="8dp"
+                android:paddingEnd="9dp">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/bg_pdf_badge"
+                    android:paddingStart="7dp"
+                    android:paddingTop="2dp"
+                    android:paddingEnd="7dp"
+                    android:paddingBottom="2dp"
+                    android:text="PDF"
+                    android:textColor="#FFFFFF"
+                    android:textSize="9sp"
+                    android:textStyle="bold" />
+
+                <View
+                    android:layout_width="0dp"
+                    android:layout_height="1dp"
+                    android:layout_weight="1" />
+
+                <ImageButton
+                    android:id="@+id/btnDownloadCover"
+                    android:layout_width="30dp"
+                    android:layout_height="30dp"
+                    android:background="@drawable/bg_gold_circle"
+                    android:padding="7dp"
+                    android:src="@drawable/ic_download"
+                    android:contentDescription="تحميل"
+                    app:tint="#0A1F3D" />
+            </LinearLayout>
+        </FrameLayout>
+    </com.google.android.material.card.MaterialCardView>
+
+    <!-- بلا غلاف: نفس السطر فوق -->
     <LinearLayout
+        android:id="@+id/topRow"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layoutDirection="rtl"

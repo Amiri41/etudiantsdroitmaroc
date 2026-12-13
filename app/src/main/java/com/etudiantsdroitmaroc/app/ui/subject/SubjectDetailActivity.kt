@@ -146,7 +146,8 @@ class SubjectDetailActivity : AppCompatActivity() {
                 id = p.id,
                 title = p.title,
                 meta = sizeLabel(p) + if (downloaded) " · محمل" else "",
-                downloaded = downloaded
+                downloaded = downloaded,
+                coverUrl = p.coverImageUrl
             )
         })
     }
