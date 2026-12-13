@@ -23,7 +23,8 @@ object EdgeToEdgeHelper : Application.ActivityLifecycleCallbacks {
     // اللي مازال ما دوّزناش عليها عندها شريط غامق، فكتحتافظ بأيقونات بيضا حتى يجي دورها.
     private val lightHeaderScreens = setOf(
         "MainActivity", "SectionActivity", "UserProfileActivity", "PagesListActivity",
-        "PromoteServiceActivity", "GroupSettingsActivity", "FriendRequestsActivity"
+        "PromoteServiceActivity", "GroupSettingsActivity", "FriendRequestsActivity",
+        "CommentsActivity"
     )
 
     // السبلاش والتعريفية والدخول غامقين فالجوج ديال الأوضاع، كيف ما تسنى فيهم

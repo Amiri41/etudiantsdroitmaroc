@@ -11,7 +11,7 @@
     app:cardBackgroundColor="@color/card_bg"
     app:cardCornerRadius="14dp"
     app:cardElevation="0dp"
-    app:strokeColor="#EDEFF3"
+    app:strokeColor="@color/divider"
     app:strokeWidth="1dp">
 
     <LinearLayout
@@ -101,7 +101,7 @@
                         android:paddingEnd="6dp"
                         android:paddingBottom="1dp"
                         android:text="سؤال"
-                        android:textColor="#2B6CDF"
+                        android:textColor="@color/link_blue"
                         android:textSize="9sp"
                         android:textStyle="bold" />
 
@@ -116,7 +116,7 @@
                         android:paddingEnd="6dp"
                         android:paddingBottom="1dp"
                         android:text="مثبت"
-                        android:textColor="#8A5B00"
+                        android:textColor="@color/pinned_fg"
                         android:textSize="9sp"
                         android:textStyle="bold"
                         android:visibility="gone" />
@@ -208,7 +208,7 @@
             android:layout_width="match_parent"
             android:layout_height="1dp"
             android:layout_marginTop="10dp"
-            android:background="#F0F2F5" />
+            android:background="@color/divider" />
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -257,7 +257,7 @@
             <View
                 android:layout_width="1dp"
                 android:layout_height="18dp"
-                android:background="#F0F2F5" />
+                android:background="@color/divider" />
 
             <LinearLayout
                 android:id="@+id/btnComments"
@@ -299,7 +299,7 @@
             <View
                 android:layout_width="1dp"
                 android:layout_height="18dp"
-                android:background="#F0F2F5" />
+                android:background="@color/divider" />
 
             <LinearLayout
                 android:id="@+id/btnShare"

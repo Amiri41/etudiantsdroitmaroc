@@ -4,7 +4,7 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
-    android:background="@drawable/bg_screen">
+    android:background="@drawable/bg_canvas">
 
     <!-- هيدر موحد فكل التطبيقات -->
     <include
@@ -339,7 +339,7 @@
                 android:background="@drawable/bg_post_action"
                 android:gravity="center"
                 android:text="شوف المزيد"
-                android:textColor="#2B6CDF"
+                android:textColor="@color/link_blue"
                 android:textSize="13sp"
                 android:textStyle="bold"
                 android:visibility="gone" />

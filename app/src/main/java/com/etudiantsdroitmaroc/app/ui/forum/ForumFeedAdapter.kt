@@ -43,7 +43,9 @@ class ForumFeedAdapter(
     private val likedIds = mutableSetOf<String>()
     private val reactions = mutableMapOf<String, String>()
     private val likeChecked = mutableSetOf<String>()
-    private val blue = android.graphics.Color.parseColor("#2F7BE0")
+    private val blue = androidx.core.content.ContextCompat.getColor(
+        context, com.etudiantsdroitmaroc.app.R.color.like_fg
+    )
     private val grey = androidx.core.content.ContextCompat.getColor(context, com.etudiantsdroitmaroc.app.R.color.text_secondary)
 
     private fun applyLikeState(binding: ItemPostBinding, liked: Boolean, likesCount: Int) {
@@ -55,7 +57,11 @@ class ForumFeedAdapter(
         binding.ivLikeIcon.imageTintList = android.content.res.ColorStateList.valueOf(c)
         binding.tvLikeLabel.setTextColor(c)
         binding.btnLike.backgroundTintList = android.content.res.ColorStateList.valueOf(
-            android.graphics.Color.parseColor(if (liked) "#E8F1FF" else "#F3F7FD")
+            androidx.core.content.ContextCompat.getColor(
+                context,
+                if (liked) com.etudiantsdroitmaroc.app.R.color.like_bg
+                else com.etudiantsdroitmaroc.app.R.color.action_bg
+            )
         )
     }
 
@@ -260,9 +266,17 @@ class ForumFeedAdapter(
             label = "سؤال"; bg = "#E6F0FF"; fg = "#2B6CDF"
         }
         binding.tvCategory.text = label
-        binding.tvCategory.backgroundTintList =
-            android.content.res.ColorStateList.valueOf(android.graphics.Color.parseColor(bg))
-        binding.tvCategory.setTextColor(android.graphics.Color.parseColor(fg))
+        // فالوضع الليلي الشريحة كتولي شفافة بشوية والنص كياخد اللون الفاتح،
+        // حيت الألوان الباهتة كتضوي بزاف فوق كارت غامق
+        val night = (binding.root.context.resources.configuration.uiMode and
+            android.content.res.Configuration.UI_MODE_NIGHT_MASK) ==
+            android.content.res.Configuration.UI_MODE_NIGHT_YES
+        val bgColor = android.graphics.Color.parseColor(bg)
+        val fgColor = android.graphics.Color.parseColor(fg)
+        binding.tvCategory.backgroundTintList = android.content.res.ColorStateList.valueOf(
+            if (night) androidx.core.graphics.ColorUtils.setAlphaComponent(bgColor, 0x33) else bgColor
+        )
+        binding.tvCategory.setTextColor(if (night) bgColor else fgColor)
     }
 
     private fun showReactionPicker(anchor: android.view.View, onPick: (String) -> Unit) {
@@ -322,7 +336,7 @@ class ForumFeedAdapter(
         tags.forEach { tag ->
             val chip = android.widget.TextView(context).apply {
                 text = tag
-                setTextColor(android.graphics.Color.parseColor("#1F63D6"))
+                setTextColor(androidx.core.content.ContextCompat.getColor(context, com.etudiantsdroitmaroc.app.R.color.link_blue))
                 textSize = 13f
                 setBackgroundResource(com.etudiantsdroitmaroc.app.R.drawable.bg_forum_tag)
                 setPadding((12 * d).toInt(), (6 * d).toInt(), (12 * d).toInt(), (6 * d).toInt())

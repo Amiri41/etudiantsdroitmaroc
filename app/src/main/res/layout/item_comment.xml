@@ -71,7 +71,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="3dp"
             android:lineSpacingExtra="2dp"
-            android:textColor="#3C4C66"
+            android:textColor="@color/text_primary"
             android:textSize="12.5sp" />
 
         <!-- صورة التعليق: كتاخد النسبة الحقيقية ديالها -->
@@ -109,7 +109,7 @@
                     android:layout_width="13dp"
                     android:layout_height="13dp"
                     android:src="@drawable/ic_thumb_up"
-                    app:tint="#7A879B" />
+                    app:tint="@color/text_secondary" />
 
                 <TextView
                     android:id="@+id/tvCommentLikeLabel"
@@ -117,7 +117,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginStart="4dp"
                     android:text="إعجاب"
-                    android:textColor="#7A879B"
+                    android:textColor="@color/text_secondary"
                     android:textSize="11sp"
                     android:textStyle="bold" />
 
@@ -126,7 +126,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="3dp"
-                    android:textColor="#7A879B"
+                    android:textColor="@color/text_secondary"
                     android:textSize="11sp"
                     android:textStyle="bold" />
             </LinearLayout>
@@ -146,14 +146,14 @@
                     android:layout_width="13dp"
                     android:layout_height="13dp"
                     android:src="@drawable/ic_reply"
-                    app:tint="#7A879B" />
+                    app:tint="@color/text_secondary" />
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="4dp"
                     android:text="رد"
-                    android:textColor="#7A879B"
+                    android:textColor="@color/text_secondary"
                     android:textSize="11sp"
                     android:textStyle="bold" />
             </LinearLayout>
@@ -166,5 +166,5 @@
         android:layout_width="match_parent"
         android:layout_height="1dp"
         android:layout_marginStart="14dp"
-        android:background="#F4F6F9" />
+        android:background="@color/action_bg" />
 </LinearLayout>
