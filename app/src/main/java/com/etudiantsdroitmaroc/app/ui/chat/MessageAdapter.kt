@@ -111,6 +111,10 @@ class MessageAdapter(
             )
         }
 
+        // رسالة محوّلة
+        b.tvForwarded.visibility = if (message.forwarded) View.VISIBLE else View.GONE
+        b.tvForwarded.setTextColor(metaColor)
+
         // اقتباس الرد
         if (message.replyText.isNotEmpty()) {
             b.tvReplyQuote.visibility = View.VISIBLE

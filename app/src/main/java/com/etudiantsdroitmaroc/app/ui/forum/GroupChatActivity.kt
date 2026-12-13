@@ -207,17 +207,62 @@ class GroupChatActivity : AppCompatActivity() {
     private fun showMessageMenu(anchor: android.view.View, message: com.etudiantsdroitmaroc.app.data.model.GroupMessage, mine: Boolean) {
         val popup = android.widget.PopupMenu(this, anchor)
         popup.menu.add("رد")
+        popup.menu.add("تحويل")
         if (mine || isAdmin) popup.menu.add("حذف")
         if (!mine) popup.menu.add("إبلاغ")
         popup.setOnMenuItemClickListener { item ->
             when (item.title) {
                 "رد" -> startReply(message)
+                "تحويل" -> forwardMessage(message)
                 "حذف" -> confirmDelete(message)
                 "إبلاغ" -> showReportMenu(message)
             }
             true
         }
         popup.show()
+    }
+
+    /** تحويل رسالة المجموعة لمحادثة خاصة مع صديق، وعليها علامة محوّل */
+    private fun forwardMessage(message: com.etudiantsdroitmaroc.app.data.model.GroupMessage) {
+        lifecycleScope.launch {
+            val chatRepo = com.etudiantsdroitmaroc.app.data.remote.ChatRepository()
+            val profiles = try {
+                val uids = chatRepo.getMyFriendsUids().toList()
+                if (uids.isEmpty()) emptyList() else chatRepo.getProfiles(uids, null)
+            } catch (e: Exception) {
+                if (e is kotlinx.coroutines.CancellationException) throw e
+                emptyList()
+            }
+            if (profiles.isEmpty()) {
+                Toast.makeText(this@GroupChatActivity, "زيد شي صديق باش تحوّل الرسالة", Toast.LENGTH_SHORT).show()
+                return@launch
+            }
+            val names = profiles.map { it.name }.toTypedArray()
+            android.app.AlertDialog.Builder(this@GroupChatActivity)
+                .setTitle("تحويل إلى")
+                .setItems(names) { _, which ->
+                    val target = profiles[which]
+                    lifecycleScope.launch {
+                        try {
+                            val targetThread = chatRepo.getOrCreateThread(target.uid, target.name)
+                            if (message.type == "image" && message.imageUrl.isNotEmpty()) {
+                                chatRepo.sendImageMessage(targetThread, message.imageUrl, forwarded = true)
+                            } else {
+                                chatRepo.sendMessage(targetThread, message.text, forwarded = true)
+                            }
+                            Toast.makeText(this@GroupChatActivity, "تحوّلات لـ ${target.name}", Toast.LENGTH_SHORT).show()
+                        } catch (e: Exception) {
+                            if (e is kotlinx.coroutines.CancellationException) throw e
+                            Toast.makeText(
+                                this@GroupChatActivity,
+                                com.etudiantsdroitmaroc.app.utils.ErrorUtils.friendly(e),
+                                Toast.LENGTH_SHORT
+                            ).show()
+                        }
+                    }
+                }
+                .show()
+        }
     }
 
     private fun showReportMenu(message: com.etudiantsdroitmaroc.app.data.model.GroupMessage) {

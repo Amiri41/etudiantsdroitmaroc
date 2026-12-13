@@ -291,11 +291,13 @@ class ChatActivity : AppCompatActivity() {
     private fun showMessageMenu(anchor: View, message: ChatMessage, mine: Boolean) {
         val popup = android.widget.PopupMenu(this, anchor)
         popup.menu.add("رد")
+        popup.menu.add("تحويل")
         popup.menu.add("حذف عندي")
         if (mine) { popup.menu.add("حذف للجميع"); popup.menu.add("معلومات") } else popup.menu.add("إبلاغ")
         popup.setOnMenuItemClickListener { item ->
             when (item.title) {
                 "رد" -> startReply(message)
+                "تحويل" -> forwardMessage(message)
                 "حذف عندي" -> hideForMe(message)
                 "حذف للجميع" -> confirmDeleteMessage(message)
                 "معلومات" -> showMessageInfo(message)
@@ -322,6 +324,48 @@ class ChatActivity : AppCompatActivity() {
     private fun clearReply() {
         replyTo = null
         binding.replyBar.visibility = View.GONE
+    }
+
+    /** تحويل الرسالة لمحادثة أخرى: نفس النص ولا نفس الصورة، وعليها علامة "محوّل" */
+    private fun forwardMessage(message: ChatMessage) {
+        lifecycleScope.launch {
+            val profiles = try {
+                val uids = repository.getMyFriendsUids().toList()
+                if (uids.isEmpty()) emptyList() else repository.getProfiles(uids, null)
+            } catch (e: Exception) {
+                if (e is kotlinx.coroutines.CancellationException) throw e
+                emptyList()
+            }
+            if (profiles.isEmpty()) {
+                Toast.makeText(this@ChatActivity, "زيد شي صديق باش تحوّل الرسالة", Toast.LENGTH_SHORT).show()
+                return@launch
+            }
+            val names = profiles.map { it.name }.toTypedArray()
+            android.app.AlertDialog.Builder(this@ChatActivity)
+                .setTitle("تحويل إلى")
+                .setItems(names) { _, which ->
+                    val target = profiles[which]
+                    lifecycleScope.launch {
+                        try {
+                            val targetThread = repository.getOrCreateThread(target.uid, target.name)
+                            if (message.type == "image" && message.imageUrl.isNotEmpty()) {
+                                repository.sendImageMessage(targetThread, message.imageUrl, forwarded = true)
+                            } else {
+                                repository.sendMessage(targetThread, message.text, forwarded = true)
+                            }
+                            Toast.makeText(this@ChatActivity, "تحوّلات لـ ${target.name}", Toast.LENGTH_SHORT).show()
+                        } catch (e: Exception) {
+                            if (e is kotlinx.coroutines.CancellationException) throw e
+                            Toast.makeText(
+                                this@ChatActivity,
+                                com.etudiantsdroitmaroc.app.utils.ErrorUtils.friendly(e),
+                                Toast.LENGTH_SHORT
+                            ).show()
+                        }
+                    }
+                }
+                .show()
+        }
     }
 
     /** حذف عندي: كتختفي غير عندي، بلا ما تتحيد من السيرفر ولا عند الطرف الآخر */

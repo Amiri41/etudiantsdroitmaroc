@@ -316,12 +316,13 @@ class ChatRepository {
             .update("typing.$myUid", System.currentTimeMillis())
     }
 
-    suspend fun sendImageMessage(threadId: String, imageUrl: String) {
+    suspend fun sendImageMessage(threadId: String, imageUrl: String, forwarded: Boolean = false) {
         val otherUid = getOtherParticipantUid(threadId)
         val message = ChatMessage(
             senderUid = myUid,
             type = "image",
             imageUrl = imageUrl,
+            forwarded = forwarded,
             participantUids = listOfNotNull(myUid, otherUid)
         )
         val docRef = firestore.collection("chat_threads").document(threadId)
@@ -342,13 +343,20 @@ class ChatRepository {
         notifyOtherParticipant(threadId, "📷 صورة", message.id)
     }
 
-    suspend fun sendMessage(threadId: String, text: String, replyToId: String = "", replyText: String = "") {
+    suspend fun sendMessage(
+        threadId: String,
+        text: String,
+        replyToId: String = "",
+        replyText: String = "",
+        forwarded: Boolean = false
+    ) {
         val otherUid = getOtherParticipantUid(threadId)
         val message = ChatMessage(
             senderUid = myUid,
             text = text,
             replyToId = replyToId,
             replyText = replyText,
+            forwarded = forwarded,
             participantUids = listOfNotNull(myUid, otherUid)
         )
         val docRef = firestore.collection("chat_threads").document(threadId)

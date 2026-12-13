@@ -55,6 +55,16 @@
         android:paddingBottom="4dp">
 
         <TextView
+            android:id="@+id/tvForwarded"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="2dp"
+            android:text="@string/chat_forwarded"
+            android:textSize="11sp"
+            android:textStyle="italic"
+            android:visibility="gone" />
+
+        <TextView
             android:id="@+id/tvReplyQuote"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
