@@ -58,7 +58,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="4dp"
                     android:text="@string/post_dialog_subtitle"
-                    android:textColor="#CFE3FF"
+                    android:textColor="@color/on_navy_soft"
                     android:textSize="13sp" />
             </LinearLayout>
 
@@ -68,7 +68,7 @@
                 android:layout_marginStart="8dp"
                 android:importantForAccessibility="no"
                 android:src="@drawable/ic_assignment"
-                app:tint="#CFE3FF" />
+                app:tint="@color/on_navy_soft" />
         </LinearLayout>
 
         <LinearLayout
@@ -98,7 +98,7 @@
                         android:layout_height="22dp"
                         android:layout_marginTop="4dp"
                         android:src="@drawable/ic_edit"
-                        app:tint="#2F7BE0" />
+                        app:tint="@color/link_blue" />
 
                     <EditText
                         android:id="@+id/etPostContent"
@@ -195,7 +195,7 @@
                             android:layout_height="38dp"
                             android:layout_gravity="center"
                             android:src="@drawable/ic_image"
-                            app:tint="#1A3A66" />
+                            app:tint="@color/field_icon" />
 
                         <ImageView
                             android:layout_width="26dp"

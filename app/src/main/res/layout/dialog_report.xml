@@ -51,7 +51,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
                     android:text="اختار السبب باش نراجعوه"
-                    android:textColor="#CFE3FF"
+                    android:textColor="@color/on_navy_soft"
                     android:textSize="13sp" />
             </LinearLayout>
         </LinearLayout>

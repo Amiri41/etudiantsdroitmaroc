@@ -22,7 +22,7 @@
         android:paddingStart="18dp"
         android:paddingEnd="18dp"
         android:text="خيارات المحادثة"
-        android:textColor="@color/navy_dark"
+        android:textColor="@color/text_primary"
         android:textSize="15sp"
         android:textStyle="bold" />
 

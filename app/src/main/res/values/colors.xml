@@ -56,4 +56,17 @@
     <color name="bubble_other">#FFFFFF</color>
     <!-- إطار صورة القسم فالرئيسية: ذهبي فالنهار وهادي فالليل -->
     <color name="section_ring">#F5B324</color>
+    <!-- الديالوغات وصفحة النشر: أسطح وحقول كتتبع الوضع -->
+    <color name="on_navy_soft">#CFE3FF</color>
+    <color name="field_icon">#1A3A66</color>
+    <color name="field_stroke">#BFD4F4</color>
+    <color name="aud_on_bg">#E8F1FF</color>
+    <color name="aud_on_line">#BFD9FF</color>
+    <color name="aud_off_bg">#F7FAFE</color>
+    <color name="aud_off_line">#E6EDF7</color>
+    <color name="danger_bg">#FFF6F5</color>
+    <color name="danger_line">#F3C9C4</color>
+    <color name="badge_bg">#FFF4DC</color>
+    <color name="badge_line">#F0D9A6</color>
+    <color name="ripple">#220B2A4A</color>
 </resources>
