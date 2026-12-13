@@ -199,6 +199,28 @@ label.fld { display:block; font-size:13px; font-weight:bold; color:#12305C; marg
 .card, .panel, .hero, .kpi { border-radius:var(--row-r); }
 .kpi .ico { border-radius:12px; border:2.5px solid rgba(18,58,112,.14); }
 
+/* ================= طلبات الترويج (promotion_requests) ================= */
+.promo-tabs { display:flex; gap:8px; flex-wrap:wrap; margin:0 0 4px; }
+.promo-tabs button { width:auto; margin:0; padding:8px 14px; border-radius:12px; border:1px solid var(--line);
+  background:#fff; color:var(--navy); font-size:13px; font-weight:bold; }
+.promo-tabs button.active { background:var(--navy-d); color:#fff; border-color:var(--navy-d); }
+.promo-row { border-bottom:1px solid #EEF1F6; padding:14px 0; }
+.promo-row:last-child { border-bottom:none; }
+.promo-head { display:flex; align-items:flex-start; gap:10px; }
+.promo-title { font-weight:bold; font-size:15px; color:var(--navy-d); flex:1; min-width:0; word-break:break-word; }
+.promo-date { font-size:11px; color:var(--muted); flex:none; white-space:nowrap; }
+.promo-meta { font-size:12px; color:var(--muted); margin-top:5px; }
+.promo-meta b { color:var(--navy); }
+.promo-desc { font-size:13px; color:#333; margin-top:8px; white-space:pre-wrap; line-height:1.85; }
+.promo-contact { display:inline-block; margin-top:8px; font-size:12.5px; font-weight:bold; color:var(--blue);
+  direction:ltr; unicode-bidi:plaintext; text-decoration:none; }
+.promo-actions { display:flex; gap:6px; flex-wrap:wrap; margin-top:10px; }
+.promo-actions button { width:auto; margin:0; padding:7px 12px; border-radius:10px; border:1px solid #DCE6F5;
+  background:#EEF2FA; color:#12305C; font-size:12px; font-weight:bold; }
+.promo-actions button.on { background:var(--gold); border-color:var(--gold); color:#0A1F3D; }
+.promo-actions button.cur { opacity:.45; cursor:default; }
+.chip.info { background:#E6F0FF; color:#1F63D6; }
+
 </style>
 </head>
 <body>
@@ -230,6 +252,7 @@ label.fld { display:block; font-size:13px; font-weight:bold; color:#12305C; marg
       <a class="nav-item" data-page="ads" onclick="showPage('ads')"><span class="ico">💰</span><span>الإعلانات</span></a>
       <a class="nav-item" data-page="customads" onclick="showPage('customads')"><span class="ico">🎯</span><span>الإعلانات المخصصة</span></a>
       <a class="nav-item" data-page="notify" onclick="showPage('notify')"><span class="ico">📢</span><span>الإشعارات والبانر</span></a>
+      <a class="nav-item" data-page="promotions" onclick="showPage('promotions')"><span class="ico">💼</span><span>طلبات الترويج</span><span class="nav-badge zero" id="navPromotionsBadge">0</span></a>
       <a class="nav-item" data-page="community" onclick="showPage('community')"><span class="ico">📌</span><span>منشورات المنتدى</span></a>
       <a class="nav-item" data-page="reports" onclick="showPage('reports')"><span class="ico">🚨</span><span>الإبلاغات</span><span class="nav-badge zero" id="navReportsBadge">0</span></a>
     </nav>
@@ -599,6 +622,24 @@ label.fld { display:block; font-size:13px; font-weight:bold; color:#12305C; marg
   <div class="card">
     <h2>📋 آخر المنشورات</h2>
     <div id="postsAdminList">جاري التحميل…</div>
+  </div>
+</section>
+
+      <section class="page" id="page-promotions">
+  <div class="card">
+    <h2>💼 طلبات الترويج</h2>
+    <p style="font-size:12.5px;color:#6B7280;margin:0 0 12px;">
+      الطلبات الجاية من التطبيق، الأحدث أولا. من هنا كتبدل الحالة فقط، ونص صاحب الطلب ما كيتبدلش.
+    </p>
+    <div class="promo-tabs" id="promoTabs">
+      <button class="active" data-status="" onclick="setPromoFilter('')">الكل</button>
+      <button data-status="جديد" onclick="setPromoFilter('جديد')">جديد</button>
+      <button data-status="قيد المراجعة" onclick="setPromoFilter('قيد المراجعة')">قيد المراجعة</button>
+      <button data-status="مقبول" onclick="setPromoFilter('مقبول')">مقبول</button>
+      <button data-status="مرفوض" onclick="setPromoFilter('مرفوض')">مرفوض</button>
+    </div>
+    <div id="promotionsList">جاري التحميل…</div>
+    <button class="btn-secondary" id="promotionsMore" style="display:none" onclick="loadMorePromotions()">عرض المزيد</button>
   </div>
 </section>
 
@@ -2250,13 +2291,155 @@ async function deleteReport(reportId) {
   loadReportsList();
 }
 
+/* ======================= طلبات الترويج (promotion_requests) ======================= */
+
+const PROMO_STATUS = { "جديد": "warn", "قيد المراجعة": "info", "مقبول": "on", "مرفوض": "off" };
+const PROMO_PAGE = 50;
+let _promoFilter = "";
+let _promoLast = null;
+let _promoBusy = false;
+
+function _promoQuery() {
+  let q = db.collection("promotion_requests");
+  if (_promoFilter) q = q.where("status", "==", _promoFilter);
+  return q.orderBy("createdAt", "desc").limit(PROMO_PAGE);
+}
+
+function setPromoFilter(st) {
+  _promoFilter = st || "";
+  document.querySelectorAll("#promoTabs button").forEach(b =>
+    b.classList.toggle("active", (b.dataset.status || "") === _promoFilter));
+  loadPromotions(true);
+}
+
+async function loadPromotions(reset) {
+  const box = document.getElementById("promotionsList");
+  const more = document.getElementById("promotionsMore");
+  if (!box || _promoBusy) return;
+  _promoBusy = true;
+  if (reset) { _promoLast = null; box.textContent = "جاري التحميل…"; }
+  try {
+    let q = _promoQuery();
+    if (!reset && _promoLast) q = q.startAfter(_promoLast);
+    const snap = await q.get();
+    if (reset) box.innerHTML = "";
+    if (snap.empty && reset) box.appendChild(_el("div", "empty", "ما كاين حتى طلب فهاد الحالة."));
+    snap.forEach(doc => box.appendChild(_promoRow(doc)));
+    if (snap.docs.length) _promoLast = snap.docs[snap.docs.length - 1];
+    if (more) more.style.display = snap.docs.length === PROMO_PAGE ? "block" : "none";
+    refreshPromotionBadge();
+  } catch (e) {
+    if (reset) {
+      box.innerHTML = "";
+      box.appendChild(_el("div", "empty", "ما قدرناش نقراو الطلبات: " + (e.message || e)));
+    }
+  } finally {
+    _promoBusy = false;
+  }
+}
+
+function loadMorePromotions() { loadPromotions(false); }
+
+function _promoDate(ts) {
+  if (!ts) return "—";
+  const d = ts.toDate ? ts.toDate() : new Date(ts);
+  const p = n => String(n).padStart(2, "0");
+  return p(d.getDate()) + "/" + p(d.getMonth() + 1) + "/" + d.getFullYear() +
+    " · " + p(d.getHours()) + ":" + p(d.getMinutes());
+}
+
+function _promoRow(doc) {
+  const r = doc.data() || {};
+  const status = r.status || "جديد";
+  const row = _el("div", "promo-row");
+
+  const head = _el("div", "promo-head");
+  head.appendChild(_el("div", "promo-title", r.serviceName || "(بلا عنوان)"));
+  head.appendChild(_el("span", "chip " + (PROMO_STATUS[status] || "warn"), status));
+  head.appendChild(_el("div", "promo-date", _promoDate(r.createdAt)));
+  row.appendChild(head);
+
+  const meta = _el("div", "promo-meta");
+  meta.appendChild(document.createTextNode("من: "));
+  meta.appendChild(_el("b", null, r.authorName || "—"));
+  meta.appendChild(document.createTextNode(" · " + (r.authorUid || "—")));
+  row.appendChild(meta);
+
+  row.appendChild(_el("div", "promo-desc", r.description || ""));
+
+  const contact = String(r.contact || "").trim();
+  if (contact) {
+    const a = _el("a", "promo-contact", contact);
+    a.href = contact.indexOf("@") > 0 ? "mailto:" + contact : "tel:" + contact.replace(/[^\d+]/g, "");
+    row.appendChild(a);
+  }
+
+  const actions = _el("div", "promo-actions");
+  ["جديد", "قيد المراجعة", "مقبول", "مرفوض"].forEach(st => {
+    const b = _el("button", st === status ? "cur" : "", st);
+    b.onclick = () => setPromotionStatus(doc.id, st, b);
+    actions.appendChild(b);
+  });
+  const copy = _el("button", null, "نسخ النص");
+  copy.onclick = () => copyPromotionText(r);
+  actions.appendChild(copy);
+  row.appendChild(actions);
+  return row;
+}
+
+async function setPromotionStatus(id, status, btn) {
+  if (btn) btn.disabled = true;
+  try {
+    await db.collection("promotion_requests").doc(id).update({
+      status: status,
+      updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
+      handledBy: auth.currentUser ? auth.currentUser.uid : ""
+    });
+    loadPromotions(true);
+  } catch (e) {
+    alert("ما قدرناش نبدلو الحالة: " + (e.message || e));
+    if (btn) btn.disabled = false;
+  }
+}
+
+function copyPromotionText(r) {
+  const text = "اسم الخدمة: " + (r.serviceName || "") +
+    "\nالوصف: " + (r.description || "") +
+    "\nالتواصل: " + (r.contact || "");
+  const done = () => alert("تنسخ النص ✅");
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(done).catch(() => _promoFallbackCopy(text, done));
+  } else {
+    _promoFallbackCopy(text, done);
+  }
+}
+
+function _promoFallbackCopy(text, done) {
+  const ta = document.createElement("textarea");
+  ta.value = text;
+  ta.style.position = "fixed";
+  ta.style.opacity = "0";
+  document.body.appendChild(ta);
+  ta.select();
+  try { document.execCommand("copy"); done(); } catch (e) { alert("ما قدرناش ننسخو"); }
+  document.body.removeChild(ta);
+}
+
+async function refreshPromotionBadge() {
+  try {
+    const n = await _countOf(db.collection("promotion_requests").where("status", "==", "جديد"));
+    const e = document.getElementById("navPromotionsBadge");
+    if (e) { e.textContent = n; e.classList.toggle("zero", !(n > 0)); }
+  } catch (e) { console.warn("promotions badge", e); }
+}
+
 /* ======================= Shell: التنقل + لوحة التحكم (أرقام حقيقية من Firestore فقط) ======================= */
 
 const _PAGE_TITLES = {
   dashboard: "لوحة التحكم", content: "المواد والملفات", videos: "الفيديوهات",
   pages: "الصفحات", home: "الصفحة الرئيسية", notify: "الإشعارات والبانر",
   community: "منشورات المنتدى", ads: "الإعلانات", customads: "الإعلانات المخصصة",
-  reports: "الإبلاغات"
+  reports: "الإبلاغات", promotions: "طلبات الترويج"
 };
 
 function toggleSidebar(open) {
@@ -2377,7 +2560,8 @@ function showPage(name, anchorId) {
   } else {
     window.scrollTo({ top: 0 });
   }
-  if (name === "dashboard" || name === "reports") refreshReportBadge();
+  if (name === "dashboard" || name === "reports" || name === "promotions") refreshReportBadge();
+  if (name === "promotions") { refreshPromotionBadge(); loadPromotions(true); }
   if (name === "community") loadPostsAdmin();
   if (name === "ads") loadAdsConfig();
   if (name === "customads") loadCustomAds();
@@ -2388,7 +2572,8 @@ function goTo(page, anchorId) { showPage(page, anchorId); }
 function initShell() {
   const fromHash = (location.hash || "").replace("#", "");
   showPage(_PAGE_TITLES[fromHash] ? fromHash : "dashboard");
-  if (!window._reportsTimer) window._reportsTimer = setInterval(refreshReportBadge, 60000);
+  refreshPromotionBadge();
+  if (!window._reportsTimer) window._reportsTimer = setInterval(() => { refreshReportBadge(); refreshPromotionBadge(); }, 60000);
 }
 
 function logoutAdmin() { auth.signOut(); }
