@@ -189,7 +189,7 @@ class GroupRepository {
                 .update(
                     mapOf(
                         "unreadCounts.$myUid" to 0L,
-                        "readAt.$myUid" to System.currentTimeMillis()
+                        "readAt.$myUid" to com.google.firebase.firestore.FieldValue.serverTimestamp()
                     )
                 ).await()
         } catch (e: Exception) {

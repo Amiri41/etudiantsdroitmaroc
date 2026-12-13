@@ -310,7 +310,14 @@ class GroupChatActivity : AppCompatActivity() {
                 @Suppress("UNCHECKED_CAST")
                 val members = (doc.get("memberUids") as? List<Any?>).orEmpty()
                 adapter.setReadTimes(
-                    readAt.mapNotNull { (k, value) -> (value as? Number)?.let { k to it.toLong() } }.toMap(),
+                    readAt.mapNotNull { (k, value) ->
+                        val ms = when (value) {
+                            is Number -> value.toLong()
+                            is com.google.firebase.Timestamp -> value.toDate().time
+                            else -> null
+                        }
+                        ms?.let { k to it }
+                    }.toMap(),
                     members.size
                 )
             }
