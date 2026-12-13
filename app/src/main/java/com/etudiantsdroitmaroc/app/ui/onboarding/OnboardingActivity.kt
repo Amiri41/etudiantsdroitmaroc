@@ -66,13 +66,8 @@ class OnboardingActivity : AppCompatActivity() {
         binding.viewPager.registerOnPageChangeCallback(object : ViewPager2.OnPageChangeCallback() {
             override fun onPageSelected(position: Int) {
                 updateDots(position)
-                if (position == pages.size - 1) {
-                    binding.btnNext.text = "الدخول بحساب Google"
-                    styleGoogleButton()
-                } else {
-                    binding.btnNext.text = "التالي"
-                    stylePrimaryButton()
-                }
+                // آخر صفحة: «متابعة» كتحل صفحة الدخول، ماشي تسجيل مباشر بـGoogle
+                binding.btnNext.text = if (position == pages.size - 1) "متابعة" else "التالي"
             }
         })
 
@@ -109,29 +104,6 @@ class OnboardingActivity : AppCompatActivity() {
             val active = index == activeIndex
             dot.setBackgroundResource(if (active) R.drawable.bg_dot_gold else R.drawable.bg_dot_white)
             dot.alpha = if (active) 1f else 0.55f
-        }
-    }
-
-    /** آخر صفحة: نفس زر Google ديال صفحة الدخول (أبيض، بإطار، وأيقونة Google) */
-    private fun styleGoogleButton() {
-        binding.btnNext.apply {
-            setBackgroundResource(R.drawable.bg_login_button)
-            backgroundTintList = null
-            setTextColor(androidx.core.content.ContextCompat.getColor(context, R.color.login_button_text))
-            icon = androidx.core.content.ContextCompat.getDrawable(context, R.drawable.ic_google)
-            iconGravity = com.google.android.material.button.MaterialButton.ICON_GRAVITY_TEXT_START
-            iconPadding = (10 * resources.displayMetrics.density).toInt()
-        }
-    }
-
-    /** باقي الصفحات: الزر الأزرق العادي */
-    private fun stylePrimaryButton() {
-        binding.btnNext.apply {
-            setBackgroundResource(R.drawable.bg_btn_blue_solid)
-            backgroundTintList = null
-            setTextColor(androidx.core.content.ContextCompat.getColor(context, R.color.white))
-            icon = null
-            iconPadding = 0
         }
     }
 
