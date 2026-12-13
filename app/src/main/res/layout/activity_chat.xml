@@ -9,20 +9,22 @@
     <androidx.appcompat.widget.Toolbar
         android:id="@+id/toolbar"
         android:layout_width="match_parent"
-        android:layout_height="?attr/actionBarSize"
-        android:background="@drawable/bg_gradient_toolbar"
+        android:layout_height="76dp"
+        android:background="@drawable/bg_header_folded"
+        android:paddingBottom="14dp"
         app:navigationIcon="@drawable/ic_back">
 
         <LinearLayout
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:layout_gravity="center_vertical"
             android:gravity="center_vertical"
             android:orientation="horizontal">
 
             <de.hdodenhof.circleimageview.CircleImageView
                 android:id="@+id/ivOtherAvatar"
-                android:layout_width="40dp"
-                android:layout_height="40dp"
+                android:layout_width="34dp"
+                android:layout_height="34dp"
                 android:src="@drawable/ic_profile" />
 
             <LinearLayout
@@ -36,26 +38,26 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:textColor="@color/white"
-                    android:textSize="16sp"
+                    android:textSize="15.5sp"
                     android:textStyle="bold" />
 
                 <TextView
                     android:id="@+id/tvOtherStatus"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:textColor="#CFE3FF"
-                    android:textSize="12sp"
+                    android:textColor="#9FE3B0"
+                    android:textSize="10.5sp"
                     android:visibility="gone" />
             </LinearLayout>
         </LinearLayout>
 
         <ImageView
             android:id="@+id/btnChatMenu"
-            android:layout_width="40dp"
-            android:layout_height="40dp"
+            android:layout_width="32dp"
+            android:layout_height="32dp"
             android:layout_gravity="end|center_vertical"
-            android:background="?attr/selectableItemBackgroundBorderless"
-            android:padding="8dp"
+            android:background="@drawable/bg_header_btn"
+            android:padding="7dp"
             android:src="@drawable/ic_more_vert"
             app:tint="@color/white" />
     </androidx.appcompat.widget.Toolbar>
@@ -141,13 +143,13 @@
             android:id="@+id/fabSend"
             android:layout_width="46dp"
             android:layout_height="46dp"
-            android:background="@drawable/bg_forum_fab"
+            android:background="@drawable/bg_send_gold"
             android:clickable="true"
             android:contentDescription="@string/chat_type_message"
             android:elevation="3dp"
             android:focusable="true"
             android:padding="12dp"
             android:src="@drawable/ic_send"
-            app:tint="@color/white" />
+            app:tint="#0A1F3D" />
     </LinearLayout>
 </LinearLayout>

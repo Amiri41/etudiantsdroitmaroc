@@ -9,7 +9,7 @@
     <FrameLayout
         android:layout_width="match_parent"
         android:layout_height="85dp"
-        android:background="@drawable/bg_header_gold">
+        android:background="@drawable/bg_header_folded">
 
         <androidx.appcompat.widget.Toolbar
             android:id="@+id/toolbar"

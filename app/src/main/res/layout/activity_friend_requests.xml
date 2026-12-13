@@ -9,8 +9,9 @@
     <androidx.appcompat.widget.Toolbar
         android:id="@+id/toolbar"
         android:layout_width="match_parent"
-        android:layout_height="?attr/actionBarSize"
-        android:background="@drawable/bg_gradient_toolbar"
+        android:layout_height="76dp"
+        android:background="@drawable/bg_header_folded"
+        android:paddingBottom="14dp"
         app:title="طلبات الصداقة"
         app:titleTextColor="@color/white"
         app:navigationIcon="@drawable/ic_back" />

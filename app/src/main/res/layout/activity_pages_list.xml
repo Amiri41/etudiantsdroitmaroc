@@ -10,7 +10,7 @@
         android:id="@+id/toolbar"
         android:layout_width="match_parent"
         android:layout_height="85dp"
-        android:background="@drawable/bg_header_gold"
+        android:background="@drawable/bg_header_folded"
         android:paddingBottom="5dp"
         app:title="صفحات إضافية"
         app:titleTextColor="@color/white"

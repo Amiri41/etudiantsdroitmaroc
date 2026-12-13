@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  خلفية الهيدر الموحد: نفس تدرج الهيدر ولكن الحد السفلي مطوي لتحت فالوسط (قوس 14dp)،
+  والخط الذهبي مرسوم على نفس المسار بالضبط باش ما يفترقوش أبدا.
+  المساحة الآمنة: كل المحتوى (اللوغو والأزرار) كيبقى فوق 62dp، والطي كينزل حتى 76dp.
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="360dp"
+    android:height="76dp"
+    android:viewportWidth="360"
+    android:viewportHeight="76">
+
+    <!-- الجسم: تدرج أفقي بحال القديم، والحد السفلي مطوي -->
+    <path android:pathData="M0,0 H360 V62 Q180,90 0,62 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="0"
+                android:startY="0"
+                android:endX="360"
+                android:endY="0"
+                android:startColor="@color/navy_dark"
+                android:centerColor="@color/navy"
+                android:endColor="@color/navy_light" />
+        </aapt:attr>
+    </path>
+
+    <!-- الخط الذهبي: نفس منحنى الحد -->
+    <path
+        android:pathData="M0,62 Q180,90 360,62"
+        android:strokeColor="@color/gold_brand"
+        android:strokeWidth="2"
+        android:strokeLineCap="round" />
+</vector>
