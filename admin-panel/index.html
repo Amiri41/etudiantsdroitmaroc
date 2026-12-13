@@ -169,6 +169,14 @@ button.btn-primary::before { content:attr(data-ico); width:40px; height:40px; fl
 button.btn-primary:hover { filter:brightness(1.04); }
 button.btn-secondary { width:100%; min-height:48px; margin:10px 0 4px; border-radius:16px; background:#EEF2FA; color:#12305C;
   font-weight:bold; border:1px solid #DCE6F5; box-shadow:none; }
+/* activity block: three stat rows + recent users */
+.act-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; }
+.act-grid .qa.act { cursor:default; }
+.act-grid .qa.act:hover { filter:none; }
+.act-grid .qa.act .val { flex:none; min-width:58px; text-align:center; font-size:19px; font-weight:bold; color:#fff;
+  background:rgba(255,255,255,.16); border-radius:12px; padding:6px 12px; }
+@media (max-width:820px) { .act-grid { grid-template-columns:minmax(0,1fr); } }
+
 .card, .panel, .hero, .kpi { border-radius:var(--row-r); }
 .kpi .ico { border-radius:12px; border:2.5px solid rgba(18,58,112,.14); }
 
@@ -245,26 +253,31 @@ button.btn-secondary { width:100%; min-height:48px; margin:10px 0 4px; border-ra
         </div>
       </div>
 
+      <div class="panel">
+        <div class="panel-head"><h3>📊 نشاط التطبيق</h3><span class="count-pill" id="actUpdated">—</span></div>
+        <div class="act-grid">
+          <div class="qa app-row act"><span class="ring" style="--c:#2E9E5B">🟢</span><span class="rlabel">نشطين اليوم</span><span class="val" id="actToday">—</span></div>
+          <div class="qa app-row act"><span class="ring" style="--c:#2F7BE0">📅</span><span class="rlabel">نشطين هذا الأسبوع</span><span class="val" id="actWeek">—</span></div>
+          <div class="qa app-row act"><span class="ring" style="--c:#F5B324">👥</span><span class="rlabel">مجموع الطلاب</span><span class="val" id="actTotal">—</span></div>
+        </div>
+        <div class="panel-head" style="margin-top:16px;"><h3>🕒 آخر المتصلين</h3></div>
+        <div id="dashUsers"><div class="empty">جاري التحميل…</div></div>
+      </div>
+
       <div class="grid2">
         <div class="panel">
           <div class="panel-head"><h3>📚 المواد الحالية</h3><button class="link-btn" onclick="showPage('content')">عرض الكل ›</button></div>
           <div id="dashSubjects"><div class="empty">جاري التحميل…</div></div>
         </div>
         <div class="panel">
-          <div class="panel-head"><h3>🟢 آخر المتصلين</h3></div>
-          <div id="dashUsers"><div class="empty">جاري التحميل…</div></div>
-        </div>
-      </div>
-
-      <div class="grid2">
-        <div class="panel">
           <div class="panel-head"><h3>📝 آخر المنشورات</h3></div>
           <div id="dashPosts"><div class="empty">جاري التحميل…</div></div>
         </div>
-        <div class="panel">
-          <div class="panel-head"><h3>🚨 آخر الإبلاغات</h3><button class="link-btn" onclick="showPage('reports')">عرض الكل ›</button></div>
-          <div id="dashReports"><div class="empty">جاري التحميل…</div></div>
-        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head"><h3>🚨 آخر الإبلاغات</h3><button class="link-btn" onclick="showPage('reports')">عرض الكل ›</button></div>
+        <div id="dashReports"><div class="empty">جاري التحميل…</div></div>
       </div>
 </section>
       <section class="page" id="page-content">
@@ -2149,63 +2162,47 @@ async function refreshReportBadge() {
 
 async function loadDashboard() {
   const now = Date.now();
+  _setText("dashUpdated", new Date().toLocaleTimeString("ar-MA", { hour: "2-digit", minute: "2-digit" }));
+  _setText("actUpdated", "تحديث " + new Date().toLocaleTimeString("ar-MA", { hour: "2-digit", minute: "2-digit" }));
+  // كل بلوك كيتعمر بوحدو: شي استعلام بطيء ما كيوقفش الباقي
+  loadActivityStats(now);
+  loadRecentUsers(now);
+  loadSubjectsList();
+  loadPostsList();
+  loadDashReports();
+  loadGroupsKpi();
+}
+
+const DASH_TIMEOUT_MS = 20000;
+function _withTimeout(pr) {
+  return Promise.race([pr, new Promise(res => setTimeout(() => res(null), DASH_TIMEOUT_MS))]);
+}
+async function _safe(fn) {
+  try { return await _withTimeout(Promise.resolve().then(fn)); }
+  catch (e) { console.warn("dashboard:", e); return null; }
+}
+
+// ---- نشاط التطبيق: اليوم / هذا الأسبوع / المجموع ----
+async function loadActivityStats(now) {
+  const dayStart = new Date(); dayStart.setHours(0, 0, 0, 0);
   const WEEK = 7 * 24 * 3600 * 1000;
-  const safe = async (fn) => { try { return await fn(); } catch (e) { console.warn("dashboard:", e); return null; } };
-
-  const [students, activeNow, subjectsSnap, postsTotal, postsRecent, groupsTotal, groupsRecent,
-         pendingReports, reportsSnap, usersSnap, postsLatest] = await Promise.all([
-    safe(() => _countOf(db.collection("users"))),
-    safe(() => _countOf(db.collection("users").where("lastSeen", ">", now - 120000))),
-    safe(() => db.collection("subjects").orderBy("orderIndex").get()),
-    safe(() => _countOf(db.collection("posts"))),
-    safe(() => db.collection("posts").where("createdAt", ">=", now - 2 * WEEK).get()),
-    safe(() => _countOf(db.collection("forum_groups"))),
-    safe(() => db.collection("forum_groups").where("createdAt", ">=", now - 2 * WEEK).get()),
-    safe(() => _countOf(db.collection("reports").where("status", "==", "pending"))),
-    safe(() => db.collection("reports").orderBy("createdAt", "desc").limit(5).get()),
-    safe(() => db.collection("users").orderBy("lastSeen", "desc").limit(5).get()),
-    safe(() => db.collection("posts").orderBy("createdAt", "desc").limit(5).get())
+  const [today, week, total] = await Promise.all([
+    _safe(() => _countOf(db.collection("users").where("lastSeen", ">=", dayStart.getTime()))),
+    _safe(() => _countOf(db.collection("users").where("lastSeen", ">=", now - WEEK))),
+    _safe(() => _countOf(db.collection("users")))
   ]);
+  _setText("actToday", today === null ? "—" : String(today));
+  _setText("actWeek", week === null ? "—" : String(week));
+  _setText("actTotal", total === null ? "—" : String(total));
+  if (total !== null) _setText("kpiStudents", String(total));
+  if (today !== null) _setText("kpiStudentsSub", "نشطين دابا: " + today);
+}
 
-  // ----- الأرقام -----
-  _setText("kpiStudents", students === null ? "—" : String(students));
-  _setText("kpiStudentsSub", activeNow === null ? "" : "نشطين دابا: " + activeNow);
-  _setText("kpiPosts", postsTotal === null ? "—" : String(postsTotal));
-  _setText("kpiGroups", groupsTotal === null ? "—" : String(groupsTotal));
-  [["kpiPostsSub", postsRecent], ["kpiGroupsSub", groupsRecent]].forEach(([id, snap]) => {
-    const g = _growthText(snap, now);
-    const e = document.getElementById(id);
-    e.textContent = g.text;
-    e.classList.toggle("flat", g.flat);
-  });
-  if (pendingReports !== null) _setReportsBadge(pendingReports);
-
-  // ----- المواد + عدد الملفات (من subjects/{id}/pdfs) -----
-  const subjects = subjectsSnap ? subjectsSnap.docs.map(d => ({ id: d.id, ...d.data() })) : [];
-  _setText("kpiSubjects", subjectsSnap ? String(subjects.length) : "—");
-  const pdfCounts = {};
-  await Promise.all(subjects.map(async s => {
-    const n = await safe(() => _countOf(db.collection("subjects").doc(s.id).collection("pdfs")));
-    pdfCounts[s.id] = n === null ? 0 : n;
-  }));
-  const totalPdfs = Object.values(pdfCounts).reduce((a, b) => a + b, 0);
-  _setText("kpiSubjectsSub", subjectsSnap ? totalPdfs + " ملف PDF" : "");
-
-  _fillList("dashSubjects", subjects.slice(0, 5).map(s => {
-    const row = _el("div", "row-item");
-    row.appendChild(_avatar(s.iconUrl, "📘", "thumb"));
-    const meta = _el("div", "meta");
-    meta.appendChild(_el("div", "t1", s.name || "—"));
-    const label = _sectionLabels[s.section || s.category] || (s.section || s.category || "");
-    meta.appendChild(_el("div", "t2", label + " • " + (pdfCounts[s.id] || 0) + " ملف"));
-    row.appendChild(meta);
-    const active = s.active !== false;
-    row.appendChild(_el("span", "chip " + (active ? "on" : "off"), active ? "مفعلة" : "معطلة"));
-    return row;
-  }), "ماكاين حتى مادة");
-
-  // ----- آخر المتصلين (lastSeen) -----
-  _fillList("dashUsers", usersSnap ? usersSnap.docs.map(d => {
+// ---- آخر المتصلين ----
+async function loadRecentUsers(now) {
+  const snap = await _safe(() => db.collection("users").orderBy("lastSeen", "desc").limit(8).get());
+  if (!snap) { _fillList("dashUsers", [], "تعذر تحميل القائمة، عاود التحديث"); return; }
+  _fillList("dashUsers", snap.docs.map(d => {
     const u = d.data();
     const online = (u.lastSeen || 0) > now - 120000;
     const row = _el("div", "row-item");
@@ -2213,14 +2210,65 @@ async function loadDashboard() {
     const meta = _el("div", "meta");
     meta.appendChild(_el("div", "t1", u.name || "—"));
     const sub = [u.university, u.level].filter(Boolean).join(" · ");
-    meta.appendChild(_el("div", "t2", sub || "—"));
+    meta.appendChild(_el("div", "t2", sub || u.email || "—"));
     row.appendChild(meta);
-    row.appendChild(_el("span", "chip " + (online ? "on" : "warn"), online ? "متصل" : _relTime(u.lastSeen || 0)));
+    row.appendChild(_el("span", "chip " + (online ? "on" : "warn"), online ? "متصل دابا" : _relTime(u.lastSeen || 0)));
     return row;
-  }) : [], "ماكاين حتى مستخدم");
+  }), "ماكاين حتى مستخدم");
+}
 
-  // ----- آخر المنشورات -----
-  _fillList("dashPosts", postsLatest ? postsLatest.docs.map(d => {
+// ---- المواد: اللائحة كتعمر دغيا، عدد الملفات كيوصل من بعد ----
+async function loadSubjectsList() {
+  const snap = await _safe(() => db.collection("subjects").orderBy("orderIndex").get());
+  if (!snap) { _fillList("dashSubjects", [], "تعذر تحميل القائمة، عاود التحديث"); return; }
+  const subjects = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+  _setText("kpiSubjects", String(subjects.length));
+  const countNodes = {};
+  _fillList("dashSubjects", subjects.slice(0, 5).map(s => {
+    const row = _el("div", "row-item");
+    row.appendChild(_avatar(s.iconUrl, "📘", "thumb"));
+    const meta = _el("div", "meta");
+    meta.appendChild(_el("div", "t1", s.name || "—"));
+    const label = _sectionLabels[s.section || s.category] || (s.section || s.category || "");
+    const t2 = _el("div", "t2", label + " • … ملف");
+    countNodes[s.id] = { node: t2, label: label };
+    meta.appendChild(t2);
+    row.appendChild(meta);
+    const active = s.active !== false;
+    row.appendChild(_el("span", "chip " + (active ? "on" : "off"), active ? "مفعلة" : "معطلة"));
+    return row;
+  }), "ماكاين حتى مادة");
+  // عدد الملفات لكل مادة: فالخلفية وبالدفعات، باش ما يوقفش شي حاجة
+  (async () => {
+    let total = 0;
+    for (let i = 0; i < subjects.length; i += 6) {
+      const batch = subjects.slice(i, i + 6);
+      const ns = await Promise.all(batch.map(s => _safe(() => _countOf(db.collection("subjects").doc(s.id).collection("pdfs")))));
+      ns.forEach((n, j) => {
+        if (n === null) return;
+        total += n;
+        const ref = countNodes[batch[j].id];
+        if (ref) ref.node.textContent = ref.label + " • " + n + " ملف";
+      });
+      _setText("kpiSubjectsSub", total + " ملف PDF");
+    }
+  })();
+}
+
+// ---- آخر المنشورات + عدد المنشورات ----
+async function loadPostsList() {
+  const now = Date.now();
+  const [total, recent, latest] = await Promise.all([
+    _safe(() => _countOf(db.collection("posts"))),
+    _safe(() => db.collection("posts").where("createdAt", ">=", now - 14 * 24 * 3600 * 1000).get()),
+    _safe(() => db.collection("posts").orderBy("createdAt", "desc").limit(5).get())
+  ]);
+  if (total !== null) _setText("kpiPosts", String(total));
+  const g = _growthText(recent, now);
+  const sub = document.getElementById("kpiPostsSub");
+  if (sub) { sub.textContent = g.text; sub.classList.toggle("flat", g.flat); }
+  if (!latest) { _fillList("dashPosts", [], "تعذر تحميل القائمة، عاود التحديث"); return; }
+  _fillList("dashPosts", latest.docs.map(d => {
     const p = d.data();
     const row = _el("div", "row-item");
     if (_httpsUrl(p.imageUrl)) row.appendChild(_avatar(p.imageUrl, "📝", "thumb"));
@@ -2232,10 +2280,18 @@ async function loadDashboard() {
     row.appendChild(meta);
     row.appendChild(_el("span", "count-pill", "👍 " + (p.likesCount || 0) + "  💬 " + (p.commentsCount || 0)));
     return row;
-  }) : [], "ماكاين حتى منشور");
+  }), "ماكاين حتى منشور");
+}
 
-  // ----- آخر الإبلاغات -----
-  _fillList("dashReports", reportsSnap ? reportsSnap.docs.map(d => {
+// ---- آخر الإبلاغات (لوحة التحكم) ----
+async function loadDashReports() {
+  const [snap, pending] = await Promise.all([
+    _safe(() => db.collection("reports").orderBy("createdAt", "desc").limit(5).get()),
+    _safe(() => _countOf(db.collection("reports").where("status", "==", "pending")))
+  ]);
+  if (pending !== null) _setReportsBadge(pending);
+  if (!snap) { _fillList("dashReports", [], "تعذر تحميل القائمة، عاود التحديث"); return; }
+  _fillList("dashReports", snap.docs.map(d => {
     const r = d.data();
     const row = _el("div", "row-item");
     row.style.cursor = "pointer";
@@ -2245,14 +2301,24 @@ async function loadDashboard() {
     meta.appendChild(_el("div", "t1", (_targetLabels[r.targetType] || r.targetType || "") + ": " + (r.reason || "—")));
     meta.appendChild(_el("div", "t2", (r.reporterName || "—") + " · " + _relTime(r.createdAt || 0)));
     row.appendChild(meta);
-    const pending = (r.status || "pending") === "pending";
-    row.appendChild(_el("span", "chip " + (pending ? "warn" : "on"), pending ? "قيد المراجعة" : "تمت المراجعة"));
+    const isPending = (r.status || "pending") === "pending";
+    row.appendChild(_el("span", "chip " + (isPending ? "warn" : "on"), isPending ? "قيد المراجعة" : "تمت المراجعة"));
     return row;
-  }) : [], "ماكاين حتى إبلاغ 👌");
-
-  _setText("dashUpdated", new Date().toLocaleTimeString("ar-MA", { hour: "2-digit", minute: "2-digit" }));
+  }), "ماكاين حتى إبلاغ 👌");
 }
 
+// ---- المجموعات ----
+async function loadGroupsKpi() {
+  const now = Date.now();
+  const [total, recent] = await Promise.all([
+    _safe(() => _countOf(db.collection("forum_groups"))),
+    _safe(() => db.collection("forum_groups").where("createdAt", ">=", now - 14 * 24 * 3600 * 1000).get())
+  ]);
+  if (total !== null) _setText("kpiGroups", String(total));
+  const g = _growthText(recent, now);
+  const sub = document.getElementById("kpiGroupsSub");
+  if (sub) { sub.textContent = g.text; sub.classList.toggle("flat", g.flat); }
+}
 </script>
 
 </body>
