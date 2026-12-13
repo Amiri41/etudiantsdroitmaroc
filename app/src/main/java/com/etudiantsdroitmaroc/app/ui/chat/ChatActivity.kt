@@ -60,6 +60,7 @@ class ChatActivity : AppCompatActivity() {
     private var presenceText: String? = null
     private var firstUnreadId: String? = null      // فاصل "رسائل جديدة"
     private var dividerCaptured = false
+    private var hiddenIds: MutableSet<String> = mutableSetOf()   // حذف عندي (محلي)
 
     private val pickImageLauncher = registerForActivityResult(
         ActivityResultContracts.GetContent()
@@ -73,6 +74,7 @@ class ChatActivity : AppCompatActivity() {
         setContentView(binding.root)
 
         threadId = intent.getStringExtra("threadId") ?: return
+        hiddenIds = HiddenMessages.ids(this, threadId)
         otherUid = intent.getStringExtra("otherUid") ?: ""
         binding.tvOtherName.text = intent.getStringExtra("otherName") ?: ""
         binding.toolbar.setNavigationOnClickListener { finish() }
@@ -251,10 +253,12 @@ class ChatActivity : AppCompatActivity() {
     private fun showMessageMenu(anchor: View, message: ChatMessage, mine: Boolean) {
         val popup = android.widget.PopupMenu(this, anchor)
         popup.menu.add("رد")
+        popup.menu.add("حذف عندي")
         if (mine) { popup.menu.add("حذف للجميع"); popup.menu.add("معلومات") } else popup.menu.add("إبلاغ")
         popup.setOnMenuItemClickListener { item ->
             when (item.title) {
                 "رد" -> startReply(message)
+                "حذف عندي" -> hideForMe(message)
                 "حذف للجميع" -> confirmDeleteMessage(message)
                 "معلومات" -> showMessageInfo(message)
                 "إبلاغ" -> ReportDialog.show(
@@ -280,6 +284,15 @@ class ChatActivity : AppCompatActivity() {
     private fun clearReply() {
         replyTo = null
         binding.replyBar.visibility = View.GONE
+    }
+
+    /** حذف عندي: كتختفي غير عندي، بلا ما تتحيد من السيرفر ولا عند الطرف الآخر */
+    private fun hideForMe(message: ChatMessage) {
+        if (message.id.isEmpty()) return
+        hiddenIds.add(message.id)
+        HiddenMessages.hide(this, threadId, message.id)
+        renderMessages()
+        Toast.makeText(this, "تحيدات عندك", Toast.LENGTH_SHORT).show()
     }
 
     private fun confirmDeleteMessage(message: ChatMessage) {
@@ -371,7 +384,7 @@ class ChatActivity : AppCompatActivity() {
     private fun renderMessages() {
         if (!::adapter.isInitialized) return
         captureNewDivider(lastMessages)
-        val visible = lastMessages.filter { it.sentAt > clearedAt }
+        val visible = lastMessages.filter { it.sentAt > clearedAt && !hiddenIds.contains(it.id) }
         adapter.updateData(visible)
         if (visible.isNotEmpty()) {
             binding.rvMessages.scrollToPosition(visible.size - 1)
@@ -487,6 +500,8 @@ class ChatActivity : AppCompatActivity() {
                         return@launch
                     }
                     clearedAt = System.currentTimeMillis()
+                    HiddenMessages.clear(this@ChatActivity, threadId)
+                    hiddenIds.clear()
                     localDao.clearThread(threadId) // ومن الهاتف أيضا
                     renderMessages()
                     Toast.makeText(this@ChatActivity, "تمسح محتوى المحادثة عندك", Toast.LENGTH_SHORT).show()
