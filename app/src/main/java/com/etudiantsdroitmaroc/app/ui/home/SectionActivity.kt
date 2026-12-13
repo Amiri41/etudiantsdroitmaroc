@@ -148,24 +148,21 @@ class SectionActivity : AppCompatActivity() {
     /** عدد الملفات فكل مادة: قراية وحدة صغيرة لكل مادة، محدودة فـ12 باش ما نكتروش */
     private suspend fun pdfCounts(ids: List<String>): Map<String, Long> {
         if (ids.isEmpty()) return emptyMap()
-        return try {
-            kotlinx.coroutines.coroutineScope {
-                ids.take(12).map { id ->
-                    kotlinx.coroutines.async {
-                        val n = try {
-                            Firebase.firestore.collection("subjects").document(id)
-                                .collection("pdfs")
-                                .count()
-                                .get(com.google.firebase.firestore.AggregateSource.SERVER)
-                                .await().count
-                        } catch (e: Exception) { 0L }
-                        id to n
-                    }
-                }.map { it.await() }.toMap()
+        val out = HashMap<String, Long>()
+        for (id in ids.take(12)) {
+            val n = try {
+                Firebase.firestore.collection("subjects").document(id)
+                    .collection("pdfs")
+                    .count()
+                    .get(com.google.firebase.firestore.AggregateSource.SERVER)
+                    .await().count
+            } catch (e: Exception) {
+                if (e is CancellationException) throw e
+                0L
             }
-        } catch (e: Exception) {
-            emptyMap()
+            out[id] = n
         }
+        return out
     }
 
     /** "ملف واحد" / "ملفان" / "5 ملفات" / بلا سطر */
