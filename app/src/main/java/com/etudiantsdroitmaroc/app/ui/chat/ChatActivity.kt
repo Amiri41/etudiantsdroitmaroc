@@ -111,6 +111,31 @@ class ChatActivity : AppCompatActivity() {
         binding.rvMessages.setHasFixedSize(true)
         binding.rvMessages.adapter = adapter
 
+        // سحب الرسالة (يمين ولا يسار) = رد عليها، بحال واتساب. القائمة المطولة كتبقى كتخدم.
+        val swipeToReply = object : androidx.recyclerview.widget.ItemTouchHelper.SimpleCallback(
+            0,
+            androidx.recyclerview.widget.ItemTouchHelper.LEFT or androidx.recyclerview.widget.ItemTouchHelper.RIGHT
+        ) {
+            override fun onMove(
+                recyclerView: androidx.recyclerview.widget.RecyclerView,
+                viewHolder: androidx.recyclerview.widget.RecyclerView.ViewHolder,
+                target: androidx.recyclerview.widget.RecyclerView.ViewHolder
+            ) = false
+
+            override fun getSwipeDirs(
+                recyclerView: androidx.recyclerview.widget.RecyclerView,
+                viewHolder: androidx.recyclerview.widget.RecyclerView.ViewHolder
+            ): Int = if (searchQuery.isNotEmpty()) 0 else super.getSwipeDirs(recyclerView, viewHolder)
+
+            override fun onSwiped(viewHolder: androidx.recyclerview.widget.RecyclerView.ViewHolder, direction: Int) {
+                val position = viewHolder.bindingAdapterPosition
+                val message = adapter.itemAt(position) ?: return
+                adapter.notifyItemChanged(position)   // الفقاعة كترجع لبلاصتها
+                startReply(message)
+            }
+        }
+        androidx.recyclerview.widget.ItemTouchHelper(swipeToReply).attachToRecyclerView(binding.rvMessages)
+
         binding.fabSend.setOnClickListener { sendMessage() }
         binding.btnAttachImage.setOnClickListener { pickImageLauncher.launch("image/*") }
 

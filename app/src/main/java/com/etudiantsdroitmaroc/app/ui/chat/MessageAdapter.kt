@@ -185,6 +185,9 @@ class MessageAdapter(
 
     override fun getItemCount() = messages.size
 
+    /** الرسالة اللي فهاد الموضع (للسحب وللبحث) */
+    fun itemAt(position: Int): ChatMessage? = messages.getOrNull(position)
+
     /**
      * كنستعملو DiffUtil بدل notifyDataSetChanged() باش ملي توصل رسالة جديدة
      * (بحال فالشات المباشر) ما نعاودوش نبنيو كل اللائحة من الصفر - غير
