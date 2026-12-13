@@ -6,14 +6,14 @@ import android.view.View
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
-import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.GridLayoutManager
 import com.etudiantsdroitmaroc.app.R
 import com.etudiantsdroitmaroc.app.data.model.PdfDocument
 import com.etudiantsdroitmaroc.app.data.model.Subject
 import com.etudiantsdroitmaroc.app.data.remote.PdfRepository
 import com.etudiantsdroitmaroc.app.databinding.ActivitySubjectDetailBinding
-import com.etudiantsdroitmaroc.app.ui.common.ContentCard
-import com.etudiantsdroitmaroc.app.ui.common.ContentCardAdapter
+import com.etudiantsdroitmaroc.app.ui.common.PdfCardAdapter
+import com.etudiantsdroitmaroc.app.ui.common.PdfCardItem
 import com.etudiantsdroitmaroc.app.ui.pdf.PdfViewerActivity
 import com.etudiantsdroitmaroc.app.utils.AdManager
 import com.etudiantsdroitmaroc.app.utils.ErrorUtils
@@ -35,7 +35,7 @@ class SubjectDetailActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivitySubjectDetailBinding
     private lateinit var repository: PdfRepository
-    private lateinit var adapter: ContentCardAdapter
+    private lateinit var adapter: PdfCardAdapter
     private val downloadedIds = mutableSetOf<String>()
     private var pdfs: List<PdfDocument> = emptyList()
     private var lastPdfs: List<PdfDocument>? = null
@@ -60,17 +60,18 @@ class SubjectDetailActivity : AppCompatActivity() {
         repository = PdfRepository(this)
         AdManager.loadRewarded(this)
 
-        adapter = ContentCardAdapter(
+        adapter = PdfCardAdapter(
             onClick = { card -> pdfs.firstOrNull { it.id == card.id }?.let { openPdf(it) } },
-            onStatusClick = { card ->
+            onDownload = { card ->
                 pdfs.firstOrNull { it.id == card.id }?.let {
                     if (downloadedIds.contains(it.id)) openPdf(it) else downloadPdf(it)
                 }
-            },
-            portrait = true
+            }
         )
-        // صفوف رقيقة، صف تحت صف
-        binding.rvPdfs.layoutManager = LinearLayoutManager(this)
+        // كارطات كحلين، جوج فالصف. فالسطوح الضيقة بزاف (أقل من 340dp) كنرجعو لواحد
+        // باش الاسم ما يتقصّش بزاف
+        val columns = if (resources.configuration.screenWidthDp < 340) 1 else 2
+        binding.rvPdfs.layoutManager = GridLayoutManager(this, columns)
         binding.rvPdfs.adapter = adapter
 
         load()
@@ -141,14 +142,11 @@ class SubjectDetailActivity : AppCompatActivity() {
     private fun render() {
         adapter.submitList(pdfs.map { p ->
             val downloaded = downloadedIds.contains(p.id)
-            ContentCard(
+            PdfCardItem(
                 id = p.id,
                 title = p.title,
-                description = p.description,
-                imageUrl = p.coverImageUrl,
-                placeholderRes = R.drawable.ic_pdf,
-                downloaded = downloaded,
-                meta = sizeLabel(p) + if (downloaded) " · محمل" else ""
+                meta = sizeLabel(p) + if (downloaded) " · محمل" else "",
+                downloaded = downloaded
             )
         })
     }

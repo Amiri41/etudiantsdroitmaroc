@@ -122,8 +122,11 @@ class SectionActivity : AppCompatActivity() {
 
     private suspend fun fetchAndRender(source: Source): Boolean {
         val cid = chapterId
+        val ring = sectionColor()
         val items: List<NavItem> = if (cid == null) {
-            chaptersRepository.getChaptersForSection(section, source).map { NavItem(it.id, it.name) }
+            chaptersRepository.getChaptersForSection(section, source).mapIndexed { i, ch ->
+                NavItem(ch.id, ch.name, ringColor = ring, badge = (i + 1).toString())
+            }
         } else {
             val subjects = Firebase.firestore.collection("subjects")
                 .whereEqualTo("chapterId", cid)
@@ -134,7 +137,10 @@ class SectionActivity : AppCompatActivity() {
                 .sortedBy { it.orderIndex }
             val counts = pdfCounts(subjects.map { it.id })
             subjects.map { subj ->
-                NavItem(subj.id, subj.name, filesLabel(counts[subj.id] ?: 0))
+                NavItem(
+                    subj.id, subj.name, filesLabel(counts[subj.id] ?: 0),
+                    ringColor = ring, badge = subj.name.trim().take(1)
+                )
             }
         }
         if (source == Source.CACHE && items.isEmpty()) return false
@@ -143,6 +149,15 @@ class SectionActivity : AppCompatActivity() {
         adapter.submitList(items)
         binding.tvEmptySubjects.visibility = if (items.isEmpty()) View.VISIBLE else View.GONE
         return true
+    }
+
+    /** لون حلقة السطر: نفس لون القسم فالرئيسية */
+    private fun sectionColor(): String = when (section) {
+        "private" -> "#8138DF"
+        "public" -> "#30B284"
+        "videos" -> "#2B6CDF"
+        "research" -> "#0F9AA8"
+        else -> "#5B7FB9"
     }
 
     /** عدد الملفات فكل مادة: قراية وحدة صغيرة لكل مادة، محدودة فـ12 باش ما نكتروش */
