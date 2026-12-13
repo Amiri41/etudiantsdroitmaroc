@@ -91,7 +91,8 @@ data class ChatThread(
     var participantNames: Map<String, String> = emptyMap(),
     var lastMessage: String = "",
     var lastMessageAt: Long = System.currentTimeMillis(),
-    var unreadCounts: Map<String, Long> = emptyMap() // uid -> عدد الرسائل غير المقروءة
+    var unreadCounts: Map<String, Long> = emptyMap(), // uid -> عدد الرسائل غير المقروءة
+    var lastSenderUid: String = "" // شكون كتب آخر رسالة (باش نكتبو "أنت:" فاللائحة)
 )
 
 data class ChatMessage(

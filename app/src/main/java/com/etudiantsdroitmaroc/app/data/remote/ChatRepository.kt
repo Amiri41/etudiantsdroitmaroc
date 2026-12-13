@@ -307,7 +307,8 @@ class ChatRepository {
 
         val updates = mutableMapOf<String, Any>(
             "lastMessage" to "📷 صورة",
-            "lastMessageAt" to System.currentTimeMillis()
+            "lastMessageAt" to System.currentTimeMillis(),
+            "lastSenderUid" to myUid
         )
         if (otherUid != null) {
             updates["unreadCounts.$otherUid"] = com.google.firebase.firestore.FieldValue.increment(1)
@@ -333,7 +334,8 @@ class ChatRepository {
 
         val updates = mutableMapOf<String, Any>(
             "lastMessage" to text,
-            "lastMessageAt" to System.currentTimeMillis()
+            "lastMessageAt" to System.currentTimeMillis(),
+            "lastSenderUid" to myUid
         )
         if (otherUid != null) {
             updates["unreadCounts.$otherUid"] = com.google.firebase.firestore.FieldValue.increment(1)

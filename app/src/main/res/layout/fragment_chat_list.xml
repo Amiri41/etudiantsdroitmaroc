@@ -15,40 +15,19 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content" />
 
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layoutDirection="rtl"
-        android:orientation="horizontal"
-        android:paddingStart="15dp"
-        android:paddingEnd="15dp"
-        android:paddingTop="12dp">
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="34dp"
-            android:gravity="center_vertical"
-            android:background="@drawable/bg_pill_green_soft"
-            android:drawableEnd="@drawable/dot_green_plain"
-            android:drawablePadding="8dp"
-            android:paddingStart="15dp"
-            android:paddingEnd="15dp"
-            android:text="@string/online"
-            android:textColor="@color/green"
-            android:textSize="14sp"
-            android:textStyle="bold" />
-    </LinearLayout>
-
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/rvOnlineUsers"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layoutDirection="rtl"
         android:orientation="horizontal"
-        android:paddingStart="8dp"
-        android:paddingEnd="8dp" />
+        android:paddingStart="6dp"
+        android:paddingEnd="6dp"
+        android:paddingTop="6dp"
+        android:paddingBottom="6dp" />
 
     <LinearLayout
+        android:id="@+id/searchRow"
         android:layout_width="match_parent"
         android:layout_height="48dp"
         android:layout_marginStart="14dp"
@@ -59,7 +38,8 @@
         android:gravity="center_vertical"
         android:background="@drawable/bg_search_pill"
         android:paddingStart="15dp"
-        android:paddingEnd="15dp">
+        android:paddingEnd="15dp"
+        android:visibility="gone">
 
         <ImageView
             android:layout_width="22dp"
@@ -95,8 +75,8 @@
             android:clipToPadding="false"
             android:paddingStart="10dp"
             android:paddingEnd="10dp"
-            android:paddingTop="10dp"
-            android:paddingBottom="7dp" />
+            android:paddingTop="4dp"
+            android:paddingBottom="88dp" />
 
         <LinearLayout
             android:id="@+id/emptyState"
@@ -173,5 +153,19 @@
                 app:backgroundTint="@null"
                 app:cornerRadius="24dp" />
         </LinearLayout>
+
+        <ImageView
+            android:id="@+id/fabNewChat"
+            android:layout_width="56dp"
+            android:layout_height="56dp"
+            android:layout_gravity="bottom|end"
+            android:layout_marginEnd="16dp"
+            android:layout_marginBottom="16dp"
+            android:background="@drawable/bg_fab_gold"
+            android:contentDescription="محادثة جديدة"
+            android:elevation="8dp"
+            android:padding="16dp"
+            android:src="@drawable/ic_add"
+            app:tint="@color/navy_dark" />
     </FrameLayout>
 </LinearLayout>
