@@ -204,7 +204,7 @@
                             android:textSize="13sp"
                             android:textStyle="bold"
                             android:textColor="@color/text_primary"
-                            app:backgroundTint="#F1F5FB"
+                            app:backgroundTint="@color/action_bg"
                             app:cornerRadius="22dp"
                             app:icon="@drawable/ic_chat"
                             app:iconTint="@color/text_primary"
