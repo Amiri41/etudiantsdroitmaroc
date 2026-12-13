@@ -223,6 +223,8 @@ class GroupChatActivity : AppCompatActivity() {
             try {
                 val posts = forumRepository.getGroupPosts(groupId)
                 postsAdapter.updateData(posts)
+                binding.tvGroupPostsEmpty.visibility =
+                    if (posts.isEmpty()) android.view.View.VISIBLE else android.view.View.GONE
             } catch (e: Exception) {
                 if (e is kotlinx.coroutines.CancellationException) throw e
                 Toast.makeText(this@GroupChatActivity, com.etudiantsdroitmaroc.app.utils.ErrorUtils.friendly(e), Toast.LENGTH_SHORT).show()

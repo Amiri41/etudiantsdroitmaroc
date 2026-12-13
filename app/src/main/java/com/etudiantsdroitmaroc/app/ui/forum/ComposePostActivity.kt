@@ -62,9 +62,8 @@ class ComposePostActivity : AppCompatActivity() {
         binding.btnPublishPost.setOnClickListener { publish() }
         binding.btnAttachImage.setOnClickListener { pickImageLauncher.launch("image/*") }
         binding.btnAttachLink.setOnClickListener { askLink() }
-        binding.btnAttachFile.setOnClickListener {
-            Toast.makeText(this, "الملفات مازال ما مدعومة فالمنشورات", Toast.LENGTH_SHORT).show()
-        }
+        // زر «إرفاق ملف» مخبي: الملفات ما مازال ما مدعومين فالمنشورات
+        binding.btnAttachFile.visibility = android.view.View.GONE
         binding.btnRemoveImage.setOnClickListener {
             pickedImageUri = null
             binding.previewContainer.visibility = View.GONE
