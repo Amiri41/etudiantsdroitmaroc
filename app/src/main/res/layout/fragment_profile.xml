@@ -11,6 +11,12 @@
         android:id="@+id/header"
         layout="@layout/view_app_header" />
 
+    <!-- بلاصة البانر: تحت الهيدر مباشرة، بحال باقي الشاشات -->
+    <FrameLayout
+        android:id="@+id/bannerAdContainer"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content" />
+
     <androidx.core.widget.NestedScrollView
         android:layout_width="match_parent"
         android:layout_height="0dp"
@@ -27,11 +33,6 @@
             android:paddingEnd="17dp"
             android:paddingTop="10dp"
             android:paddingBottom="20dp">
-
-            <FrameLayout
-                android:id="@+id/bannerAdContainer"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content" />
 
             <!-- الغلاف: من حرف لحرف، مدوّر غير من التحت. كتكليكي عليه وكتبدلو -->
             <com.google.android.material.card.MaterialCardView

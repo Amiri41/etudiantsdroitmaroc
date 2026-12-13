@@ -45,6 +45,9 @@ class ProfileFragment : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
+        // البانر تحت الهيدر مباشرة، بحال باقي الشاشات (البانر أولا، وإعلان الأدمن كيجي مورا).
+        // البلاصة اللي فآخر الصفحة كتبقى خاوية على قصد.
+        com.etudiantsdroitmaroc.app.utils.BannerAdHelper.attach(requireContext(), binding.bannerAdContainer)
         binding.header.tvHeaderTitle.text = "حسابي"
         // حسابي ما فيهاش بحث
         binding.header.btnHeaderSearch.visibility = View.GONE
