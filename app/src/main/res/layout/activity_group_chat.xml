@@ -46,7 +46,7 @@
                     android:id="@+id/tvGroupTyping"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:textColor="@color/green"
+                    android:textColor="@color/online_fg"
                     android:textSize="10.5sp"
                     android:visibility="gone" />
             </LinearLayout>

@@ -72,4 +72,10 @@
     <color name="ripple">#33FFFFFF</color>
     <color name="ad_pill_bg">#3A2E12</color>
     <color name="ad_pill_fg">#F0D9A6</color>
+    <!-- سطر «متصل دابا» فوق الهيدر: غامق فالنهار باش يتقرا على أبيض، ونفس اللون الليلي بلا تبديل -->
+    <color name="online_fg">#3EB86E</color>
+    <!-- هيدر الديالوغ فالليلي: نفس الألوان اللي كانت -->
+    <color name="dialog_sub">#CFE3FF</color>
+    <color name="dialog_ring">#FFFFFF</color>
+    <color name="dialog_circle">#26FFFFFF</color>
 </resources>

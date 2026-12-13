@@ -34,7 +34,7 @@
                 android:focusable="true"
                 android:padding="11dp"
                 android:src="@drawable/ic_close"
-                app:tint="@color/white" />
+                app:tint="@color/hdr_fg" />
 
             <LinearLayout
                 android:layout_width="0dp"
@@ -48,7 +48,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="@string/post_dialog_title"
-                    android:textColor="@color/white"
+                    android:textColor="@color/hdr_fg"
                     android:textSize="22sp"
                     android:textStyle="bold" />
 
@@ -58,7 +58,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="4dp"
                     android:text="@string/post_dialog_subtitle"
-                    android:textColor="@color/on_navy_soft"
+                    android:textColor="@color/dialog_sub"
                     android:textSize="13sp" />
             </LinearLayout>
 
@@ -68,7 +68,7 @@
                 android:layout_marginStart="8dp"
                 android:importantForAccessibility="no"
                 android:src="@drawable/ic_assignment"
-                app:tint="@color/on_navy_soft" />
+                app:tint="@color/dialog_sub" />
         </LinearLayout>
 
         <LinearLayout
