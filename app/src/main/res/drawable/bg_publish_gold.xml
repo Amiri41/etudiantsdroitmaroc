@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- زر النشر: الذهبي هو الفعل الأساسي فشاشة الكتابة -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <gradient android:angle="270" android:startColor="#FFD873" android:endColor="#E09A12" />
+    <corners android:radius="11dp" />
+</shape>

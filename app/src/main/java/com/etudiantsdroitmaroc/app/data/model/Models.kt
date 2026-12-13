@@ -70,7 +70,8 @@ data class Post(
     var groupId: String = "", // فارغ = المنشورات العامة، وإلا منشور داخل مجموعة
     var linkUrl: String = "", // رابط المنشور: كيبان زر لتحت المنشور، والضغط على الصورة كيحل نفس الرابط
     var linkLabel: String = "", // نص الزر. فارغ = كيتحدد أوتوماتيكيا (قيّم التطبيق / فتح الرابط)
-    var announcement: Boolean = false // منشور مثبت (إعلان الترحيب): كيبقى فوق الجميع
+    var announcement: Boolean = false, // منشور مثبت (إعلان الترحيب): كيبقى فوق الجميع
+    var visibility: String = "public" // public = للعامة، friends = للأصدقاء فقط (كيتبان فتبويب الأصدقاء)
 )
 
 data class Comment(
@@ -81,7 +82,9 @@ data class Comment(
     var authorPhotoUrl: String = "",
     var content: String = "",
     var imageUrl: String = "",
-    var createdAt: Long = System.currentTimeMillis()
+    var createdAt: Long = System.currentTimeMillis(),
+    var parentId: String = "",          // الرد على تعليق: معرّف التعليق الأب (فارغ = تعليق عادي)
+    var likesCount: Long = 0L           // عدد الإعجابات على التعليق
 )
 
 /** محادثة خاصة بين طالبين */

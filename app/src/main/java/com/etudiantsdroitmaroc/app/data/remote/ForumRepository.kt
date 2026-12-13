@@ -4,6 +4,7 @@ import com.etudiantsdroitmaroc.app.data.model.Comment
 import com.etudiantsdroitmaroc.app.data.model.Post
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.DocumentSnapshot
+import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.Query
 import com.google.firebase.firestore.Source
 import com.google.firebase.firestore.ktx.firestore
@@ -106,7 +107,8 @@ class ForumRepository {
         groupId: String = "",
         linkUrl: String = "",
         linkLabel: String = "",
-        announcement: Boolean = false
+        announcement: Boolean = false,
+        visibility: String = "public"
     ): Result<Unit> {
         val user = auth.currentUser ?: return Result.failure(Exception("خاصك تسجل الدخول"))
         return try {
@@ -120,7 +122,8 @@ class ForumRepository {
                 groupId = groupId,
                 linkUrl = linkUrl,
                 linkLabel = linkLabel,
-                announcement = announcement
+                announcement = announcement,
+                visibility = visibility
             )
             val docRef = firestore.collection("posts").document()
             post.id = docRef.id
@@ -310,7 +313,36 @@ class ForumRepository {
         return getCommentsPage(postId, null, Source.SERVER)
     }
 
-    suspend fun addComment(postId: String, content: String, imageUrl: String = ""): Result<Unit> {
+    /**
+     * إعجاب على تعليق: كنشوفو واش كاين، ومن بعد كنزيدو ولا كنقصو العداد فنفس الدفعة.
+     * قراءة وحدة وكتابة وحدة فكل ضغطة، بلا ما نقراو شي حاجة ملي كتحل الصفحة.
+     */
+    suspend fun toggleCommentLike(postId: String, commentId: String): Boolean {
+        val uid = auth.currentUser?.uid ?: return false
+        val commentRef = firestore.collection("posts").document(postId)
+            .collection("comments").document(commentId)
+        val likeRef = commentRef.collection("likes").document(uid)
+        val already = likeRef.get().await().exists()
+        if (already) {
+            firestore.runBatch { batch ->
+                batch.delete(likeRef)
+                batch.update(commentRef, "likesCount", FieldValue.increment(-1))
+            }.await()
+            return false
+        }
+        firestore.runBatch { batch ->
+            batch.set(likeRef, mapOf("at" to System.currentTimeMillis()))
+            batch.update(commentRef, "likesCount", FieldValue.increment(1))
+        }.await()
+        return true
+    }
+
+    suspend fun addComment(
+        postId: String,
+        content: String,
+        imageUrl: String = "",
+        parentId: String = ""
+    ): Result<Unit> {
         val user = auth.currentUser ?: return Result.failure(Exception("خاصك تسجل الدخول"))
         return try {
             val comment = Comment(
@@ -319,7 +351,8 @@ class ForumRepository {
                 authorName = user.displayName ?: "",
                 authorPhotoUrl = user.photoUrl?.toString() ?: "",
                 content = content,
-                imageUrl = imageUrl
+                imageUrl = imageUrl,
+                parentId = parentId
             )
             val docRef = firestore.collection("posts").document(postId)
                 .collection("comments").document()

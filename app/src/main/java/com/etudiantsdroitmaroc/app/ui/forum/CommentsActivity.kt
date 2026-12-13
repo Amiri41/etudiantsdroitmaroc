@@ -27,6 +27,11 @@ class CommentsActivity : AppCompatActivity() {
     private var currentPost: Post? = null
     private var postLiked = false
 
+    // الرد على تعليق + ترتيب اللائحة + الإعجابات ديالي على التعليقات
+    private var replyTo: com.etudiantsdroitmaroc.app.data.model.Comment? = null
+    private var sortNewestFirst = true
+    private val likedCommentIds = mutableSetOf<String>()
+
     private val pickImageLauncher = registerForActivityResult(
         ActivityResultContracts.GetContent()
     ) { uri: Uri? ->
@@ -41,7 +46,15 @@ class CommentsActivity : AppCompatActivity() {
         postId = intent.getStringExtra("postId") ?: return
         binding.toolbar.setNavigationOnClickListener { finish() }
 
-        adapter = CommentAdapter(emptyList()) { comment ->
+        adapter = CommentAdapter(
+            emptyList(),
+            onReply = { comment ->
+                replyTo = comment
+                updateReplyBar()
+                binding.etComment.requestFocus()
+            },
+            onLike = { comment -> toggleCommentLike(comment) },
+            onReportClick = { comment ->
             // خيارين: إبلاغ عن التعليق، ولا حظر صاحبو
             androidx.appcompat.app.AlertDialog.Builder(this)
                 .setItems(arrayOf("إبلاغ عن التعليق", "حظر ${comment.authorName}")) { _, which ->
@@ -60,7 +73,8 @@ class CommentsActivity : AppCompatActivity() {
                     }
                 }
                 .show()
-        }
+            }
+        )
         binding.rvComments.layoutManager = LinearLayoutManager(this)
         binding.rvComments.adapter = adapter
 
@@ -69,6 +83,23 @@ class CommentsActivity : AppCompatActivity() {
 
         binding.btnLoadMoreComments.setOnClickListener { loadComments(append = true) }
         binding.btnPostLike.setOnClickListener { togglePostLike() }
+        binding.btnCancelReply.setOnClickListener {
+            replyTo = null
+            updateReplyBar()
+        }
+        binding.tvSortComments.setOnClickListener {
+            sortNewestFirst = !sortNewestFirst
+            updateSortLabel()
+            renderComments()
+        }
+        binding.btnPostShare.setOnClickListener { sharePost() }
+        binding.btnPostComments.setOnClickListener { binding.etComment.requestFocus() }
+
+        // صورة المستخدم فخانة التعليق
+        com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.photoUrl?.let { photo ->
+            ImageLoader.load(binding.ivMyPhoto, photo.toString())
+        }
+        updateSortLabel()
 
         loadPost()
         loadComments()
@@ -128,7 +159,7 @@ class CommentsActivity : AppCompatActivity() {
 
         if (post.imageUrl.isNotEmpty()) {
             b.postImageCard.visibility = android.view.View.VISIBLE
-            ImageLoader.load(b.ivPostImage, post.imageUrl)
+            ImageLoader.loadNatural(b.ivPostImage, post.imageUrl)
             b.postImageCard.setOnClickListener {
                 startActivity(
                     android.content.Intent(this, com.etudiantsdroitmaroc.app.ui.common.ImageFullscreenActivity::class.java)
@@ -158,10 +189,78 @@ class CommentsActivity : AppCompatActivity() {
         val post = currentPost ?: return
         val blue = android.graphics.Color.parseColor("#2F7BE0")
         val grey = androidx.core.content.ContextCompat.getColor(this, com.etudiantsdroitmaroc.app.R.color.text_secondary)
-        binding.btnPostLike.setTextColor(if (postLiked) blue else grey)
-        binding.btnPostLike.text = if (postLiked) "أعجبني" else "إعجاب"
-        binding.tvPostLikes.text = "${post.likesCount} إعجاب"
-        binding.tvPostComments.text = "${post.commentsCount} تعليق"
+        val tint = if (postLiked) blue else grey
+        binding.tvPostLikeLabel.setTextColor(tint)
+        binding.tvPostLikes.setTextColor(tint)
+        binding.ivPostLikeIcon.setColorFilter(tint)
+        binding.tvPostLikeLabel.text = if (postLiked) "أعجبني" else "إعجاب"
+        binding.tvPostLikes.text = post.likesCount.toString()
+        binding.tvPostComments.text = post.commentsCount.toString()
+        binding.tvCommentsTitle.text = "التعليقات (${post.commentsCount})"
+    }
+
+    /** ترتيب التعليقات: الأحدث ولا الأقدم (الردود كتبقى دايما تحت تعليقها) */
+    private fun updateSortLabel() {
+        binding.tvSortComments.text = if (sortNewestFirst) "الأحدث" else "الأقدم"
+    }
+
+    /**
+     * اللائحة اللي كتعرض: التعليقات العادية بالترتيب المختار، وكل واحد وراه الردود ديالو
+     * بالترتيب الزمني. الردود اللي الأب ديالها ماشي فالصفحة كتزاد فالنهاية.
+     */
+    private fun renderComments() {
+        val tops = loadedComments.filter { it.parentId.isEmpty() }
+        val replies = loadedComments.filter { it.parentId.isNotEmpty() }.groupBy { it.parentId }
+        val orderedTops = if (sortNewestFirst) tops.sortedByDescending { it.createdAt } else tops.sortedBy { it.createdAt }
+
+        val display = ArrayList<com.etudiantsdroitmaroc.app.data.model.Comment>(loadedComments.size)
+        orderedTops.forEach { top ->
+            display.add(top)
+            replies[top.id]?.sortedBy { it.createdAt }?.let { display.addAll(it) }
+        }
+        val topIds = tops.map { it.id }.toSet()
+        loadedComments.filter { it.parentId.isNotEmpty() && it.parentId !in topIds }
+            .sortedBy { it.createdAt }
+            .forEach { display.add(it) }
+
+        adapter.updateData(display, likedCommentIds)
+        if (currentPost == null) {
+            binding.tvCommentsTitle.text = "التعليقات (${loadedComments.size})"
+        }
+    }
+
+    private fun updateReplyBar() {
+        val target = replyTo
+        binding.replyBar.visibility = if (target == null) android.view.View.GONE else android.view.View.VISIBLE
+        if (target != null) binding.tvReplyTo.text = "رد على ${target.authorName}"
+    }
+
+    private fun toggleCommentLike(comment: com.etudiantsdroitmaroc.app.data.model.Comment) {
+        lifecycleScope.launch {
+            try {
+                val nowLiked = repository.toggleCommentLike(postId, comment.id)
+                if (nowLiked) likedCommentIds.add(comment.id) else likedCommentIds.remove(comment.id)
+                comment.likesCount = maxOf(0L, comment.likesCount + if (nowLiked) 1 else -1)
+                renderComments()
+            } catch (e: Exception) {
+                if (e is kotlinx.coroutines.CancellationException) throw e
+                Toast.makeText(
+                    this@CommentsActivity,
+                    com.etudiantsdroitmaroc.app.utils.ErrorUtils.friendly(e),
+                    Toast.LENGTH_SHORT
+                ).show()
+            }
+        }
+    }
+
+    private fun sharePost() {
+        val post = currentPost ?: return
+        val text = if (post.content.isNotBlank()) post.content else post.authorName
+        val intent = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(android.content.Intent.EXTRA_TEXT, text)
+        }
+        startActivity(android.content.Intent.createChooser(intent, "شارك المنشور"))
     }
 
     private fun togglePostLike() {
@@ -208,7 +307,7 @@ class CommentsActivity : AppCompatActivity() {
                 }
                 commentCursor = page.cursor
                 hasMoreComments = page.hasMore
-                adapter.updateData(loadedComments)
+                renderComments()
                 if (append) {
                     // نبقاو فنفس البلاصة: ننزلو لعدد التعليقات اللي تزادو فوق
                     binding.rvComments.scrollToPosition(page.comments.size)
@@ -238,9 +337,12 @@ class CommentsActivity : AppCompatActivity() {
             Toast.makeText(this, "فيه كلمة ماشي مناسبة: «$hit». بدلها باش تعلق", Toast.LENGTH_SHORT).show()
             return
         }
+        val parentId = replyTo?.id.orEmpty()
         binding.etComment.setText("")
+        replyTo = null
+        updateReplyBar()
         lifecycleScope.launch {
-            repository.addComment(postId, text)
+            repository.addComment(postId, text, parentId = parentId)
             bumpCommentCount()
             loadComments()
         }

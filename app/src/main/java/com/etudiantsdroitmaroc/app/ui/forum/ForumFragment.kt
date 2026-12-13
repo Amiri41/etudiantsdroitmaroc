@@ -325,13 +325,17 @@ class ForumFragment : Fragment() {
         if (currentTab == TAB_FRIENDS) {
             val friends = friendUids.orEmpty()
             posts = posts.filter { it.authorUid in friends }
+        } else if (currentTab == TAB_PUBLIC) {
+            // منشورات "الأصدقاء فقط" ما كتبانش للعامة، كتبان غير فتبويب الأصدقاء (وصاحبها كيشوفها)
+            val myUid = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.uid.orEmpty()
+            posts = posts.filter { it.visibility != "friends" || it.authorUid == myUid }
         }
         if (categoryFilter != "الكل") {
             posts = posts.filter { post ->
                 val official = com.etudiantsdroitmaroc.app.utils.OfficialAccounts.isOfficial(post.authorUid)
                 when (categoryFilter) {
                     "إعلانات" -> official
-                    "أسئلة" -> !official && post.category != "ملخص" && post.category != "نقاش"
+                    "أسئلة" -> !official && post.category == "سؤال"
                     "ملخصات" -> !official && post.category == "ملخص"
                     "نقاش" -> !official && post.category == "نقاش"
                     else -> true
@@ -412,78 +416,17 @@ class ForumFragment : Fragment() {
         b.btnLoadMorePosts.text = if (loadingPosts) "كنحملو..." else "شوف المزيد"
     }
 
+    /** شاشة كتابة منشور (شاشة كاملة)، ومنين كترجع كنعاودو نحملو المنشورات */
+    private val composeLauncher = registerForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        if (result.resultCode == android.app.Activity.RESULT_OK) loadPosts(forceServer = true)
+    }
+
     private fun showNewPostDialog() {
-        pickedPostImageUri = null
-        val dialogBinding = DialogNewPostBinding.inflate(LayoutInflater.from(context))
-        val dialog = AlertDialog.Builder(requireContext())
-            .setView(dialogBinding.root)
-            .create()
-
-        bindPostDialogCommon(dialogBinding, dialog)
-
-        postImagePreviewCallback = { uri ->
-            dialogBinding.previewContainer.visibility = View.VISIBLE
-            Glide.with(this).load(uri).centerCrop().into(dialogBinding.ivPostImagePreview)
-        }
-        dialog.setOnDismissListener { postImagePreviewCallback = null }
-        var newCategory = "سؤال"
-        val catChips = listOf(
-            dialogBinding.chipCatQuestion to "سؤال",
-            dialogBinding.chipCatSummary to "ملخص",
-            dialogBinding.chipCatDiscuss to "نقاش"
+        composeLauncher.launch(
+            android.content.Intent(requireContext(), ComposePostActivity::class.java)
         )
-        fun styleCatChips() {
-            catChips.forEach { (chip, value) ->
-                val on = newCategory == value
-                chip.setBackgroundResource(if (on) R.drawable.bg_chip_on else R.drawable.bg_chip)
-                chip.setTextColor(
-                    ContextCompat.getColor(requireContext(), if (on) R.color.white else R.color.text_primary)
-                )
-                chip.setTypeface(null, if (on) android.graphics.Typeface.BOLD else android.graphics.Typeface.NORMAL)
-            }
-        }
-        catChips.forEach { (chip, value) ->
-            chip.setOnClickListener { newCategory = value; styleCatChips() }
-        }
-        styleCatChips()
-        dialogBinding.btnPickPostImage.setOnClickListener { pickPostImageLauncher.launch("image/*") }
-        dialogBinding.btnRemoveImage.setOnClickListener {
-            pickedPostImageUri = null
-            dialogBinding.previewContainer.visibility = View.GONE
-        }
-
-        dialogBinding.btnPublish.setOnClickListener {
-            val content = dialogBinding.etPostContent.text?.toString()?.trim().orEmpty()
-            if (content.isEmpty() && pickedPostImageUri == null) {
-                Toast.makeText(context, "اكتب شي حاجة أو زيد صورة قبل النشر", Toast.LENGTH_SHORT).show()
-                return@setOnClickListener
-            }
-            com.etudiantsdroitmaroc.app.utils.BadWordFilter.firstHit(requireContext(), content)?.let { hit ->
-                Toast.makeText(context, "فيه كلمة ماشي مناسبة: «$hit». بدلها باش تنشر", Toast.LENGTH_SHORT).show()
-                return@setOnClickListener
-            }
-            dialogBinding.btnPublish.isEnabled = false
-            dialogBinding.btnPublish.setText(R.string.post_dialog_publishing)
-            viewLifecycleOwner.lifecycleScope.launch {
-                var imageUrl = ""
-                val imageUri = pickedPostImageUri
-                if (imageUri != null) {
-                    val uploadResult = ImageUploader.uploadImage(requireContext(), imageUri)
-                    imageUrl = uploadResult.getOrNull() ?: ""
-                }
-                val result = repository.createPost(content, imageUrl, newCategory)
-                if (result.isSuccess) {
-                    dialog.dismiss()
-                    loadPosts()
-                } else {
-                    dialogBinding.btnPublish.isEnabled = true
-                    dialogBinding.btnPublish.setText(R.string.post_dialog_publish)
-                    Toast.makeText(context, "فشل النشر، تأكد من الانترنت", Toast.LENGTH_SHORT).show()
-                }
-            }
-        }
-
-        showStyledDialog(dialog)
     }
 
     private fun showEditPostDialog(post: Post) {

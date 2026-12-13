@@ -16,6 +16,18 @@ object ImageLoader {
     private val defaultOptions = RequestOptions()
         .diskCacheStrategy(DiskCacheStrategy.ALL)
 
+    /**
+     * صورة بنسبتها الحقيقية بلا قص: الطول كيتحدد على حساب الصورة نفسها
+     * (والسقف كيتحط فالتصميم بـ maxHeight)، مستعملة فصور المنشورات.
+     */
+    fun loadNatural(imageView: ImageView, url: String?) {
+        if (url.isNullOrEmpty()) return
+        Glide.with(imageView.context)
+            .load(url)
+            .apply(defaultOptions)
+            .into(imageView)
+    }
+
     fun load(imageView: ImageView, url: String?, placeholderRes: Int? = null) {
         if (url.isNullOrEmpty()) return
         var request = Glide.with(imageView.context)

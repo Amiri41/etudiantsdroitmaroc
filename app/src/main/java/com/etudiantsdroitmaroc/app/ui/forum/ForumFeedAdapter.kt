@@ -123,7 +123,7 @@ class ForumFeedAdapter(
         val postLink = com.etudiantsdroitmaroc.app.utils.LinkOpener.targetFor(post)
         if (post.imageUrl.isNotEmpty()) {
             binding.imageCard.visibility = android.view.View.VISIBLE
-            com.etudiantsdroitmaroc.app.utils.ImageLoader.load(binding.ivPostImage, post.imageUrl)
+            com.etudiantsdroitmaroc.app.utils.ImageLoader.loadNatural(binding.ivPostImage, post.imageUrl)
             binding.imageCard.setOnClickListener {
                 if (postLink.isNotEmpty()) {
                     com.etudiantsdroitmaroc.app.utils.LinkOpener.open(context, postLink)

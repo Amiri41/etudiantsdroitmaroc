@@ -123,6 +123,11 @@
             android:exported="false" />
 
         <activity
+            android:name=".ui.forum.ComposePostActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
             android:name=".ui.chat.ChatActivity"
             android:exported="false" />
 
