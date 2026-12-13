@@ -32,6 +32,13 @@ jobs:
           GOOGLE_APPLICATION_CREDENTIALS: ${{ runner.temp }}/firebase-key.json
         run: npx firebase-tools deploy --only firestore:indexes --project etudiants-droit-maroc --non-interactive
 
+      # قواعد Storage: صور المنشورات كترفع لـ Firebase Storage، بلا هاد الخطوة الرفع كيرجع permission denied
+      - name: Deploy Storage rules
+        continue-on-error: true
+        env:
+          GOOGLE_APPLICATION_CREDENTIALS: ${{ runner.temp }}/firebase-key.json
+        run: npx firebase-tools deploy --only storage --project etudiants-droit-maroc --non-interactive
+
   build:
     runs-on: ubuntu-latest
     needs: deploy-rules

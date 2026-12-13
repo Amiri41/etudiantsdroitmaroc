@@ -160,7 +160,7 @@ class ProfileFragment : Fragment() {
     private fun confirmDeleteAccount() {
         com.etudiantsdroitmaroc.app.ui.common.AppDialog.Builder(requireContext())
             .setTitle("حذف الحساب نهائيا")
-            .setMessage("هاد العملية ماغاديش ترجع فيها. غادي يتحذف حسابك، البروفايل، الأصدقاء، المنشورات، التعليقات والرسائل اللي بعتي. الصور المرفوعة عند خدمة imgbb كتبقى، وتقدر تطلب مسحها بالإيميل. متأكد بغيتي تكمل؟")
+            .setMessage("هاد العملية ماغاديش ترجع فيها. غادي يتحذف حسابك، البروفايل، الأصدقاء، المنشورات، التعليقات والرسائل اللي بعتي. الصور اللي رفعتي (فـ Firebase Storage) كتبقى، وتقدر تطلب مسحها بالإيميل. متأكد بغيتي تكمل؟")
             .setPositiveButton("حذف نهائيا") { _, _ -> deleteAccount() }
             .setNegativeButton("إلغاء", null)
             .show()

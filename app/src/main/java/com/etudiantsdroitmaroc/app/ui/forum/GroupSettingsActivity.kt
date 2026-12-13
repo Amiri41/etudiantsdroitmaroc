@@ -91,7 +91,7 @@ class GroupSettingsActivity : AppCompatActivity() {
             var iconUrl = ""
             val iconUri = pickedIconUri
             if (iconUri != null) {
-                val result = ImageUploader.uploadImage(this@GroupSettingsActivity, iconUri)
+                val result = ImageUploader.uploadImage(this@GroupSettingsActivity, iconUri, ImageUploader.FOLDER_GROUPS)
                 iconUrl = result.getOrNull() ?: ""
             }
             try {

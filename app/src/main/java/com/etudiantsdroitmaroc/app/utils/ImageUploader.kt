@@ -3,28 +3,41 @@ package com.etudiantsdroitmaroc.app.utils
 import android.content.Context
 import android.net.Uri
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.storage.FirebaseStorage
+import com.google.firebase.storage.StorageMetadata
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
-import okhttp3.MediaType.Companion.toMediaTypeOrNull
-import okhttp3.OkHttpClient
-import okhttp3.Request
-import okhttp3.RequestBody.Companion.toRequestBody
-import org.json.JSONObject
 
 /**
- * رفع الصور عبر الـ Worker (كيرفعها لـ imgbb): مفتاح imgbb كيبقى فالـ Worker فقط،
- * والتطبيق كيصيفط الصورة مع الـ Firebase ID token ديال المستعمل.
+ * رفع الصور لـ Firebase Storage (بدل الـ Worker/imgbb اللي كان كيرجع 500).
+ *
+ * المسار: {folder}/{uid}/{timestamp}.jpg
+ * كل مستعمل كيكتب غير فمجلد الـ uid ديالو (شوف storage.rules)، والقراءة للجميع.
+ * الكود كيرجع download URL، ونفس الحقل imageUrl كيتعمر بيه كيف كان،
+ * donc الصور القديمة (i.ibb.co) كتبقى خدامة.
  */
 object ImageUploader {
 
-    private const val UPLOAD_URL = "https://etudiants-notify.wamiri459.workers.dev/upload"
     private const val MAX_BYTES = 8 * 1024 * 1024
-    private val client = OkHttpClient()
 
-    suspend fun uploadImage(context: Context, uri: Uri): Result<String> = withContext(Dispatchers.IO) {
+    const val FOLDER_POSTS = "posts"
+    const val FOLDER_COMMENTS = "comments"
+    const val FOLDER_CHAT = "chat"
+    const val FOLDER_GROUPS = "groups"
+    const val FOLDER_AVATARS = "avatars"
+
+    /**
+     * @param folder مجلد التخزين (منشورات، تعليقات، دردشة، مجموعات، بروفايل).
+     *               الافتراضي "posts" باش صور المنشورات تمشي لـ posts/{uid}/{timestamp}.jpg
+     */
+    suspend fun uploadImage(
+        context: Context,
+        uri: Uri,
+        folder: String = FOLDER_POSTS
+    ): Result<String> = withContext(Dispatchers.IO) {
         try {
-            val idToken = FirebaseAuth.getInstance().currentUser?.getIdToken(false)?.await()?.token
+            val uid = FirebaseAuth.getInstance().currentUser?.uid
                 ?: return@withContext Result.failure(Exception("خاصك تسجل الدخول باش ترفع صورة"))
 
             val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
@@ -32,23 +45,19 @@ object ImageUploader {
             if (bytes.size > MAX_BYTES) {
                 return@withContext Result.failure(Exception("الصورة كبيرة بزاف (أقل من 8MB)"))
             }
-            val mime = (context.contentResolver.getType(uri) ?: "image/jpeg").takeIf { it.startsWith("image/") }
-                ?: "image/jpeg"
+            val mime = (context.contentResolver.getType(uri) ?: "image/jpeg")
+                .takeIf { it.startsWith("image/") } ?: "image/jpeg"
 
-            val request = Request.Builder()
-                .url(UPLOAD_URL)
-                .addHeader("Authorization", "Bearer $idToken")
-                .post(bytes.toRequestBody(mime.toMediaTypeOrNull()))
+            val ref = FirebaseStorage.getInstance()
+                .reference
+                .child("$folder/$uid/${System.currentTimeMillis()}.jpg")
+
+            val metadata = StorageMetadata.Builder()
+                .setContentType(mime)
                 .build()
 
-            client.newCall(request).execute().use { response ->
-                val bodyStr = response.body?.string().orEmpty()
-                if (!response.isSuccessful) {
-                    return@withContext Result.failure(Exception("فشل الرفع: ${response.code}"))
-                }
-                val url = JSONObject(bodyStr).getString("url")
-                Result.success(url)
-            }
+            ref.putBytes(bytes, metadata).await()
+            Result.success(ref.downloadUrl.await().toString())
         } catch (e: Exception) {
             if (e is kotlinx.coroutines.CancellationException) throw e
             Result.failure(e)

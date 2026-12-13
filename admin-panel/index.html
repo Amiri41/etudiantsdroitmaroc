@@ -501,6 +501,7 @@ html, body { overflow-x:hidden; }
 <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-storage-compat.js"></script>
 
 <!-- خاصك تزيد الإعدادات ديالك هنا (من Firebase Console > Project Settings) -->
 <script src="firebase-config.js"></script>
@@ -1370,16 +1371,12 @@ document.getElementById("pdfCoverInput").addEventListener("change", (e) => {
 });
 
 async function uploadCoverImage(file) {
-  // الصورة كتمشي عبر الـ Worker (مفتاح imgbb كيبقى فيه فقط)
-  const idToken = await firebase.auth().currentUser.getIdToken();
-  const res = await fetch(NOTIFY_WORKER_URL + "/upload", {
-    method: "POST",
-    headers: { "Authorization": "Bearer " + idToken, "Content-Type": file.type || "image/jpeg" },
-    body: file
-  });
-  const json = await res.json().catch(() => ({}));
-  if (!json.url) throw new Error("فشل رفع صورة الغلاف");
-  return json.url;
+  // الصورة كتمشي لـ Firebase Storage (بدل الـ Worker/imgbb اللي كان كيرجع 500)
+  // المسار: covers/{uid}/{timestamp}.jpg — نفس قاعدة الـ uid ديال storage.rules
+  const uid = firebase.auth().currentUser.uid;
+  const ref = firebase.storage().ref("covers/" + uid + "/" + Date.now() + ".jpg");
+  await ref.put(file, { contentType: file.type || "image/jpeg" });
+  return await ref.getDownloadURL();
 }
 
 async function addPdfLink() {

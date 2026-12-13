@@ -84,11 +84,11 @@ class EditProfileActivity : AppCompatActivity() {
                 var photoUrl: String? = null
 
                 if (pickedImageUri != null) {
-                    val result = ImageUploader.uploadImage(this@EditProfileActivity, pickedImageUri!!)
+                    val result = ImageUploader.uploadImage(this@EditProfileActivity, pickedImageUri!!, ImageUploader.FOLDER_AVATARS)
                     if (result.isSuccess) {
                         photoUrl = result.getOrNull()
                     } else {
-                        Toast.makeText(this@EditProfileActivity, "فشل رفع الصورة، تحقق من مفتاح imgbb", Toast.LENGTH_LONG).show()
+                        Toast.makeText(this@EditProfileActivity, "فشل رفع الصورة، تحقق من الاتصال بالإنترنت", Toast.LENGTH_LONG).show()
                     }
                 }
 
