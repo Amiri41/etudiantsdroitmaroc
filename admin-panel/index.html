@@ -2241,17 +2241,30 @@ async function loadSubjectsList() {
   // عدد الملفات لكل مادة: فالخلفية وبالدفعات، باش ما يوقفش شي حاجة
   (async () => {
     let total = 0;
+    const missing = [];
+    const countOne = (s) => _safe(() => _countOf(db.collection("subjects").doc(s.id).collection("pdfs")));
     for (let i = 0; i < subjects.length; i += 6) {
       const batch = subjects.slice(i, i + 6);
-      const ns = await Promise.all(batch.map(s => _safe(() => _countOf(db.collection("subjects").doc(s.id).collection("pdfs")))));
+      const ns = await Promise.all(batch.map(countOne));
       ns.forEach((n, j) => {
-        if (n === null) return;
+        const s = batch[j];
+        if (n === null) { missing.push(s); return; }
         total += n;
-        const ref = countNodes[batch[j].id];
+        const ref = countNodes[s.id];
         if (ref) ref.node.textContent = ref.label + " • " + n + " ملف";
       });
       _setText("kpiSubjectsSub", total + " ملف PDF");
     }
+    // اللي فشل فالدورة الأولى كنعاودو ليه مرة وحدة، واحد بواحد
+    let stillMissing = 0;
+    for (const s of missing) {
+      const n = await countOne(s);
+      if (n === null) { stillMissing++; continue; }
+      total += n;
+      const ref = countNodes[s.id];
+      if (ref) ref.node.textContent = ref.label + " • " + n + " ملف";
+    }
+    _setText("kpiSubjectsSub", (stillMissing ? "≈ " : "") + total + " ملف PDF");
   })();
 }
 
