@@ -111,3 +111,5 @@ jobs:
           name: ui-shots
           path: ui-shots/
           if-no-files-found: warn
+
+# trigger: final candidate run
