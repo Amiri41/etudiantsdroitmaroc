@@ -59,6 +59,11 @@ class MainActivity : AppCompatActivity() {
         ensureFcmTokenSaved()
         checkNotBanned()
         cleanOldEmailField()
+
+        // موافقة الإعلانات: مرة وحدة فكل فتح، من بعد الدخول، وبلا ما تحبس الواجهة.
+        // الإعلانات الداخلية فالصفحات ما كتبدا حتى يرد هاد الـcallback؛ إلا فشل،
+        // التطبيق كيكمل بلا إعلانات مخصصة.
+        com.etudiantsdroitmaroc.app.utils.ConsentManager.gatherOnce(this)
     }
 
     /** مرة وحدة: نمسحو الإيميل القديم من الوثيقة العامة ديال المستعمل */

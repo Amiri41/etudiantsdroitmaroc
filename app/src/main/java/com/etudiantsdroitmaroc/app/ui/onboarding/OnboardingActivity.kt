@@ -66,7 +66,8 @@ class OnboardingActivity : AppCompatActivity() {
         binding.viewPager.registerOnPageChangeCallback(object : ViewPager2.OnPageChangeCallback() {
             override fun onPageSelected(position: Int) {
                 updateDots(position)
-                binding.btnNext.text = if (position == pages.size - 1) "بدا الآن" else "التالي"
+                binding.btnNext.text =
+                    if (position == pages.size - 1) "الدخول بحساب Google" else "التالي"
             }
         })
 

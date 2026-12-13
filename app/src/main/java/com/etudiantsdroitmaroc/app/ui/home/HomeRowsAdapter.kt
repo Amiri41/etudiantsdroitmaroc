@@ -186,13 +186,25 @@ class HomeRowsAdapter(private val context: Context) :
             val cached = loadedAds[position]
             if (cached != null) { populate(cached); return }
             if (loadingSlots.contains(position)) return
-            if (!AdsConfig.feedAdEnabled(context) ||
-                !ConsentManager.canRequestAds(context)
-            ) {
+            if (!AdsConfig.feedAdEnabled(context)) {
                 failedSlots.add(position)
                 collapse()
                 return
             }
+            // الإعلان ما كيتطلبش حتى يرد callback ديال الموافقة (شوف ConsentManager.whenAdsReady)
+            ConsentManager.whenAdsReady(
+                context,
+                onReady = { loadNativeAd(position) },
+                onBlocked = {
+                    failedSlots.add(position)
+                    if (bindingAdapterPosition == position) collapse()
+                }
+            )
+        }
+
+        /** الطلب ديال الإعلان: كيتبنى غير من بعد الموافقة، ماشي قبلها */
+        private fun loadNativeAd(position: Int) {
+            if (failedSlots.contains(position) || loadingSlots.contains(position)) return
             loadingSlots.add(position)
             val loader = AdLoader.Builder(context, AdsConfig.nativeUnitId(context))
                 .forNativeAd { ad ->

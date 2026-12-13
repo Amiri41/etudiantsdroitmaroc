@@ -17,14 +17,11 @@ import androidx.appcompat.app.AppCompatActivity
 import com.etudiantsdroitmaroc.app.R
 import com.etudiantsdroitmaroc.app.databinding.ActivitySplashBinding
 import com.etudiantsdroitmaroc.app.ui.auth.LoginActivity
-import com.etudiantsdroitmaroc.app.utils.AdManager
 import com.google.firebase.auth.FirebaseAuth
 
 class SplashActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivitySplashBinding
-    private var consentDone = false
-    private var animationDone = false
     private var navigated = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -49,11 +46,9 @@ class SplashActivity : AppCompatActivity() {
         com.etudiantsdroitmaroc.app.utils.IntroSound.play(this)
         playLogoAnimation()
 
-        // موافقة الإعلانات (UMP): النافذة كتبان فوق الـ splash ملي كتكون خاصة
-        com.etudiantsdroitmaroc.app.utils.ConsentManager.gather(this) {
-            consentDone = true
-            maybeNavigate()
-        }
+        // تأخير ثابت: الشاشة ما كتسنى لا موافقة الإعلانات لا سالا الأنيميشن.
+        // الموافقة ولّات كتدار فـ MainActivity من بعد الدخول، و1.5 ثانية وكنمشيو.
+        Handler(Looper.getMainLooper()).postDelayed({ navigateOnce() }, SPLASH_DELAY_MS)
     }
 
     override fun onDestroy() {
@@ -99,32 +94,28 @@ class SplashActivity : AppCompatActivity() {
             interpolator = OvershootInterpolator(2f)
             start()
         }
-
-        Handler(Looper.getMainLooper()).postDelayed({
-            animationDone = true
-            maybeNavigate()
-        }, 1400)
     }
 
-    private fun maybeNavigate() {
-        if (!consentDone || !animationDone || navigated) return
-        if (isFinishing || isDestroyed) return
+    /**
+     * كنمشيو للخطوة اللي بعد بلا حتى شرط آخر: لا موافقة، لا إعلان.
+     * إعلان App Open تحيد من هنا حيت كان كيوقف المستعمل فشاشة البداية،
+     * وحيت الإعلانات ما بقاتش كتبدا قبل موافقة المستعمل.
+     */
+    private fun navigateOnce() {
+        if (navigated || isFinishing || isDestroyed) return
         navigated = true
-        navigateNext()
+        val isLoggedIn = FirebaseAuth.getInstance().currentUser != null
+        val destination = when {
+            isLoggedIn -> MainActivity::class.java
+            !com.etudiantsdroitmaroc.app.ui.onboarding.OnboardingActivity.hasSeenOnboarding(this) ->
+                com.etudiantsdroitmaroc.app.ui.onboarding.OnboardingActivity::class.java
+            else -> LoginActivity::class.java
+        }
+        startActivity(Intent(this, destination))
+        finish()
     }
 
-    private fun navigateNext() {
-        // App Open Ad كتبان مرة وحدة عند فتح التطبيق (إلا كانت جاهزة)
-        AdManager.showAppOpenAdIfReady(this) {
-            val isLoggedIn = FirebaseAuth.getInstance().currentUser != null
-            val destination = when {
-                isLoggedIn -> MainActivity::class.java
-                !com.etudiantsdroitmaroc.app.ui.onboarding.OnboardingActivity.hasSeenOnboarding(this) ->
-                    com.etudiantsdroitmaroc.app.ui.onboarding.OnboardingActivity::class.java
-                else -> LoginActivity::class.java
-            }
-            startActivity(Intent(this, destination))
-            finish()
-        }
+    private companion object {
+        const val SPLASH_DELAY_MS = 1500L
     }
 }

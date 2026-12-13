@@ -15,9 +15,46 @@ import java.util.concurrent.atomic.AtomicBoolean
 object ConsentManager {
 
     private val adsStarted = AtomicBoolean(false)
+    private val gatherStarted = AtomicBoolean(false)
+
+    /** واش سالا الـcallback ديال الموافقة (بأي نتيجة) */
+    @Volatile
+    private var settled = false
+
+    /** الطلبات اللي كتسنى الموافقة (إعلانات داخلية فالصفحات) */
+    private val pending = mutableListOf<() -> Unit>()
 
     fun canRequestAds(context: Context): Boolean =
         UserMessagingPlatform.getConsentInformation(context.applicationContext).canRequestAds()
+
+    /**
+     * كيتنادى من MainActivity: مرة وحدة فكل فتح للتطبيق، من بعد الدخول، بلا ما يحبس الواجهة.
+     * onDone كيتنادى مرة وحدة مهما كانت النتيجة (نجحت الموافقة ولا فشلت).
+     */
+    fun gatherOnce(activity: Activity, onDone: () -> Unit = {}) {
+        if (!gatherStarted.compareAndSet(false, true)) {
+            onDone()
+            return
+        }
+        gather(activity, onDone)
+    }
+
+    /**
+     * الإعلانات الداخلية فالصفحات كيتسناو هاد الـgate: ما كيتطلبش حتى إعلان
+     * حتى يرد callback ديال الموافقة. إلا ما كانتش الموافقة، onBlocked كيتنادى
+     * والبلاصة كتطوى، والتطبيق كيكمل بلا إعلانات مخصصة.
+     */
+    fun whenAdsReady(context: Context, onReady: () -> Unit, onBlocked: () -> Unit = {}) {
+        val app = context.applicationContext
+        val run = {
+            if (canRequestAds(app)) onReady() else onBlocked()
+        }
+        if (settled) {
+            run()
+            return
+        }
+        synchronized(pending) { pending.add(run) }
+    }
 
     /** كيتنادى من SplashActivity فكل فتح. onDone كيتنادى مرة وحدة مهما كانت النتيجة. */
     fun gather(activity: Activity, onDone: () -> Unit) {
@@ -27,6 +64,8 @@ object ConsentManager {
         val finish = {
             AdDiag.log(app, "consent_state", if (info.canRequestAds()) "can_request" else "cannot_request", info.consentStatus)
             if (info.canRequestAds()) startAds(app)
+            settled = true
+            flushPending()
             if (done.compareAndSet(false, true)) onDone()
         }
 
@@ -58,6 +97,17 @@ object ConsentManager {
 
     fun showPrivacyOptions(activity: Activity, onDone: () -> Unit = {}) {
         UserMessagingPlatform.showPrivacyOptionsForm(activity) { _ -> onDone() }
+    }
+
+    /** كيطلق طلبات الإعلانات اللي كانت كتسنى الموافقة، فالمين ثريد */
+    private fun flushPending() {
+        val list = synchronized(pending) {
+            val copy = pending.toList()
+            pending.clear()
+            copy
+        }
+        if (list.isEmpty()) return
+        android.os.Handler(android.os.Looper.getMainLooper()).post { list.forEach { it() } }
     }
 
     private fun startAds(app: Context) {

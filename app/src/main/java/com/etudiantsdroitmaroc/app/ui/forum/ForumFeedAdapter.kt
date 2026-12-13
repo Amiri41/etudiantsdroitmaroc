@@ -351,15 +351,25 @@ class ForumFeedAdapter(
             populateNativeAdView(existing, holder)
             return
         }
-        // بلا موافقة الإعلانات ما كنطلبو حتى إعلان، والبلاصة كتطوى
-        if (!com.etudiantsdroitmaroc.app.utils.ConsentManager.canRequestAds(context)) {
-            holder.binding.root.visibility = android.view.View.GONE
+        // بلا موافقة الإعلانات ما كنطلبو حتى إعلان، والبلاصة كتطوى.
+        // والطلب كيتسنى callback ديال الموافقة قبل ما يتطلق.
+        com.etudiantsdroitmaroc.app.utils.ConsentManager.whenAdsReady(
+            context,
+            onReady = { loadFeedAd(holder, position) },
+            onBlocked = { holder.binding.root.visibility = android.view.View.GONE }
+        )
+    }
+
+    /** الطلب ديال الإعلان: كيتبنى غير من بعد الموافقة، ماشي قبلها */
+    private fun loadFeedAd(holder: AdVH, position: Int) {
+        loadedAds[position]?.let { cached ->
+            populateNativeAdView(cached, holder)
             return
         }
         val adLoader = AdLoader.Builder(context, com.etudiantsdroitmaroc.app.utils.AdsConfig.nativeUnitId(context))
             .forNativeAd { nativeAd ->
                 loadedAds[position] = nativeAd
-                populateNativeAdView(nativeAd, holder)
+                if (holder.bindingAdapterPosition == position) populateNativeAdView(nativeAd, holder)
             }
             .withAdListener(object : com.google.android.gms.ads.AdListener() {
                 override fun onAdFailedToLoad(error: com.google.android.gms.ads.LoadAdError) {
