@@ -258,7 +258,7 @@ class UserProfileActivity : AppCompatActivity() {
 
     /** الأرقام ديال البروفايل: عدد المنشورات وعدد الأصدقاء */
     private fun loadProfileStats(uid: String) {
-        lifecycle.lifecycleScope.launch {
+        lifecycleScope.launch {
             val posts = ForumRepository().countPostsByAuthor(uid) ?: 0L
             val friends = try {
                 com.google.firebase.firestore.FirebaseFirestore.getInstance()

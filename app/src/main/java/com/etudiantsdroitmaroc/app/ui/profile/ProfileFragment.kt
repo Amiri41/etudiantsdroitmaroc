@@ -12,6 +12,7 @@ import androidx.lifecycle.lifecycleScope
 import com.bumptech.glide.Glide
 import com.etudiantsdroitmaroc.app.data.model.UserProfile
 import com.etudiantsdroitmaroc.app.data.remote.AuthRepository
+import com.etudiantsdroitmaroc.app.data.remote.ForumRepository
 import com.etudiantsdroitmaroc.app.databinding.FragmentProfileBinding
 import com.etudiantsdroitmaroc.app.ui.auth.LoginActivity
 import com.etudiantsdroitmaroc.app.utils.getFast
