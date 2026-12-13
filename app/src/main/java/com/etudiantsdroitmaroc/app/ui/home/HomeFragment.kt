@@ -142,6 +142,10 @@ class HomeFragment : Fragment() {
                 if (seen.add(item.token)) out.add(item)
             }
         }
+        // الترتيب ديال الإعلانات: بانر AdMob فوق (فـ fragment_home)، والإعلان الخاص
+        // بالأدمين كيجي مباشرة تحته، يعني أول سطر فاللائحة، كيفما كان ترتيبو فاللوحة
+        val customPos = out.indexOfFirst { it is HomeItem.CustomAdSlot }
+        if (customPos > 0) out.add(0, out.removeAt(customPos))
         // إلا كان الترتيب المحفوظ ما فيهش حتى قسم، كنرجعو للأربعة الافتراضية
         if (out.none { it is HomeItem.Section }) {
             DEFAULT_ORDER.forEach { token ->
