@@ -137,10 +137,12 @@ class GroupChatActivity : AppCompatActivity() {
 
     private fun showGroupMenu(anchor: android.view.View) {
         val popup = android.widget.PopupMenu(this, anchor)
+        popup.menu.add("الأعضاء")
         if (isAdmin) popup.menu.add("إعدادات المجموعة")
         if (isCreator) popup.menu.add("حذف المجموعة") else popup.menu.add("مغادرة المجموعة")
         popup.setOnMenuItemClickListener { item ->
             when (item.title) {
+                "الأعضاء" -> GroupMembersSheet.show(this, groupId)
                 "إعدادات المجموعة" -> openGroupSettings()
                 "حذف المجموعة" -> confirmDeleteGroup()
                 "مغادرة المجموعة" -> confirmLeaveGroup()
