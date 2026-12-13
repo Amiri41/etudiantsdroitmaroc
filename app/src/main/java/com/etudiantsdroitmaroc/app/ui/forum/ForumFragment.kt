@@ -516,7 +516,7 @@ class ForumFragment : Fragment() {
         intent.putExtra("groupId", group.id)
         intent.putExtra("groupName", group.name)
         intent.putExtra("groupIcon", group.iconUrl)
-        intent.putExtra("isAdmin", group.creatorUid == myUid)
+        intent.putExtra("isAdmin", groupRepository.isGroupAdmin(group))   // المنشئ والأدمينات المرفّعين
         startActivity(intent)
     }
 
