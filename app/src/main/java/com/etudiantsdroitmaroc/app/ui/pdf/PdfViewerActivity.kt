@@ -29,8 +29,7 @@ import java.util.concurrent.Executors
 class PdfViewerActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityPdfViewerBinding
-    private var pendingDownload: PdfDocument? = null
-    private var pendingDownloadItem: android.view.MenuItem? = null
+    private var pendingAction: (() -> Unit)? = null
     private var renderer: PdfRenderer? = null
     private var descriptor: ParcelFileDescriptor? = null
     private val executor = Executors.newSingleThreadExecutor()
@@ -42,14 +41,13 @@ class PdfViewerActivity : AppCompatActivity() {
         setContentView(binding.root)
 
         binding.toolbar.title = intent.getStringExtra("title") ?: ""
-        binding.toolbar.setNavigationOnClickListener {
-            com.etudiantsdroitmaroc.app.utils.AdManager.showInterstitialIfReady(this) { finish() }
-        }
+        // الرجوع كيسالي مباشرة: القراءة والخرج بلا إعلان
+        binding.toolbar.setNavigationOnClickListener { finish() }
 
         val localPath = intent.getStringExtra("localPath")
         val remoteUrl = intent.getStringExtra("remoteUrl")
 
-        // زر التحميل: كيبان غير ملي الملف مازال ما تحملش، وكيدوز بإعلان مكافأة (اختياري من المستخدم)
+        // زر التحميل: كيبان إلا كان عندنا معرف الملف، وكيفتح اختيار البلاصة قبل أي إعلان
         val pdfId = intent.getStringExtra("pdfId")
 
         // نسجلو الملف فـ "آخر ما تصفحتي" فالرئيسية
@@ -67,24 +65,20 @@ class PdfViewerActivity : AppCompatActivity() {
         binding.toolbar.inflateMenu(R.menu.menu_pdf_viewer)
         val downloadItem = binding.toolbar.menu.findItem(R.id.action_download)
         downloadItem.icon?.mutate()?.setTint(android.graphics.Color.WHITE)
-        // الزر كيبان حتى إلا كان الملف ديجا محمّل داخل التطبيق: باش المستعمل يقدر ياخد نسخة فمجلد Downloads
+        // زر واحد «تحميل PDF»: الاختيار ديال البلاصة كيبان قبل أي إعلان.
+        // «داخل التطبيق» كيقدر يكون بمكافأة إعلان، و«فملفات التليفون» بلا إعلان —
+        // حيت الملف اللي كيخرج من التطبيق قابل للمشاركة، وما ينفعش يكون مكافأة (شرط AdMob).
         downloadItem.isVisible = !pdfId.isNullOrEmpty()
         binding.toolbar.setOnMenuItemClickListener { item ->
-            if (item.itemId == R.id.action_download && !pdfId.isNullOrEmpty()) {
-                val doc = PdfDocument(
-                    id = pdfId,
-                    subjectId = intent.getStringExtra("subjectId") ?: "",
-                    title = intent.getStringExtra("title") ?: "",
-                    storageUrl = remoteUrl.orEmpty()
-                )
-                if (remoteUrl == null) {
-                    // ما كاينش رابط أونلاين: كناخدو النسخة اللي ديجا فالذاكرة الخاصة، بلا إعلان وبلا انترنت
-                    doDownload(doc, downloadItem)
-                } else {
-                    confirmDownload(doc, downloadItem)
-                }
-                true
-            } else false
+            if (item.itemId != R.id.action_download || pdfId.isNullOrEmpty()) return@setOnMenuItemClickListener false
+            val doc = PdfDocument(
+                id = pdfId,
+                subjectId = intent.getStringExtra("subjectId") ?: "",
+                title = intent.getStringExtra("title") ?: "",
+                storageUrl = remoteUrl.orEmpty()
+            )
+            showDestinationPicker(doc, downloadItem)
+            true
         }
 
         if (localPath != null) {
@@ -97,6 +91,23 @@ class PdfViewerActivity : AppCompatActivity() {
             Toast.makeText(this, "تعذر فتح الملف", Toast.LENGTH_SHORT).show()
             finish()
         }
+    }
+
+    /** فين يحفظ: داخل التطبيق (بلا أنترنت) ولا فملفات التليفون. الاختيار قبل أي إعلان. */
+    private fun showDestinationPicker(pdf: PdfDocument, item: android.view.MenuItem) {
+        AppDialog.Builder(this)
+            .setTitle("تحميل PDF")
+            .setMessage("فين بغيتي تحفظو؟\n• داخل التطبيق: كيبقى فالويو ويقرا بلا أنترنت، وممكن يتطلب إعلان قصير.\n• فملفات التليفون: كيتحفظ فمجلد Download وتلقاه من تطبيق الملفات، بلا إعلان.")
+            .setPositiveButton("داخل التطبيق") { _, _ ->
+                if (pdf.storageUrl.isBlank()) {
+                    // ديجا محمّل داخل التطبيق: ما كاينش إعلان، كنأكدو غير بلي الملف كاين
+                    doDownload(pdf, item)
+                } else {
+                    confirmDownload(pdf, item)
+                }
+            }
+            .setNegativeButton("فملفات التليفون") { _, _ -> doExport(pdf) }
+            .show()
     }
 
     private fun confirmDownload(pdf: PdfDocument, item: android.view.MenuItem) {
@@ -114,21 +125,30 @@ class PdfViewerActivity : AppCompatActivity() {
             .show()
     }
 
+    /** تحميل للقراءة بلا أنترنت داخل التطبيق فقط (مكافأة إعلان اختيارية) */
     private fun doDownload(pdf: PdfDocument, item: android.view.MenuItem?) {
-        // قبل أندرويد 10، الحفظ فمجلد Downloads العمومي كيحتاج إذن التخزين
+        withStoragePermissionIfNeeded { runDownload(pdf, item) }
+    }
+
+    /** حفظ نسخة فمجلد Downloads باش المستعمل يلقاها من تطبيق الملفات. بلا إعلان. */
+    private fun doExport(pdf: PdfDocument) {
+        withStoragePermissionIfNeeded { runExport(pdf) }
+    }
+
+    private fun withStoragePermissionIfNeeded(action: () -> Unit) {
+        // قبل أندرويد 10، الكتابة فمجلد Downloads العمومي كتحتاج إذن التخزين
         if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.Q &&
             androidx.core.content.ContextCompat.checkSelfPermission(
                 this, android.Manifest.permission.WRITE_EXTERNAL_STORAGE
             ) != android.content.pm.PackageManager.PERMISSION_GRANTED
         ) {
-            pendingDownload = pdf
-            pendingDownloadItem = item
+            pendingAction = action
             androidx.core.app.ActivityCompat.requestPermissions(
                 this, arrayOf(android.Manifest.permission.WRITE_EXTERNAL_STORAGE), REQ_WRITE_STORAGE
             )
             return
         }
-        runDownload(pdf, item)
+        action()
     }
 
     override fun onRequestPermissionsResult(
@@ -138,45 +158,56 @@ class PdfViewerActivity : AppCompatActivity() {
     ) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         if (requestCode != REQ_WRITE_STORAGE) return
-        val pdf = pendingDownload
-        val item = pendingDownloadItem
-        pendingDownload = null
-        pendingDownloadItem = null
-        if (pdf == null) return
+        val action = pendingAction
+        pendingAction = null
+        if (action == null) return
         if (grantResults.firstOrNull() == android.content.pm.PackageManager.PERMISSION_GRANTED) {
-            runDownload(pdf, item)
+            action()
         } else {
             Toast.makeText(this, "بلا إذن التخزين ما نقدروش نحفظو الملف فالهاتف", Toast.LENGTH_LONG).show()
         }
     }
 
+    /** الملف المحلي: النسخة اللي فالذاكرة الخاصة إلا كانت، وإلا كنحملو من الرابط */
+    private suspend fun localPdfPath(pdf: PdfDocument): String? {
+        val repo = PdfRepository(applicationContext)
+        repo.getLocalPath(pdf.id)?.takeIf { p -> File(p).let { it.exists() && it.length() > 0 } }
+            ?.let { return it }
+        if (pdf.storageUrl.isBlank()) return null
+        return repo.downloadForOffline(pdf).getOrNull()
+    }
+
     private fun runDownload(pdf: PdfDocument, item: android.view.MenuItem?) {
         lifecycleScope.launch {
             Toast.makeText(this@PdfViewerActivity, "جاري التحميل…", Toast.LENGTH_SHORT).show()
-            val repo = PdfRepository(applicationContext)
-            val path = if (pdf.storageUrl.isNotBlank()) {
-                repo.downloadForOffline(pdf).getOrNull()
-            } else {
-                // الملف ديجا فالذاكرة الخاصة: كنصاوبو غير النسخة اللي كيشوفها المستعمل
-                repo.getLocalPath(pdf.id)?.takeIf { p -> File(p).let { f -> f.exists() && f.length() > 0 } }
-            }
+            val path = localPdfPath(pdf)
             if (path == null) {
                 Toast.makeText(this@PdfViewerActivity, "فشل التحميل، تأكد من الانترنت", Toast.LENGTH_SHORT).show()
+            } else {
+                item?.isVisible = false
+                Toast.makeText(this@PdfViewerActivity, "تم التحميل ✅", Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+
+    private fun runExport(pdf: PdfDocument) {
+        lifecycleScope.launch {
+            Toast.makeText(this@PdfViewerActivity, "جاري الحفظ فالتلفون…", Toast.LENGTH_SHORT).show()
+            val path = localPdfPath(pdf)
+            if (path == null) {
+                Toast.makeText(this@PdfViewerActivity, "فشل الحفظ، تأكد من الانترنت", Toast.LENGTH_SHORT).show()
                 return@launch
             }
-            // النسخة فالذاكرة الخاصة بقات (القارئ كيقرا منها بلا انترنت)،
-            // وزدنا نسخة ثانية فمجلد Downloads باش المستعمل يلقاها من تطبيق الملفات.
             val name = PdfExport.fileName(pdf.title, pdf.id)
             val saved = withContext(Dispatchers.IO) {
                 PdfExport.saveToDownloads(this@PdfViewerActivity, File(path), name)
             }
-            item?.isVisible = false
             if (saved != null) {
                 showSavedDialog(name, saved)
             } else {
                 Toast.makeText(
                     this@PdfViewerActivity,
-                    "تحمّل داخل التطبيق، لكن الحفظ فمجلد Downloads فشل",
+                    "تعذر الحفظ فمجلد Downloads",
                     Toast.LENGTH_LONG
                 ).show()
             }
@@ -185,11 +216,10 @@ class PdfViewerActivity : AppCompatActivity() {
 
     private fun showSavedDialog(name: String, uri: android.net.Uri) {
         AppDialog.Builder(this)
-            .setTitle("تحمّل الملف")
+            .setTitle("تحفظ الملف")
             .setMessage("لقيتو فـ ${PdfExport.displayLocation(name)}، وتقدر تقراه بلا أنترنت من تطبيق الملفات.")
             .setPositiveButton("فتح") { _, _ ->
-                // قبل أندرويد 10 الملف كيتحفظ كـfile://، وهاداك ما كيتشاركش مع تطبيقات أخرى،
-                // فكنقولو للمستعمل يفتحو من تطبيق الملفات.
+                // قبل أندرويد 10 الملف كيتحفظ كـfile://، وهاداك ما كيتشاركش مع تطبيقات أخرى
                 if (uri.scheme != "content") {
                     Toast.makeText(this, "الملف كاين فمجلد Download، حلّو من تطبيق الملفات", Toast.LENGTH_LONG).show()
                     return@setPositiveButton
