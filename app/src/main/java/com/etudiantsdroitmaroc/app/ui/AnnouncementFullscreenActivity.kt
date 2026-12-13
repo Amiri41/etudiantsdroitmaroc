@@ -2,6 +2,7 @@ package com.etudiantsdroitmaroc.app.ui
 
 import android.content.Intent
 import android.graphics.Color
+import android.media.MediaPlayer
 import android.net.Uri
 import android.os.Bundle
 import android.view.View
@@ -36,6 +37,11 @@ class AnnouncementFullscreenActivity : AppCompatActivity() {
     private var creativeLoaded = false
     private var creativeUnmuted = false
 
+    // فيديو حقيقي فالكارط: كيتلعب بوحدو بلا صوت، والضغطة كتشعل الصوت
+    private var videoLoaded = false
+    private var videoUnmuted = false
+    private var cardPlayer: MediaPlayer? = null
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         binding = ActivityAnnouncementFullscreenBinding.inflate(layoutInflater)
@@ -55,7 +61,10 @@ class AnnouncementFullscreenActivity : AppCompatActivity() {
 
         bindNative(title, message, imageUrl, linkUrl, buttonText, videoUrl)
 
-        if (hasHtml) {
+        // الترتيب: فيديو حقيقي أولا، ومن بعد قالب HTML، وإلا التصميم العادي
+        if (isDirectVideo(videoUrl)) {
+            showVideoCard(videoUrl)
+        } else if (hasHtml) {
             // نخبيو التصميم الجاهز حتى نعرفو واش هاد الإعلان قالب كارط ولا صفحة HTML كاملة
             binding.scrollNative.visibility = View.INVISIBLE
             lifecycleScope.launch {
@@ -121,6 +130,53 @@ class AnnouncementFullscreenActivity : AppCompatActivity() {
     }
 
     /**
+     * فيديو حقيقي فالكارط: كيتلعب بوحدو بلا صوت (autoplay muted)، والضغطة كتشعل الصوت.
+     * العلامة "إعلان" والزر الذهبي ديال الشاشة، وكيبقاو كيخدمو فوق الكارط.
+     */
+    private fun showVideoCard(url: String) {
+        binding.cardImage.visibility = View.VISIBLE
+        val w = resources.displayMetrics.widthPixels - (56 * resources.displayMetrics.density).toInt()
+        binding.mediaFrame.layoutParams = FrameLayout.LayoutParams(w, w * 9 / 16)
+        binding.ivAnnouncementImage.visibility = View.GONE
+        binding.ivPlay.visibility = View.GONE
+
+        val vv = binding.videoView
+        vv.visibility = View.VISIBLE
+        vv.setOnPreparedListener { mp ->
+            cardPlayer = mp
+            mp.isLooping = true
+            mp.setVideoScalingMode(MediaPlayer.VIDEO_SCALING_MODE_SCALE_TO_FIT_WITH_CROPPING)
+            mp.setVolume(0f, 0f)     // بلا صوت حتى يضغط
+            vv.start()
+        }
+        vv.setOnErrorListener { _, _, _ ->
+            // إلا ما قدرش يشغل الفيديو، كنرجعو للصورة بلا ما نطيحو الشاشة
+            vv.visibility = View.GONE
+            binding.adCreativeTap.visibility = View.GONE
+            binding.tvSoundHint.visibility = View.GONE
+            if (binding.ivAnnouncementImage.drawable != null) {
+                binding.ivAnnouncementImage.visibility = View.VISIBLE
+            }
+            videoLoaded = false
+            true
+        }
+
+        binding.adCreativeTap.visibility = View.VISIBLE
+        binding.adCreativeTap.setOnClickListener { unmuteVideoCard() }
+        binding.tvSoundHint.visibility = View.VISIBLE
+
+        videoLoaded = true
+        vv.setVideoURI(Uri.parse(url))
+    }
+
+    private fun unmuteVideoCard() {
+        if (!videoLoaded || videoUnmuted) return
+        videoUnmuted = true
+        cardPlayer?.setVolume(1f, 1f)
+        binding.tvSoundHint.visibility = View.GONE
+    }
+
+    /**
      * الكارط بحال فيديو: الـ WebView كيلعب القالب بلا صوت، والضغطة كتشعل الصوت.
      * العلامة "إعلان" والزر الذهبي كيبقاو ديال الشاشة، ماشي داخل الـ HTML.
      */
@@ -177,6 +233,11 @@ class AnnouncementFullscreenActivity : AppCompatActivity() {
 
     override fun onPause() {
         super.onPause()
+        if (videoLoaded) {
+            // الفيديو كيتسد وكيتصمت ملي كتخرج الشاشة
+            cardPlayer?.setVolume(0f, 0f)
+            binding.videoView.pause()
+        }
         if (creativeLoaded) {
             // الصوت كيتسد ملي كتخرج الشاشة
             binding.adCreativeWeb.evaluateJavascript("window.__adPause&&window.__adPause()", null)
@@ -186,6 +247,10 @@ class AnnouncementFullscreenActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        if (videoLoaded && binding.videoView.visibility == View.VISIBLE) {
+            binding.videoView.start()
+            cardPlayer?.setVolume(if (videoUnmuted) 1f else 0f, if (videoUnmuted) 1f else 0f)
+        }
         if (creativeLoaded) {
             binding.adCreativeWeb.onResume()
             binding.adCreativeWeb.evaluateJavascript("window.__adResume&&window.__adResume()", null)
@@ -193,6 +258,12 @@ class AnnouncementFullscreenActivity : AppCompatActivity() {
     }
 
     override fun onDestroy() {
+        if (videoLoaded) {
+            cardPlayer?.setVolume(0f, 0f)
+            binding.videoView.stopPlayback()
+            cardPlayer = null
+            videoLoaded = false
+        }
         if (creativeLoaded) {
             binding.adCreativeWeb.evaluateJavascript("window.__adMute&&window.__adMute()", null)
             binding.adCreativeWeb.loadUrl("about:blank")

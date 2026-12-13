@@ -572,6 +572,12 @@ label.fld { display:block; font-size:13px; font-weight:bold; color:#12305C; marg
     <input id="annLink" placeholder="رابط (اختياري) - يفتح ملي يضغط المستخدم على البانر">
     <input id="annButton" placeholder="نص الزر (مثلا: تثبيت، اكتشف المزيد). فارغ = اكتشف المزيد">
     <input id="annVideo" dir="ltr" placeholder="رابط فيديو (اختياري): يوتيوب، أو mp4 مباشر https://... .mp4">
+    <label class="fld" for="annVideoFile">أو حمّل الفيديو من الجهاز (الأفضل)</label>
+    <input id="annVideoFile" type="file" accept="video/mp4">
+    <p id="annVideoStatus" style="font-size:12px;color:#6B7280;margin:0 0 10px;line-height:1.7;">
+      MP4 فقط · من 10 إلى 20 ثانية · أقل من 10 ميغا. الفيديو كيتلعب فالكارط بوحدو بلا صوت، والضغطة كتشعل الصوت.
+      إلا حمّلتي ملف، كياخد بلاصة الرابط اللي فوق.
+    </p>
     <label style="font-size:12px;color:#666;">يوتيوب كيتشغل فمشغل التطبيق، وmp4 مباشر كيتشغل داخل الإعلان. فيسبوك/إنستغرام: كيتحلو برا عبر الزر.</label>
     <label style="font-size:12px;color:#666;">كود HTML + CSS (اختياري، بلا JavaScript). إلا عمرتيه كيعوض التصميم الجاهز، وتقدر تستعمل القالب:</label>
     <button type="button" class="btn-secondary" onclick="insertAdTemplate()">📄 إدراج قالب جاهز</button>
@@ -866,6 +872,48 @@ auth.onAuthStateChanged(user => {
     document.getElementById("adminPanel").classList.add("hidden");
     document.getElementById("loginScreen").classList.remove("hidden");
   }
+});
+
+// فيديو الإعلان: كنحقّقو من النوع والحجم والمدة قبل ما نرفعو
+let annVideoFileOk = null;
+document.getElementById("annVideoFile").addEventListener("change", (e) => {
+  const f = e.target.files[0];
+  const st = document.getElementById("annVideoStatus");
+  annVideoFileOk = null;
+  if (!f) { st.style.color = "#6B7280"; st.textContent = "MP4 فقط · من 10 إلى 20 ثانية · أقل من 10 ميغا."; return; }
+  const isMp4 = f.type === "video/mp4" || /\.mp4$/i.test(f.name);
+  if (!isMp4) {
+    st.style.color = "#C0392B";
+    st.textContent = "هاد الملف ماشي MP4. حوّلو لـ MP4 وحاول من جديد.";
+    e.target.value = "";
+    return;
+  }
+  if (f.size > 10 * 1024 * 1024) {
+    st.style.color = "#C0392B";
+    st.textContent = "الملف كبير: " + (f.size / (1024 * 1024)).toFixed(1) + " ميغا، والحد 10 ميغا. قصّرو ولا ضغطوه.";
+    e.target.value = "";
+    return;
+  }
+  const v = document.createElement("video");
+  v.preload = "metadata";
+  v.onloadedmetadata = () => {
+    const d = v.duration || 0;
+    URL.revokeObjectURL(v.src);
+    if (d < 9.5 || d > 20.5) {
+      st.style.color = "#C0392B";
+      st.textContent = "المدة " + d.toFixed(1) + " ثانية، وخاصها تكون بين 10 و20 ثانية.";
+      document.getElementById("annVideoFile").value = "";
+      return;
+    }
+    st.style.color = "#2E9E5B";
+    st.textContent = "مزيان: MP4 · " + Math.round(d) + " ثانية · " + (f.size / (1024 * 1024)).toFixed(1) + " ميغا. غادي يترفع مع الحفظ.";
+    annVideoFileOk = f;
+  };
+  v.onerror = () => {
+    st.style.color = "#C0392B";
+    st.textContent = "ما قدرناش نقراو الفيديو. تأكد أنه MP4 خدام.";
+  };
+  v.src = URL.createObjectURL(f);
 });
 
 document.getElementById("annImageInput").addEventListener("change", (e) => {
@@ -1179,6 +1227,22 @@ async function saveAnnouncement() {
     }
   }
 
+  // فيديو من الجهاز: كيترفع لـ Storage وكياخد بلاصة الرابط
+  let videoUrl = document.getElementById("annVideo").value.trim();
+  const videoFile = document.getElementById("annVideoFile").files[0];
+  if (videoFile) {
+    if (!annVideoFileOk) return alert("الفيديو ما صالحش: شوف الملاحظة تحت الخانة.");
+    progressText.textContent = "كنرفعو الفيديو...";
+    try {
+      const ref = firebase.storage().ref("announcements/video-" + Date.now() + ".mp4");
+      await ref.put(videoFile, { contentType: "video/mp4" });
+      videoUrl = await ref.getDownloadURL();
+    } catch (e) {
+      progressText.textContent = "";
+      return alert("فشل رفع الفيديو: " + (e.message || e));
+    }
+  }
+
   await db.collection("app_announcement").doc("current").set({
     type: document.getElementById("annType").value,
     title,
@@ -1186,7 +1250,7 @@ async function saveAnnouncement() {
     imageUrl,
     linkUrl: document.getElementById("annLink").value.trim(),
     buttonText: document.getElementById("annButton").value.trim(),
-    videoUrl: document.getElementById("annVideo").value.trim(),
+    videoUrl: videoUrl,
     htmlContent,
     intervalMinutes: parseInt(document.getElementById("annInterval").value) || 0,
     minGapMinutes: Math.max(5, parseInt(document.getElementById("annMinGap").value) || 15),
