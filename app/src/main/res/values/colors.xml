@@ -28,15 +28,15 @@
     <color name="hint_blue">#2F7BE0</color>
     <!-- ===== أسطح الواجهة: نفس الأسماء فـvalues-night، فالوضع الليلي كيتبدل كلشي ===== -->
     <color name="canvas">#F0F2F5</color>
-    <color name="status_bar">#FFFFFF</color>
-    <color name="hdr_start">#FFFFFF</color>
-    <color name="hdr_center">#FFFFFF</color>
-    <color name="hdr_end">#FFFFFF</color>
-    <color name="hdr_fg">#12233D</color>
-    <color name="hdr_btn_top">#F2F4F7</color>
-    <color name="hdr_btn_bottom">#E6EAEF</color>
-    <color name="hdr_btn_hl">#FFFFFF</color>
-    <color name="hdr_btn_shadow">#140A1F3D</color>
+    <color name="status_bar">#0A1F3D</color>
+    <color name="hdr_start">#0A1F3D</color>
+    <color name="hdr_center">#12305C</color>
+    <color name="hdr_end">#1E4785</color>
+    <color name="hdr_fg">#FFFFFF</color>
+    <color name="hdr_btn_top">#52FFFFFF</color>
+    <color name="hdr_btn_bottom">#1FFFFFFF</color>
+    <color name="hdr_btn_hl">#59FFFFFF</color>
+    <color name="hdr_btn_shadow">#3D041022</color>
     <color name="icon_muted">#A9B2BF</color>
     <color name="nav_icon">#8A97A8</color>
     <color name="ad_dash">#D3D8DF</color>
@@ -72,9 +72,9 @@
     <color name="ad_pill_bg">#FBF0D9</color>
     <color name="ad_pill_fg">#9C6C16</color>
     <!-- سطر «متصل دابا» فوق الهيدر: غامق فالنهار باش يتقرا على أبيض، ونفس اللون الليلي بلا تبديل -->
-    <color name="online_fg">#1F7A44</color>
+    <color name="online_fg">#5FD48E</color>
     <!-- هيدر الديالوغ فالنهاري: نص غامق، حلقة الإغلاق، ودائرة الأيقونة -->
-    <color name="dialog_sub">#59677F</color>
-    <color name="dialog_ring">#E2E8F2</color>
-    <color name="dialog_circle">#F0F2F5</color>
+    <color name="dialog_sub">#CFE3FF</color>
+    <color name="dialog_ring">#FFFFFF</color>
+    <color name="dialog_circle">#26FFFFFF</color>
 </resources>

@@ -19,16 +19,7 @@ import com.etudiantsdroitmaroc.app.R
  */
 object EdgeToEdgeHelper : Application.ActivityLifecycleCallbacks {
 
-    // الشاشات اللي الهيدر ديالها كيولي فاتح فالوضع النهاري (view_app_header).
-    // اللي مازال ما دوّزناش عليها عندها شريط غامق، فكتحتافظ بأيقونات بيضا حتى يجي دورها.
-    private val lightHeaderScreens = setOf(
-        "MainActivity", "SectionActivity", "UserProfileActivity", "PagesListActivity",
-        "PromoteServiceActivity", "GroupSettingsActivity", "FriendRequestsActivity",
-        "CommentsActivity", "SearchActivity", "PageDetailActivity", "PdfViewerActivity",
-        "VideosHomeActivity", "VideosListActivity", "EditProfileActivity",
-        "SubjectDetailActivity", "ChatActivity", "ComposePostActivity", "VideoPlayerActivity",
-        "GroupChatActivity"
-    )
+    // الهيدر ولّا كحلي فالجوج ديال الأوضاع (بحال الوضع الليلي)، فما بقاتش قائمة شاشات فاتحة.
 
     // السبلاش والتعريفية والدخول غامقين فالجوج ديال الأوضاع، كيف ما تسنى فيهم
     private val darkIntroScreens = setOf("SplashActivity", "OnboardingActivity", "LoginActivity")
@@ -56,16 +47,15 @@ object EdgeToEdgeHelper : Application.ActivityLifecycleCallbacks {
             return
         }
 
-        // شريط الحالة كياخد لون السطح اللي تحته: فاتح فالنهار، غامق فالليل.
-        // ونفس اللون كيتمدد ورا شريط الحالة، حيت المحتوى كيتزحلق لتحت بـbars.top
-        val lightChrome = !night && name in lightHeaderScreens
-        val barColor = ContextCompat.getColor(
-            activity, if (lightChrome) R.color.status_bar else R.color.navy_dark
-        )
+        // الهيدر كحلي فالجوج، فشريط الحالة كحلي وأيقوناتو بيضا ديما؛
+        // الشريط السفلي كيبقى فاتح فالنهار، فإيماءاتو غامقة.
+        val barColor = ContextCompat.getColor(activity, R.color.status_bar)
         activity.window.setBackgroundDrawable(ColorDrawable(barColor))
         activity.window.statusBarColor = barColor
-        ctrl.isAppearanceLightStatusBars = lightChrome
-        ctrl.isAppearanceLightNavigationBars = lightChrome
+        ctrl.isAppearanceLightStatusBars = false
+        // شريط الإيماءات: فالرئيسية عندو خلفية فاتحة فالنهار (bg_bottom_nav_flat = card_bg)
+        // فإيماءاتو غامقة؛ فباقي الشاشات اللي تحتو خلفية النافذة الكحلية، فإيماءاتو بيضة باش تبان.
+        ctrl.isAppearanceLightNavigationBars = !night && name == "MainActivity"
     }
 
     override fun onActivityStarted(activity: Activity) {
