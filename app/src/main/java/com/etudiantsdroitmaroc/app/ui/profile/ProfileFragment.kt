@@ -90,7 +90,8 @@ class ProfileFragment : Fragment() {
         binding.rvMyPosts.adapter = myPostsAdapter
         loadMyPosts()
 
-        binding.btnMyPosts.setOnClickListener {
+        // كارط الصورة والسمية: كتحل البروفايل الكامل (غلاف، تفاصيل، عدادات، منشورات)
+        val openMyProfile = {
             val myUid = FirebaseAuth.getInstance().currentUser?.uid
             if (myUid != null) {
                 val intent = Intent(requireContext(), com.etudiantsdroitmaroc.app.ui.userprofile.UserProfileActivity::class.java)
@@ -98,7 +99,6 @@ class ProfileFragment : Fragment() {
                 startActivity(intent)
             }
         }
-        // كارط الصورة والسمية: كتحل البروفايل الكامل (غلاف، تفاصيل، عدادات، منشورات)
         binding.profileHeadCard.setOnClickListener { openMyProfile() }
         binding.btnMyPosts.setOnClickListener { openMyProfile() }
 
