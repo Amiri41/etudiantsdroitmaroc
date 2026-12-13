@@ -123,8 +123,7 @@ class ProfileFragment : Fragment() {
             } catch (_: Exception) {
             }
         }
-        binding.tvPolicyLink.setOnClickListener { openLink("https://amiri41.github.io/etudiantsdroitmaroc/privacy.html") }
-        binding.tvTermsLink.setOnClickListener { openLink("https://amiri41.github.io/etudiantsdroitmaroc/terms.html") }
+        binding.btnLegal.setOnClickListener { showLegalSheet(openLink) }
 
         binding.btnRateApp.setOnClickListener { com.etudiantsdroitmaroc.app.utils.ReviewPrompt.openStorePage(requireContext()) }
         binding.btnShareApp.setOnClickListener { com.etudiantsdroitmaroc.app.utils.ReviewPrompt.shareApp(requireContext()) }
@@ -358,5 +357,21 @@ class ProfileFragment : Fragment() {
                 binding.tvMyPostsEmpty.visibility = if (posts.isEmpty()) View.VISIBLE else View.GONE
             }
         }
+    }
+
+    /** الشروط: ورقة صغيرة فيها سياسة الخصوصية وشروط الاستخدام */
+    private fun showLegalSheet(openLink: (String) -> Unit) {
+        val dialog = com.google.android.material.bottomsheet.BottomSheetDialog(requireContext())
+        val sheet = com.etudiantsdroitmaroc.app.databinding.DialogLegalBinding.inflate(layoutInflater)
+        dialog.setContentView(sheet.root)
+        (sheet.root.parent as? android.view.View)?.setBackgroundColor(android.graphics.Color.TRANSPARENT)
+
+        val privacy = "https://amiri41.github.io/etudiantsdroitmaroc/privacy.html"
+        val terms = "https://amiri41.github.io/etudiantsdroitmaroc/terms.html"
+        sheet.rowPrivacy.setOnClickListener { dialog.dismiss(); openLink(privacy) }
+        sheet.rowTerms.setOnClickListener { dialog.dismiss(); openLink(terms) }
+        sheet.tvPolicyLink.setOnClickListener { dialog.dismiss(); openLink(privacy) }
+        sheet.tvTermsLink.setOnClickListener { dialog.dismiss(); openLink(terms) }
+        dialog.show()
     }
 }
