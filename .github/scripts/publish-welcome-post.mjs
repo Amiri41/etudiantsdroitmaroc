@@ -1,0 +1,50 @@
+import { initializeApp, applicationDefault } from 'firebase-admin/app';
+import { getFirestore } from 'firebase-admin/firestore';
+
+const PROJECT = 'etudiants-droit-maroc';
+const PLAY = 'https://play.google.com/store/apps/details?id=com.etudiantsdroitmaroc.app';
+const IMAGE = 'https://i.ibb.co/Q3jgXqSp/2-welcome-135e564a.png';
+
+const CONTENT = `مرحبا بكم فمجتمع طلبة القانون 👋
+
+هاد التطبيق درناه باش نجمعو فبلاصة وحدة كلشي اللي كيحتاجو طالب القانون فالمغرب: دروس وملخصات PDF من S1 حتى S6، فيديوهات شرح، امتحانات سابقة، ومنتدى للأسئلة والنقاش.
+
+شنو كيخدم بلا إنترنت: الملفات اللي كتحملها كتقراها بلا كونيكسيون، والفيديوهات والمنتدى خاصهم إنترنت.
+
+إلا لقيتي شي مشكل ولا عندك اقتراح، كتب لينا هنا فالمنتدى. وإلا عجبك التطبيق، عطينا تقييم بالنجوم فـ Google Play 🙏
+https://play.google.com/store/apps/details?id=com.etudiantsdroitmaroc.app`;
+
+const app = initializeApp({ credential: applicationDefault(), projectId: PROJECT });
+const db = getFirestore(app);
+const posts = db.collection('posts');
+
+const existing = await posts.where('announcement', '==', true).get();
+const already = existing.docs.filter(d => (d.data().imageUrl || '') === IMAGE);
+if (already.length) {
+  console.log('ALREADY_EXISTS ' + already.map(d => d.id).join(','));
+  process.exit(0);
+}
+
+const ref = posts.doc();
+const data = {
+  id: ref.id,
+  authorUid: 'zcSE6F8cMTM68kgKHM1SrH5KnX33',
+  authorName: 'ÉTUDIANTS EN DROIT MAROC',
+  authorPhotoUrl: 'https://i.ibb.co/tTVwNNZH/upload-temp.jpg',
+  subjectId: '',
+  content: CONTENT,
+  imageUrl: IMAGE,
+  likesCount: 0,
+  commentsCount: 0,
+  createdAt: Date.now(),
+  category: 'إعلان',
+  groupId: '',
+  linkUrl: PLAY,
+  linkLabel: 'قيّم التطبيق',
+  announcement: true
+};
+await ref.set(data);
+const snap = await ref.get();
+console.log('CREATED ' + ref.id);
+console.log(JSON.stringify(snap.data(), null, 2));
+process.exit(0);
