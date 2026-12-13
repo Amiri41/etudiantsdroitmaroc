@@ -353,7 +353,7 @@ class ChatActivity : AppCompatActivity() {
         )
     }
 
-    /** الرسائل اللي قبل المسح ما كتبانش، والمسح كيخصني أنا وحدي */، والمسح كيخصني أنا وحدي */
+    /** الرسائل اللي قبل المسح ما كتبانش، والمسح كيخصني أنا وحدي */
     private fun renderMessages() {
         if (!::adapter.isInitialized) return
         val visible = lastMessages.filter { it.sentAt > clearedAt }
