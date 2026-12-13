@@ -288,21 +288,9 @@ class ForumFeedAdapter(
 
     /** مشاركة خارج التطبيق: مقتطف قصير من النص + رابط التطبيق على Play (بلا اسم الكاتب) */
     private fun sharePost(post: com.etudiantsdroitmaroc.app.data.model.Post) {
-        val body = post.content.trim()
-        val excerpt = if (body.length > 140) body.take(140).trimEnd() + "…" else body
-        val text = buildString {
-            if (excerpt.isNotEmpty()) append("«").append(excerpt).append("»\n\n")
-            append("من تطبيق طلبة القانون بالمغرب (Étudiants en Droit Maroc):\n")
-            append("https://play.google.com/store/apps/details?id=com.etudiantsdroitmaroc.app")
-        }
-        val send = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
-            type = "text/plain"
-            putExtra(android.content.Intent.EXTRA_TEXT, text)
-        }
-        try {
-            context.startActivity(android.content.Intent.createChooser(send, "مشاركة المنشور"))
-        } catch (_: Exception) {
-        }
+        // نفس ورقة المشاركة ونفس النص كيما فصفحة المنشور
+        val activity = context as? android.app.Activity ?: return
+        com.etudiantsdroitmaroc.app.utils.ShareSheet.show(activity, post.content)
     }
 
     /** النص بلا الهاشتاغات + شريحة (chip) لكل هاشتاغ (حتى 2) */

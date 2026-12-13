@@ -255,12 +255,8 @@ class CommentsActivity : AppCompatActivity() {
 
     private fun sharePost() {
         val post = currentPost ?: return
-        val text = if (post.content.isNotBlank()) post.content else post.authorName
-        val intent = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
-            type = "text/plain"
-            putExtra(android.content.Intent.EXTRA_TEXT, text)
-        }
-        startActivity(android.content.Intent.createChooser(intent, "شارك المنشور"))
+        // نفس النص ونفس الرابط كيما فكارط المنشور
+        com.etudiantsdroitmaroc.app.utils.ShareSheet.show(this, post.content)
     }
 
     private fun togglePostLike() {
