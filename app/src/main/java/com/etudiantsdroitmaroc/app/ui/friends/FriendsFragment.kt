@@ -80,7 +80,21 @@ class FriendsFragment : Fragment() {
         super.onViewCreated(view, savedInstanceState)
 
         binding.header.tvHeaderTitle.text = "الأصدقاء"
-        binding.header.btnHeaderSearch.setOnClickListener { binding.etSearch.requestFocus() }
+        // البحث: نفس بحث التطبيق (أشخاص، منشورات، مجموعات) — الخانة الداخلية تحيدت
+        binding.header.btnHeaderSearch.setOnClickListener {
+            startActivity(
+                android.content.Intent(
+                    requireContext(),
+                    com.etudiantsdroitmaroc.app.ui.search.SearchActivity::class.java
+                )
+            )
+        }
+        // مسافة بين زر البحث وزر «زيد صديق» الذهبي — غير فالأصدقاء، حيت الهيدر مشترك
+        // مع شاشات أخرى. فالـRTL زر الإضافة على يسار البحث، يعني المسافة من جهة end.
+        (binding.header.btnHeaderSearch.layoutParams as? android.view.ViewGroup.MarginLayoutParams)?.let { lp ->
+            lp.marginEnd = (6 * resources.displayMetrics.density).toInt()
+            binding.header.btnHeaderSearch.layoutParams = lp
+        }
         // زر ذهبي "زيد صديق": كيرجعك للاقتراحات
         binding.header.btnHeaderAddFriend.visibility = View.VISIBLE
         binding.header.btnHeaderAddFriend.setOnClickListener { selectFilter(FILTER_ALL) }
@@ -114,12 +128,6 @@ class FriendsFragment : Fragment() {
         binding.chipFriends.setOnClickListener { selectFilter(FILTER_FRIENDS) }
         styleFilterTabs()
 
-        binding.etSearch.addTextChangedListener(object : android.text.TextWatcher {
-            override fun afterTextChanged(s: android.text.Editable?) { refreshList() }
-            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
-            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
-        })
-
         binding.btnLoadMorePeople.setOnClickListener { loadCurrentFilter(append = true) }
         loadSuggestions()
     }
@@ -133,7 +141,6 @@ class FriendsFragment : Fragment() {
 
     private fun selectFilter(filter: Int) {
         currentFilter = filter
-        binding.etSearch.setText("")
         styleFilterTabs()
         loadCurrentFilter()
     }
@@ -172,17 +179,14 @@ class FriendsFragment : Fragment() {
     }
 
     private fun buildRows(): List<FriendsRow> {
-        val query = binding.etSearch.text?.toString().orEmpty().trim()
-        fun matches(name: String) = query.isEmpty() || name.contains(query, ignoreCase = true)
         val rows = ArrayList<FriendsRow>()
 
         if (currentFilter == FILTER_ALL && requestRows.isNotEmpty()) {
             rows += FriendsRow.Header("طلبات الصداقة (${requestRows.size})", showLink = true)
-            requestRows.filter { matches(it.fromName) }
-                .forEach { rows += FriendsRow.Request(it, requestSubtitles[it.fromUid].orEmpty()) }
+            requestRows.forEach { rows += FriendsRow.Request(it, requestSubtitles[it.fromUid].orEmpty()) }
         }
 
-        val people = personRows.filter { matches(it.profile.name) }
+        val people = personRows
         val title = if (currentFilter == FILTER_FRIENDS) "أصدقاؤك (${personRows.size})" else "أشخاص قد تعرفهم"
         rows += FriendsRow.Header(title, showLink = false)
         people.forEach { rows += FriendsRow.Person(it) }
