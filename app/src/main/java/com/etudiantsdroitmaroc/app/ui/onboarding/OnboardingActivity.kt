@@ -36,17 +36,17 @@ class OnboardingActivity : AppCompatActivity() {
 
     private val pages = listOf(
         Page(
-            R.drawable.ic_scales_line,
+            R.drawable.onb_badge_scales,
             "مرحبا بيك فـ ÉTUDIANTS EN DROIT MAROC",
             "منصة اجتماعية وتعليمية كاملة لطلبة القانون بالمغرب، كل شي محتاجو فبلاصة واحدة."
         ),
         Page(
-            R.drawable.ic_menu_book,
+            R.drawable.onb_badge_book,
             "مواد، ملخصات، وفيديوهات",
             "مواد مرتبة حسب الفصول، ملخصات PDF جاهزة، وفيديوهات شرح لكل مادة."
         ),
         Page(
-            R.drawable.ic_forum,
+            R.drawable.onb_badge_forum,
             "مجتمع طلبة كامل",
             "دردش مع زملائك، شارك فالمنتدى، وتبادل المعرفة مع طلبة القانون فكل المغرب."
         )
@@ -97,7 +97,7 @@ class OnboardingActivity : AppCompatActivity() {
                 params.marginStart = (4 * resources.displayMetrics.density).toInt()
                 params.marginEnd = (4 * resources.displayMetrics.density).toInt()
                 layoutParams = params
-                setBackgroundResource(R.drawable.bg_dot_blue)
+                setBackgroundResource(R.drawable.bg_dot_white)
             }
         }
         dots.forEach { binding.dotsIndicator.addView(it) }
@@ -106,7 +106,9 @@ class OnboardingActivity : AppCompatActivity() {
 
     private fun updateDots(activeIndex: Int) {
         dots.forEachIndexed { index, dot ->
-            dot.alpha = if (index == activeIndex) 1f else 0.25f
+            val active = index == activeIndex
+            dot.setBackgroundResource(if (active) R.drawable.bg_dot_gold else R.drawable.bg_dot_white)
+            dot.alpha = if (active) 1f else 0.55f
         }
     }
 
