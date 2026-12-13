@@ -15,7 +15,6 @@ import com.etudiantsdroitmaroc.app.data.model.Subject
 import com.etudiantsdroitmaroc.app.data.remote.AppConfigRepository
 import com.etudiantsdroitmaroc.app.databinding.DialogSearchBinding
 import com.etudiantsdroitmaroc.app.databinding.FragmentHomeBinding
-import com.etudiantsdroitmaroc.app.databinding.ItemHomeSectionBinding
 import com.etudiantsdroitmaroc.app.ui.common.NavButtonAdapter
 import com.etudiantsdroitmaroc.app.ui.common.NavItem
 import com.etudiantsdroitmaroc.app.ui.subject.SubjectDetailActivity
@@ -37,6 +36,7 @@ class HomeFragment : Fragment() {
     private var _binding: FragmentHomeBinding? = null
     private val binding get() = _binding!!
     private val appConfigRepository = AppConfigRepository()
+    private lateinit var rowsAdapter: HomeRowsAdapter
 
     override fun onCreateView(
         inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?
@@ -48,52 +48,65 @@ class HomeFragment : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
-        bindRow(binding.rowPrivate, "القانون الخاص", R.drawable.section_private, "#8138DF") {
-            openSection("private", "القانون الخاص")
-        }
-        bindRow(binding.rowPublic, "القانون العام", R.drawable.section_public, "#30B284") {
-            openSection("public", "القانون العام")
-        }
-        bindRow(binding.rowVideos, "الفيديوهات", R.drawable.section_videos, "#2B6CDF") {
-            startActivity(Intent(requireContext(), VideosHomeActivity::class.java))
-        }
-        // زر واحد للبحوث: كيجمع الماستر والدكتوراه والمواضيع العامة
-        bindRow(binding.rowResearch, "بحوث ومقالات", R.drawable.section_research, "#0F9AA8") {
-            openSection("research", "بحوث ومقالات")
-        }
-
         binding.header.btnHeaderSearch.setOnClickListener { showSearchDialog() }
+
+        rowsAdapter = HomeRowsAdapter(requireContext())
+        binding.homeRowsList.layoutManager = LinearLayoutManager(requireContext())
+        binding.homeRowsList.adapter = rowsAdapter
 
         BannerAdHelper.attach(requireContext(), binding.bannerAdContainer)
 
         viewLifecycleOwner.lifecycleScope.launch {
-            appConfigRepository.getCachedSectionsConfig()?.let { applyVisibility(it) }
-            applyVisibility(appConfigRepository.getFreshSectionsConfig())
+            // قراية وحدة: الترتيب المحفوظ من لوحة التحكم (كاش أولا، وإلا السيرفر)
+            val order = appConfigRepository.getHomeOrder(Source.CACHE)
+                ?: appConfigRepository.getHomeOrder(Source.SERVER)
+            rowsAdapter.submit(buildItems(order))
         }
     }
 
-    /** سطر قسم: الصورة + البلاصة الملونة + الاسم + الضغطة */
-    private fun bindRow(
-        row: ItemHomeSectionBinding,
-        title: String,
-        photo: Int,
-        ringColor: String,
-        onClick: () -> Unit
-    ) {
-        row.tvSectionTitle.text = title
-        row.ivSectionIcon.setImageResource(photo)
-        row.cardIcon.strokeColor = android.graphics.Color.parseColor(ringColor)
-        row.root.setOnClickListener { onClick() }
+    /** سطر قسم حسب المعرّف اللي كتحفظو لوحة التحكم */
+    private fun sectionItem(token: String): HomeItem.Section? = when (token) {
+        "private" -> HomeItem.Section("private", "القانون الخاص", R.drawable.section_private, "#8138DF") {
+            openSection("private", "القانون الخاص")
+        }
+        "public" -> HomeItem.Section("public", "القانون العام", R.drawable.section_public, "#30B284") {
+            openSection("public", "القانون العام")
+        }
+        "videos" -> HomeItem.Section("videos", "الفيديوهات", R.drawable.section_videos, "#2B6CDF") {
+            startActivity(Intent(requireContext(), VideosHomeActivity::class.java))
+        }
+        // زر واحد للبحوث: كيجمع الماستر والدكتوراه والمواضيع العامة
+        "research", "master", "phd", "general" ->
+            HomeItem.Section("research", "بحوث ومقالات", R.drawable.section_research, "#0F9AA8") {
+                openSection("research", "بحوث ومقالات")
+            }
+        else -> null
     }
 
-    private fun applyVisibility(c: com.etudiantsdroitmaroc.app.data.model.AppSectionsConfig?) {
-        val b = _binding ?: return
-        if (c == null) return
-        b.rowVideos.root.visibility = if (c.showVideos) View.VISIBLE else View.GONE
-        b.rowPrivate.root.visibility = if (c.showPrivate) View.VISIBLE else View.GONE
-        b.rowPublic.root.visibility = if (c.showPublic) View.VISIBLE else View.GONE
-        b.rowResearch.root.visibility =
-            if (c.showGeneral || c.showMaster || c.showPhd) View.VISIBLE else View.GONE
+    /**
+     * الترتيب: كل معرّف فـ app_config/home_layout كيتحول لسطر.
+     * الأقسام المخفية ما كترجعش، وأماكن الإعلانات كترجع غير إلا كانت الإعلانات خدامة.
+     */
+    private fun buildItems(order: List<String>?): List<HomeItem> {
+        val adsOn = com.etudiantsdroitmaroc.app.utils.AdsConfig.feedAdEnabled(requireContext())
+        val tokens = order?.filter { it.isNotBlank() }?.takeIf { it.isNotEmpty() } ?: DEFAULT_ORDER
+        val out = ArrayList<HomeItem>()
+        val seen = HashSet<String>()
+        tokens.forEach { token ->
+            if (token.startsWith("ad")) {
+                if (adsOn) out.add(HomeItem.AdSlot(token))
+            } else {
+                val item = sectionItem(token) ?: return@forEach
+                if (seen.add(item.token)) out.add(item)
+            }
+        }
+        // إلا كان الترتيب المحفوظ ما فيهش حتى قسم، كنرجعو للأربعة الافتراضية
+        if (out.none { it is HomeItem.Section }) {
+            DEFAULT_ORDER.forEach { token ->
+                sectionItem(token)?.let { if (seen.add(it.token)) out.add(it) }
+            }
+        }
+        return out
     }
 
     private fun openSection(section: String, title: String) {
@@ -180,6 +193,10 @@ class HomeFragment : Fragment() {
                 emptyList()
             }
         }
+    }
+
+    companion object {
+        private val DEFAULT_ORDER = listOf("private", "public", "videos", "research")
     }
 
     override fun onDestroyView() {
