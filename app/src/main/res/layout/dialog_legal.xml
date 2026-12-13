@@ -54,7 +54,7 @@
             android:layout_width="16dp"
             android:layout_height="16dp"
             android:src="@drawable/ic_chevron_left"
-            app:tint="#B6C0CF"
+            app:tint="@color/text_secondary"
             android:importantForAccessibility="no" />
     </LinearLayout>
 
@@ -63,7 +63,7 @@
         android:layout_height="1dp"
         android:layout_marginStart="18dp"
         android:layout_marginEnd="18dp"
-        android:background="#F2F5FA" />
+        android:background="@color/action_bg" />
 
     <LinearLayout
         android:id="@+id/rowTerms"
@@ -91,7 +91,7 @@
             android:layout_width="16dp"
             android:layout_height="16dp"
             android:src="@drawable/ic_chevron_left"
-            app:tint="#B6C0CF"
+            app:tint="@color/text_secondary"
             android:importantForAccessibility="no" />
     </LinearLayout>
 </LinearLayout>

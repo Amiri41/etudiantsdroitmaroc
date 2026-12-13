@@ -123,5 +123,5 @@
     <View
         android:layout_width="match_parent"
         android:layout_height="1dp"
-        android:background="#F0F2F5" />
+        android:background="@color/divider" />
 </LinearLayout>

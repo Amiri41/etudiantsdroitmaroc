@@ -22,7 +22,7 @@
             android:layout_height="16dp"
             android:layout_gravity="center"
             android:src="@drawable/ic_search"
-            app:tint="#5D6B82"
+            app:tint="@color/text_secondary"
             android:importantForAccessibility="no" />
     </FrameLayout>
 
@@ -43,6 +43,6 @@
         android:layout_height="17dp"
         android:padding="2dp"
         android:src="@drawable/ic_close_x"
-        app:tint="#8A94A6"
+        app:tint="@color/text_secondary"
         android:contentDescription="حيد من الأبحاث الأخيرة" />
 </LinearLayout>

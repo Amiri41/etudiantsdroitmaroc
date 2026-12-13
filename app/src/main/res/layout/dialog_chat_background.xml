@@ -33,7 +33,7 @@
         android:paddingEnd="18dp"
         android:paddingBottom="4dp"
         android:text="كتبان غير عندك، ماشي عند الطرف الآخر"
-        android:textColor="#8A8D91"
+        android:textColor="@color/text_secondary"
         android:textSize="11.5sp" />
 
     <GridLayout

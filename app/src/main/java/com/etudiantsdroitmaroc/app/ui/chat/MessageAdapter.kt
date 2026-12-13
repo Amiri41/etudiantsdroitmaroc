@@ -59,7 +59,11 @@ class MessageAdapter(
         val b = holder.binding
         val message = messages[position]
         val isMine = message.senderUid == myUid
-        val dark = darkBackground
+        // الوضع الليلي كيتبع النظام حتى إلا ما كانش والبيپر غامق
+        val night = (b.root.context.resources.configuration.uiMode and
+            android.content.res.Configuration.UI_MODE_NIGHT_MASK) ==
+            android.content.res.Configuration.UI_MODE_NIGHT_YES
+        val dark = darkBackground || night
         val rtl = b.root.layoutDirection == View.LAYOUT_DIRECTION_RTL
 
         b.rootContainer.gravity = if (isMine) Gravity.END else Gravity.START
@@ -74,15 +78,17 @@ class MessageAdapter(
             if (!firstUnreadId.isNullOrEmpty() && message.id == firstUnreadId) View.VISIBLE else View.GONE
 
         // الفقاعة
-        val bubbleColor = when {
-            isMine && !dark -> 0xFFD9EAFF.toInt()
-            isMine -> 0xFF1F63D6.toInt()
-            !dark -> 0xFFFFFFFF.toInt()
-            else -> 0xFF1B2A47.toInt()
-        }
+        val bubbleColor = androidx.core.content.ContextCompat.getColor(
+            b.root.context,
+            if (isMine) com.etudiantsdroitmaroc.app.R.color.bubble_me
+            else com.etudiantsdroitmaroc.app.R.color.bubble_other
+        )
         val textColor = when {
-            isMine && !dark -> 0xFF0A1F3D.toInt()
-            !isMine && !dark -> 0xFF1A1A1A.toInt()
+            !dark -> androidx.core.content.ContextCompat.getColor(
+                b.root.context,
+                if (isMine) com.etudiantsdroitmaroc.app.R.color.navy_dark
+                else com.etudiantsdroitmaroc.app.R.color.text_primary
+            )
             else -> Color.WHITE
         }
         val metaColor = if (dark || (isMine && dark)) 0xFFC9D6EA.toInt() else 0xFF6B7C93.toInt()

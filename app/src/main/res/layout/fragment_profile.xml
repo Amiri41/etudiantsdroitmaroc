@@ -151,7 +151,7 @@
                                 android:paddingEnd="8dp"
                                 android:paddingBottom="2dp"
                                 android:text="طالب قانون"
-                                android:textColor="#8A5B00"
+                                android:textColor="@color/pinned_fg"
                                 android:textSize="9.5sp"
                                 android:textStyle="bold" />
 
@@ -238,7 +238,7 @@
                     android:layout_width="30dp"
                     android:layout_height="30dp"
                     android:background="@drawable/bg_tile_icon"
-                    android:backgroundTint="#1F63D6"
+                    android:backgroundTint="@color/link_blue"
                     android:padding="7dp"
                     android:src="@drawable/ic_info"
                     app:tint="@color/white"
@@ -275,7 +275,7 @@
                     android:layout_width="16dp"
                     android:layout_height="16dp"
                     android:src="@drawable/ic_chevron_left"
-                    app:tint="#B6C0CF"
+                    app:tint="@color/text_secondary"
                     android:importantForAccessibility="no" />
             </LinearLayout>
             <LinearLayout
@@ -881,7 +881,7 @@
                     android:layout_height="16dp"
                     android:layout_marginStart="6dp"
                     android:src="@drawable/ic_chevron_left"
-                    app:tint="#B6C0CF"
+                    app:tint="@color/text_secondary"
                     android:importantForAccessibility="no" />
             </LinearLayout>
             <TextView
@@ -941,7 +941,7 @@
                     android:layout_height="1dp"
                     android:layout_marginStart="12dp"
                     android:layout_marginEnd="12dp"
-                    android:background="#F0F2F5" />
+                    android:background="@color/divider" />
 
                 <LinearLayout
                     android:id="@+id/btnDeleteAccount"

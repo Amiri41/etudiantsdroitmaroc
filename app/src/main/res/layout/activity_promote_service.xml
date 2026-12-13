@@ -109,7 +109,7 @@
                                 android:layout_width="13dp"
                                 android:layout_height="13dp"
                                 android:src="@drawable/ic_description"
-                                app:tint="#8A94A6"
+                                app:tint="@color/text_secondary"
                                 android:importantForAccessibility="no" />
 
                             <TextView
@@ -117,7 +117,7 @@
                                 android:layout_height="wrap_content"
                                 android:layout_marginStart="6dp"
                                 android:text="اسم الخدمة أو المشروع"
-                                android:textColor="#5d6b82"
+                                android:textColor="@color/text_secondary"
                                 android:textSize="10.5sp"
                                 android:textStyle="bold" />
                         </LinearLayout>
@@ -135,7 +135,7 @@
                             android:paddingBottom="2dp"
                             android:singleLine="true"
                             android:textColor="@color/text_primary"
-                            android:textColorHint="#AEB9C9"
+                            android:textColorHint="@color/text_secondary"
                             android:textSize="12.5sp" />
 
                         <TextView
@@ -143,14 +143,14 @@
                             android:layout_height="wrap_content"
                             android:layout_marginTop="4dp"
                             android:text="اكتب الاسم كما تريد أن يظهر في الإعلان"
-                            android:textColor="#A7B3C4"
+                            android:textColor="@color/text_secondary"
                             android:textSize="9.5sp" />
                     </LinearLayout>
 
                     <View
                         android:layout_width="match_parent"
                         android:layout_height="1dp"
-                        android:background="#EFF2F7" />
+                        android:background="@color/action_bg" />
 
                     <!-- الوصف -->
                     <LinearLayout
@@ -174,7 +174,7 @@
                                 android:layout_width="13dp"
                                 android:layout_height="13dp"
                                 android:src="@drawable/ic_megaphone"
-                                app:tint="#8A94A6"
+                                app:tint="@color/text_secondary"
                                 android:importantForAccessibility="no" />
 
                             <TextView
@@ -182,7 +182,7 @@
                                 android:layout_height="wrap_content"
                                 android:layout_marginStart="6dp"
                                 android:text="وصف الخدمة"
-                                android:textColor="#5d6b82"
+                                android:textColor="@color/text_secondary"
                                 android:textSize="10.5sp"
                                 android:textStyle="bold" />
                         </LinearLayout>
@@ -198,7 +198,7 @@
                             android:minLines="3"
                             android:padding="8dp"
                             android:textColor="@color/text_primary"
-                            android:textColorHint="#AEB9C9"
+                            android:textColorHint="@color/text_secondary"
                             android:textSize="12.5sp" />
 
                         <TextView
@@ -206,14 +206,14 @@
                             android:layout_height="wrap_content"
                             android:layout_marginTop="5dp"
                             android:text="اكتب وصفا مختصرا وجذابا لخدمتك"
-                            android:textColor="#A7B3C4"
+                            android:textColor="@color/text_secondary"
                             android:textSize="9.5sp" />
                     </LinearLayout>
 
                     <View
                         android:layout_width="match_parent"
                         android:layout_height="1dp"
-                        android:background="#EFF2F7" />
+                        android:background="@color/action_bg" />
 
                     <!-- التواصل -->
                     <LinearLayout
@@ -237,7 +237,7 @@
                                 android:layout_width="13dp"
                                 android:layout_height="13dp"
                                 android:src="@drawable/ic_phone"
-                                app:tint="#8A94A6"
+                                app:tint="@color/text_secondary"
                                 android:importantForAccessibility="no" />
 
                             <TextView
@@ -245,7 +245,7 @@
                                 android:layout_height="wrap_content"
                                 android:layout_marginStart="6dp"
                                 android:text="بيانات التواصل"
-                                android:textColor="#5d6b82"
+                                android:textColor="@color/text_secondary"
                                 android:textSize="10.5sp"
                                 android:textStyle="bold" />
                         </LinearLayout>
@@ -263,7 +263,7 @@
                             android:paddingBottom="2dp"
                             android:singleLine="true"
                             android:textColor="@color/text_primary"
-                            android:textColorHint="#AEB9C9"
+                            android:textColorHint="@color/text_secondary"
                             android:textSize="12.5sp" />
 
                         <TextView
@@ -271,7 +271,7 @@
                             android:layout_height="wrap_content"
                             android:layout_marginTop="4dp"
                             android:text="سنتواصل معك عبر هذا الرقم أو البريد"
-                            android:textColor="#A7B3C4"
+                            android:textColor="@color/text_secondary"
                             android:textSize="9.5sp" />
                     </LinearLayout>
 
@@ -325,7 +325,7 @@
                     android:layout_marginStart="8dp"
                     android:lineSpacingExtra="3dp"
                     android:text="الإعلان يراجعه فريق التطبيق قبل النشر"
-                    android:textColor="#5d6b82"
+                    android:textColor="@color/text_secondary"
                     android:textSize="11sp" />
             </LinearLayout>
         </LinearLayout>

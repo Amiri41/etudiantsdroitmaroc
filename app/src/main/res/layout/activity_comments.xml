@@ -311,7 +311,7 @@
         android:background="@drawable/bg_post_action"
         android:gravity="center"
         android:text="شوف التعليقات الأقدم"
-        android:textColor="#2B6CDF"
+        android:textColor="@color/link_blue"
         android:textSize="12.5sp"
         android:textStyle="bold"
         android:visibility="gone" />
@@ -389,7 +389,7 @@
             android:background="?attr/selectableItemBackgroundBorderless"
             android:padding="7dp"
             android:src="@drawable/ic_add"
-            app:tint="#1F63D6" />
+            app:tint="@color/link_blue" />
 
         <com.google.android.material.textfield.TextInputEditText
             android:id="@+id/etComment"

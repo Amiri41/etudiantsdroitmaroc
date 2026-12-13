@@ -125,7 +125,7 @@
         android:background="@drawable/bg_post_action"
         android:gravity="center"
         android:text="شوف المزيد"
-        android:textColor="#2B6CDF"
+        android:textColor="@color/link_blue"
         android:textSize="12.5sp"
         android:textStyle="bold"
         android:visibility="gone" />

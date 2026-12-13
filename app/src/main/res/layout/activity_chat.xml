@@ -37,7 +37,7 @@
                     android:id="@+id/tvOtherName"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:textColor="@color/white"
+                    android:textColor="@color/hdr_fg"
                     android:textSize="15.5sp"
                     android:textStyle="bold" />
 
@@ -67,7 +67,7 @@
                 android:contentDescription="@string/chat_search_hint"
                 android:padding="7dp"
                 android:src="@drawable/ic_search"
-                app:tint="@color/white" />
+                app:tint="@color/hdr_fg" />
 
             <ImageView
                 android:id="@+id/btnChatMenu"
@@ -76,7 +76,7 @@
                 android:background="@drawable/bg_header_btn"
                 android:padding="7dp"
                 android:src="@drawable/ic_more_vert"
-                app:tint="@color/white" />
+                app:tint="@color/hdr_fg" />
         </LinearLayout>
     </androidx.appcompat.widget.Toolbar>
 
@@ -100,7 +100,7 @@
             android:layout_height="20dp"
             android:importantForAccessibility="no"
             android:src="@drawable/ic_search"
-            app:tint="@color/navy" />
+            app:tint="@color/text_secondary" />
 
         <com.google.android.material.textfield.TextInputEditText
             android:id="@+id/etChatSearch"
@@ -193,7 +193,7 @@
             android:contentDescription="@string/chat_type_message"
             android:padding="10dp"
             android:src="@drawable/ic_add"
-            app:tint="#1F63D6" />
+            app:tint="@color/link_blue" />
 
         <ImageView
             android:id="@+id/btnEmoji"

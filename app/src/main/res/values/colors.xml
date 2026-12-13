@@ -51,4 +51,9 @@
     <color name="link_blue">#2B6CDF</color>
     <color name="like_fg">#2F7BE0</color>
     <color name="like_bg">#E8F1FF</color>
+    <!-- فقاعات الدردشة -->
+    <color name="bubble_me">#D9EAFF</color>
+    <color name="bubble_other">#FFFFFF</color>
+    <!-- إطار صورة القسم فالرئيسية: ذهبي فالنهار وهادي فالليل -->
+    <color name="section_ring">#F5B324</color>
 </resources>

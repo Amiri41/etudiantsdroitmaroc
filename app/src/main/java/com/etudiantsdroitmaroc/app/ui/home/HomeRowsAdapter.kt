@@ -174,7 +174,10 @@ class HomeRowsAdapter(private val context: Context) :
         fun bind(item: HomeItem.Section) {
             b.tvSectionTitle.text = item.title
             b.ivSectionIcon.setImageResource(item.photo)
-            b.cardIcon.strokeColor = android.graphics.Color.parseColor(item.ring)
+            // الإطار كيتبع الثيم (ذهبي نهار / هادي ليل) بدل لون خاص بكل قسم
+            b.cardIcon.strokeColor = androidx.core.content.ContextCompat.getColor(
+                b.root.context, com.etudiantsdroitmaroc.app.R.color.section_ring
+            )
             b.root.setOnClickListener { item.onClick() }
         }
     }

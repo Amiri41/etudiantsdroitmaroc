@@ -62,6 +62,6 @@
         android:textColor="@color/white"
         android:textSize="10.5sp"
         android:textStyle="bold"
-        app:backgroundTint="#1F63D6"
+        app:backgroundTint="@color/link_blue"
         app:cornerRadius="9dp" />
 </LinearLayout>

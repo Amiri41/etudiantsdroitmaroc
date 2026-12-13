@@ -130,7 +130,7 @@
                                 android:paddingEnd="8dp"
                                 android:paddingBottom="2dp"
                                 android:text="طالب قانون"
-                                android:textColor="#8A5B00"
+                                android:textColor="@color/pinned_fg"
                                 android:textSize="9.5sp"
                                 android:textStyle="bold" />
 
@@ -265,7 +265,7 @@
                         android:layout_height="1dp"
                         android:layout_marginStart="14dp"
                         android:layout_marginEnd="14dp"
-                        android:background="#E8EEF7" />
+                        android:background="@color/action_bg" />
 
                     <LinearLayout
                         android:id="@+id/btnRowFriends"
@@ -303,7 +303,7 @@
                         android:layout_height="1dp"
                         android:layout_marginStart="14dp"
                         android:layout_marginEnd="14dp"
-                        android:background="#E8EEF7" />
+                        android:background="@color/action_bg" />
 
                     <LinearLayout
                         android:id="@+id/btnRowMutual"
@@ -341,7 +341,7 @@
                         android:layout_height="1dp"
                         android:layout_marginStart="14dp"
                         android:layout_marginEnd="14dp"
-                        android:background="#E8EEF7" />
+                        android:background="@color/action_bg" />
 
                     <LinearLayout
                         android:id="@+id/btnRowPosts"

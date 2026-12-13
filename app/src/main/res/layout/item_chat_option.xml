@@ -9,7 +9,7 @@
         android:id="@+id/divider"
         android:layout_width="match_parent"
         android:layout_height="1dp"
-        android:background="#F2F5FA" />
+        android:background="@color/action_bg" />
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -42,7 +42,7 @@
             android:id="@+id/trailing"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:textColor="#8A8D91"
+            android:textColor="@color/text_secondary"
             android:textSize="11.5sp" />
     </LinearLayout>
 </LinearLayout>

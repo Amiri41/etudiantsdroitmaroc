@@ -109,7 +109,7 @@
                 android:background="@drawable/bg_btn_outline_blue"
                 android:text="إلغاء"
                 android:textAllCaps="false"
-                android:textColor="#1F63D6"
+                android:textColor="@color/link_blue"
                 android:textSize="15sp"
                 android:textStyle="bold"
                 app:backgroundTint="@null"

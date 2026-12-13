@@ -304,7 +304,7 @@
                     android:paddingEnd="24dp"
                     android:paddingBottom="10dp"
                     android:text="@string/post_dialog_cancel"
-                    android:textColor="#1F63D6"
+                    android:textColor="@color/link_blue"
                     android:textSize="16sp"
                     android:textStyle="bold" />
 

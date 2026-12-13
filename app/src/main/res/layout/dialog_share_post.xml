@@ -77,7 +77,7 @@
         android:layout_height="1dp"
         android:layout_marginStart="18dp"
         android:layout_marginEnd="18dp"
-        android:background="#F2F5FA" />
+        android:background="@color/action_bg" />
 
     <LinearLayout
         android:id="@+id/rowFacebook"
@@ -145,7 +145,7 @@
                 android:layout_height="17dp"
                 android:layout_gravity="center"
                 android:src="@drawable/ic_share_post"
-                app:tint="#41536B"
+                app:tint="@color/text_secondary"
                 android:importantForAccessibility="no" />
         </FrameLayout>
 
@@ -186,7 +186,7 @@
             android:paddingEnd="7dp"
             android:paddingBottom="1dp"
             android:text="النص اللي غادي يتصيفط"
-            android:textColor="#8A5B00"
+            android:textColor="@color/pinned_fg"
             android:textSize="9.5sp"
             android:textStyle="bold" />
 

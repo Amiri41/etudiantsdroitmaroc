@@ -44,7 +44,7 @@
             android:paddingEnd="7dp"
             android:paddingBottom="1dp"
             android:text="أدمن"
-            android:textColor="#8A5B00"
+            android:textColor="@color/pinned_fg"
             android:textSize="9.5sp"
             android:textStyle="bold"
             android:visibility="gone" />
@@ -77,5 +77,5 @@
         android:id="@+id/vDivider"
         android:layout_width="match_parent"
         android:layout_height="1dp"
-        android:background="#EFF2F7" />
+        android:background="@color/action_bg" />
 </LinearLayout>

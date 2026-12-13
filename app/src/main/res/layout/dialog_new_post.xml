@@ -159,7 +159,7 @@
                                 android:layout_width="22dp"
                                 android:layout_height="22dp"
                                 android:src="@drawable/ic_image"
-                                app:tint="#1F63D6" />
+                                app:tint="@color/link_blue" />
 
                             <TextView
                                 android:layout_width="wrap_content"
@@ -311,7 +311,7 @@
                 android:background="@drawable/bg_btn_outline_blue"
                 android:text="@string/post_dialog_cancel"
                 android:textAllCaps="false"
-                android:textColor="#1F63D6"
+                android:textColor="@color/link_blue"
                 android:textSize="15sp"
                 android:textStyle="bold"
                 app:backgroundTint="@null"

@@ -58,6 +58,6 @@
         android:layout_width="16dp"
         android:layout_height="16dp"
         android:src="@drawable/ic_chevron_left"
-        app:tint="#B6C0CF"
+        app:tint="@color/text_secondary"
         android:importantForAccessibility="no" />
 </LinearLayout>
