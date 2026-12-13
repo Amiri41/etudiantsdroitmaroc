@@ -48,20 +48,31 @@ class ForumFeedAdapter(
     )
     private val grey = androidx.core.content.ContextCompat.getColor(context, com.etudiantsdroitmaroc.app.R.color.text_secondary)
 
-    private fun applyLikeState(binding: ItemPostBinding, liked: Boolean, likesCount: Int) {
+    private fun applyLikeState(
+        binding: ItemPostBinding,
+        liked: Boolean,
+        likesCount: Int,
+        commentsCount: Int = 0
+    ) {
         val c = if (liked) blue else grey
         val r = if (liked) reactions[binding.btnLike.tag as? String ?: ""] ?: "👍" else "👍"
-        binding.tvLikeLabel.text = if (liked && r != "👍") r else com.etudiantsdroitmaroc.app.utils.Plural.label(
-            likesCount, "إعجاب", "إعجابات"
-        )
+        // بحال فيسبوك: النص بوحدو ("إعجاب")، والأعداد فسطر فوق؛ إلا اختار تفاعل آخر كيبان هو
+        binding.tvLikeLabel.text = if (liked && r != "👍") r else "إعجاب"
         binding.ivLikeIcon.imageTintList = android.content.res.ColorStateList.valueOf(c)
         binding.tvLikeLabel.setTextColor(c)
-        binding.btnLike.backgroundTintList = android.content.res.ColorStateList.valueOf(
-            androidx.core.content.ContextCompat.getColor(
-                context,
-                if (liked) com.etudiantsdroitmaroc.app.R.color.like_bg
-                else com.etudiantsdroitmaroc.app.R.color.action_bg
-            )
+        bindCounts(binding, likesCount, commentsCount)
+    }
+
+    /** سطر الأعداد: كيبان غير اللي عندو عدد حقيقي من السيرفر (الإعجابات والتعليقات فقط) */
+    private fun bindCounts(binding: ItemPostBinding, likes: Int, comments: Int) {
+        val v = android.view.View.VISIBLE
+        val g = android.view.View.GONE
+        binding.llCounts.visibility = if (likes > 0 || comments > 0) v else g
+        binding.llReactionGroup.visibility = if (likes > 0) v else g
+        binding.tvReactionsCount.text = likes.toString()
+        binding.tvCommentsSummary.visibility = if (comments > 0) v else g
+        binding.tvCommentsSummary.text = com.etudiantsdroitmaroc.app.utils.Plural.label(
+            comments, "تعليق", "تعليقات"
         )
     }
 
@@ -75,7 +86,7 @@ class ForumFeedAdapter(
                 if (doc.exists()) {
                     likedIds.add(post.id)
                     reactions[post.id] = doc.getString("reaction") ?: "👍"
-                    if (binding.btnLike.tag == post.id) applyLikeState(binding, true, post.likesCount)
+                    if (binding.btnLike.tag == post.id) applyLikeState(binding, true, post.likesCount, post.commentsCount)
                 }
             }
             .addOnFailureListener { likeChecked.remove(post.id) }
@@ -113,14 +124,11 @@ class ForumFeedAdapter(
         binding.tvAuthorName.text = post.authorName
         binding.tvTime.text = DateUtils.getRelativeTimeSpanString(post.createdAt)
         bindCategory(binding, post)
-        binding.tvCommentsCount.text = post.commentsCount.toString()
-        binding.tvCommentLabel.text = com.etudiantsdroitmaroc.app.utils.Plural.label(
-            post.commentsCount, "تعليق", "تعليقات"
-        )
+        binding.tvCommentLabel.text = "تعليق"
         binding.tvShareLabel.text = "مشاركة"
         binding.btnLike.tag = post.id
-        binding.tvLikesCount.text = post.likesCount.toString()
-        applyLikeState(binding, likedIds.contains(post.id), post.likesCount)
+        bindCounts(binding, post.likesCount, post.commentsCount)
+        applyLikeState(binding, likedIds.contains(post.id), post.likesCount, post.commentsCount)
         checkLiked(post, binding)
         binding.ivVerified.visibility =
             if (OfficialAccounts.isOfficial(post.authorUid)) android.view.View.VISIBLE else android.view.View.GONE
@@ -182,9 +190,8 @@ class ForumFeedAdapter(
         // بحال فيسبوك: العنوان والنص وعدادات الإعجاب والتعليقات كيحلو تفاصيل المنشور
         binding.tvTitle.setOnClickListener(openComments)
         binding.tvContent.setOnClickListener(openComments)
-        binding.tvLikesCount.setOnClickListener(openComments)
-        binding.tvCommentsCount.setOnClickListener(openComments)
-        binding.tvLikesCount.text = post.likesCount.toString()
+        binding.tvReactionsCount.setOnClickListener(openComments)
+        binding.tvCommentsSummary.setOnClickListener(openComments)
         binding.btnShare.setOnClickListener { sharePost(post) }
         // ضغطة طويلة على "إعجاب": اختيار تفاعل (بحال فيسبوك)
         binding.btnLike.setOnLongClickListener { anchor ->
@@ -194,8 +201,7 @@ class ForumFeedAdapter(
                 likedIds.add(post.id)
                 reactions[post.id] = emoji
                 if (!wasLiked) post.likesCount += 1
-                binding.tvLikesCount.text = post.likesCount.toString()
-                applyLikeState(binding, true, post.likesCount)
+                applyLikeState(binding, true, post.likesCount, post.commentsCount)
                 onReact(post, emoji)
             }
             true
@@ -205,8 +211,7 @@ class ForumFeedAdapter(
             val nowLiked = !likedIds.contains(post.id)
             if (nowLiked) { likedIds.add(post.id); reactions[post.id] = "👍"; post.likesCount += 1 }
             else { likedIds.remove(post.id); reactions.remove(post.id); post.likesCount = maxOf(0, post.likesCount - 1) }
-            binding.tvLikesCount.text = post.likesCount.toString()
-            applyLikeState(binding, nowLiked, post.likesCount)
+            applyLikeState(binding, nowLiked, post.likesCount, post.commentsCount)
             onLikeClick(post)
         }
 
