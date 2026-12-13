@@ -40,6 +40,7 @@ class GroupChatActivity : AppCompatActivity() {
     private var lastTypingSent = 0L
     private var typingSnapshot: Map<String, Long> = emptyMap()
     private var typingNames: Map<String, String> = emptyMap()
+    private var memberNames: Map<String, String> = emptyMap()
 
     private val forumRepository = ForumRepository()
     private lateinit var postsAdapter: ForumFeedAdapter
@@ -310,7 +311,7 @@ class GroupChatActivity : AppCompatActivity() {
         val now = System.currentTimeMillis()
         val who = typingSnapshot.entries
             .filter { (uid, ts) -> uid != me && now - ts < 5000L }
-            .map { (uid, _) -> typingNames[uid].orEmpty().ifBlank { "شي واحد" } }
+            .map { (uid, _) -> memberNames[uid].orEmpty().ifBlank { "شي واحد" } }
         binding.tvGroupTyping.visibility = if (who.isEmpty()) android.view.View.GONE else android.view.View.VISIBLE
         binding.tvGroupTyping.text = when {
             who.isEmpty() -> ""
@@ -325,7 +326,19 @@ class GroupChatActivity : AppCompatActivity() {
     override fun onStart() {
         super.onStart()
         listenMessages()
+        loadMemberNames()
         listenTyping()
+    }
+
+    /** الأسماء كتبان من لائحة الأعضاء، ماشي من الحقل اللي كيكتبو المستخدم (حقل مفتوح للجميع) */
+    private fun loadMemberNames() {
+        if (memberNames.isNotEmpty()) return
+        lifecycleScope.launch {
+            try {
+                memberNames = repository.getGroupMembers(groupId)
+                    .associate { it.uid to it.name }
+            } catch (_: Exception) { }
+        }
     }
 
     override fun onStop() {
