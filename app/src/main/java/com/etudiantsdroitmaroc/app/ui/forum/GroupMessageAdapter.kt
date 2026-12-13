@@ -14,9 +14,8 @@ import com.google.firebase.auth.FirebaseAuth
 class GroupMessageAdapter(
     private var messages: List<GroupMessage>,
     private var isAdmin: Boolean,
-    private val onLongPressDelete: (GroupMessage) -> Unit,
-    private val onClickAvatar: (GroupMessage) -> Unit,
-    private val onReportClick: (GroupMessage) -> Unit = {}
+    private val onLongPress: (android.view.View, GroupMessage, Boolean) -> Unit,
+    private val onClickAvatar: (GroupMessage) -> Unit
 ) : RecyclerView.Adapter<GroupMessageAdapter.VH>() {
 
     private val myUid = FirebaseAuth.getInstance().currentUser?.uid.orEmpty()
@@ -50,6 +49,17 @@ class GroupMessageAdapter(
         val bubble = holder.binding.tvMessageText.parent as View
         bubble.setBackgroundResource(if (isMine) R.drawable.bg_bubble_me else R.drawable.bg_bubble_other)
 
+        // اقتباس الرد
+        if (message.replyText.isNotEmpty()) {
+            holder.binding.tvReplyQuote.visibility = View.VISIBLE
+            holder.binding.tvReplyQuote.text = message.replyText
+            holder.binding.tvReplyQuote.setTextColor(
+                androidx.core.content.ContextCompat.getColor(holder.itemView.context, R.color.text_secondary)
+            )
+        } else {
+            holder.binding.tvReplyQuote.visibility = View.GONE
+        }
+
         if (message.type == "image" && message.imageUrl.isNotEmpty()) {
             holder.binding.ivMessageImage.visibility = View.VISIBLE
             holder.binding.tvMessageText.visibility = View.GONE
@@ -60,17 +70,10 @@ class GroupMessageAdapter(
             com.etudiantsdroitmaroc.app.utils.LinkifyHelper.setText(holder.binding.tvMessageText, message.text)
         }
 
-        // الأدمين (منشئ المجموعة) يقدر يحيد أي رسالة؛ العضو يقدر يحيد رسالته هو فقط
-        if (isAdmin || isMine) {
-            bubble.setOnLongClickListener {
-                onLongPressDelete(message)
-                true
-            }
-        } else {
-            bubble.setOnLongClickListener {
-                onReportClick(message)
-                true
-            }
+        // الضغطة المطولة كتفتح القائمة (رد / حذف / إبلاغ) فالActivity
+        bubble.setOnLongClickListener { v ->
+            onLongPress(v, message, isMine)
+            true
         }
     }
 

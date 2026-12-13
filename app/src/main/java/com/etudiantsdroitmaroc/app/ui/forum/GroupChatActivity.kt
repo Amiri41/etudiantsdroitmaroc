@@ -33,6 +33,7 @@ class GroupChatActivity : AppCompatActivity() {
     private lateinit var groupId: String
     private var isAdmin = false
     private var isCreator = false
+    private var replyTo: com.etudiantsdroitmaroc.app.data.model.GroupMessage? = null
 
     private val forumRepository = ForumRepository()
     private lateinit var postsAdapter: ForumFeedAdapter
@@ -77,32 +78,15 @@ class GroupChatActivity : AppCompatActivity() {
         adapter = GroupMessageAdapter(
             emptyList(),
             isAdmin,
-            onLongPressDelete = { message -> confirmDelete(message) },
-            onClickAvatar = { message -> openSenderProfile(message) },
-            onReportClick = { message ->
-                androidx.appcompat.app.AlertDialog.Builder(this)
-                    .setItems(arrayOf("إبلاغ عن الرسالة", "حظر ${message.senderName}")) { _, which ->
-                        if (which == 0) {
-                            ReportDialog.show(
-                                this, lifecycleScope,
-                                targetType = "message", targetId = message.id,
-                                targetOwnerUid = message.senderUid, targetOwnerName = message.senderName,
-                                targetPath = "forum_groups/$groupId/messages/${message.id}"
-                            )
-                        } else {
-                            ReportDialog.confirmBlock(this, lifecycleScope, message.senderUid, message.senderName) {
-                                loadMessages()
-                            }
-                        }
-                    }
-                    .show()
-            }
+            onLongPress = { view, message, mine -> showMessageMenu(view, message, mine) },
+            onClickAvatar = { message -> openSenderProfile(message) }
         )
         binding.rvMessages.layoutManager = LinearLayoutManager(this)
         binding.rvMessages.adapter = adapter
 
         binding.fabSend.setOnClickListener { sendText() }
         binding.btnAttachImage.setOnClickListener { pickImageLauncher.launch("image/*") }
+        binding.btnCancelReply.setOnClickListener { clearReply() }
 
         setupTabs()
         setupPosts()
@@ -127,6 +111,54 @@ class GroupChatActivity : AppCompatActivity() {
     override fun onPause() {
         super.onPause()
         com.etudiantsdroitmaroc.app.utils.ActiveGroup.id = null
+    }
+
+    /** قائمة الرسالة: رد، وحذف (رسالتي ولا أنا أدمين)، وإبلاغ على رسائل الآخرين */
+    private fun showMessageMenu(anchor: android.view.View, message: com.etudiantsdroitmaroc.app.data.model.GroupMessage, mine: Boolean) {
+        val popup = android.widget.PopupMenu(this, anchor)
+        popup.menu.add("رد")
+        if (mine || isAdmin) popup.menu.add("حذف")
+        if (!mine) popup.menu.add("إبلاغ")
+        popup.setOnMenuItemClickListener { item ->
+            when (item.title) {
+                "رد" -> startReply(message)
+                "حذف" -> confirmDelete(message)
+                "إبلاغ" -> showReportMenu(message)
+            }
+            true
+        }
+        popup.show()
+    }
+
+    private fun showReportMenu(message: com.etudiantsdroitmaroc.app.data.model.GroupMessage) {
+        androidx.appcompat.app.AlertDialog.Builder(this)
+            .setItems(arrayOf("إبلاغ عن الرسالة", "حظر ${message.senderName}")) { _, which ->
+                if (which == 0) {
+                    ReportDialog.show(
+                        this, lifecycleScope,
+                        targetType = "message", targetId = message.id,
+                        targetOwnerUid = message.senderUid, targetOwnerName = message.senderName,
+                        targetPath = "forum_groups/$groupId/messages/${message.id}"
+                    )
+                } else {
+                    ReportDialog.confirmBlock(this, lifecycleScope, message.senderUid, message.senderName) {
+                        loadMessages()
+                    }
+                }
+            }
+            .show()
+    }
+
+    private fun startReply(message: com.etudiantsdroitmaroc.app.data.model.GroupMessage) {
+        replyTo = message
+        binding.tvReplyPreview.text = if (message.type == "image") "📷 صورة" else message.text
+        binding.replyBar.visibility = android.view.View.VISIBLE
+        binding.etMessage.requestFocus()
+    }
+
+    private fun clearReply() {
+        replyTo = null
+        binding.replyBar.visibility = android.view.View.GONE
     }
 
     private fun openGroupSettings() {
@@ -222,8 +254,14 @@ class GroupChatActivity : AppCompatActivity() {
             return
         }
         binding.etMessage.setText("")
+        val r = replyTo
+        clearReply()
         lifecycleScope.launch {
-            repository.sendGroupTextMessage(groupId, text)
+            repository.sendGroupTextMessage(
+                groupId, text,
+                r?.id.orEmpty(),
+                r?.let { (if (it.type == "image") "📷 صورة" else it.text).take(120) }.orEmpty()
+            )
             loadMessages()
         }
     }
@@ -237,7 +275,13 @@ class GroupChatActivity : AppCompatActivity() {
                 Toast.makeText(this@GroupChatActivity, "فشل رفع الصورة", Toast.LENGTH_SHORT).show()
                 return@launch
             }
-            repository.sendGroupImageMessage(groupId, url)
+            val r = replyTo
+            clearReply()
+            repository.sendGroupImageMessage(
+                groupId, url,
+                r?.id.orEmpty(),
+                r?.let { (if (it.type == "image") "📷 صورة" else it.text).take(120) }.orEmpty()
+            )
             loadMessages()
         }
     }

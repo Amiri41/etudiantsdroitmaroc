@@ -105,7 +105,12 @@ class GroupRepository {
         return snapshot.toObjects()
     }
 
-    suspend fun sendGroupTextMessage(groupId: String, text: String) {
+    suspend fun sendGroupTextMessage(
+        groupId: String,
+        text: String,
+        replyToId: String = "",
+        replyText: String = ""
+    ) {
         val user = auth.currentUser ?: return
         val docRef = firestore.collection("forum_groups").document(groupId)
             .collection("messages").document()
@@ -115,14 +120,21 @@ class GroupRepository {
             senderName = user.displayName ?: "",
             senderPhoto = user.photoUrl?.toString() ?: "",
             text = text,
-            type = "text"
+            type = "text",
+            replyToId = replyToId,
+            replyText = replyText
         )
         docRef.set(message).await()
         touchGroup(groupId, text)
         notifyGroup(groupId, text)
     }
 
-    suspend fun sendGroupImageMessage(groupId: String, imageUrl: String) {
+    suspend fun sendGroupImageMessage(
+        groupId: String,
+        imageUrl: String,
+        replyToId: String = "",
+        replyText: String = ""
+    ) {
         val user = auth.currentUser ?: return
         val docRef = firestore.collection("forum_groups").document(groupId)
             .collection("messages").document()
@@ -132,7 +144,9 @@ class GroupRepository {
             senderName = user.displayName ?: "",
             senderPhoto = user.photoUrl?.toString() ?: "",
             type = "image",
-            imageUrl = imageUrl
+            imageUrl = imageUrl,
+            replyToId = replyToId,
+            replyText = replyText
         )
         docRef.set(message).await()
         touchGroup(groupId, "📷 صورة")

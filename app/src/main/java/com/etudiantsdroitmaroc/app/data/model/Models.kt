@@ -203,7 +203,9 @@ data class GroupMessage(
     var text: String = "",
     var type: String = "text", // "text" أو "image"
     var imageUrl: String = "",
-    var sentAt: Long = System.currentTimeMillis()
+    var sentAt: Long = System.currentTimeMillis(),
+    var replyToId: String = "",   // رد على رسالة فالمجموعة (فارغ = رسالة عادية)
+    var replyText: String = ""    // نص مختصر من الرسالة المردود عليها
 )
 
 /** فيديو تعليمي (يوتيوب) كيتحكم فيه الأدمين، مرتبط بمادة معينة */
