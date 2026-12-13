@@ -104,8 +104,8 @@ class FriendsListAdapter(
     private fun bindRequest(holder: RequestVH, row: FriendsRow.Request) {
         val req = row.request
         holder.binding.tvName.text = req.fromName
-        holder.binding.tvSubtitle.text = row.subtitle
-        holder.binding.tvSubtitle.visibility = if (row.subtitle.isEmpty()) View.GONE else View.VISIBLE
+        holder.binding.tvMutual.text = row.subtitle
+        holder.binding.tvMutual.visibility = if (row.subtitle.isEmpty()) View.GONE else View.VISIBLE
         if (req.fromPhoto.isNotEmpty()) {
             Glide.with(holder.itemView).load(req.fromPhoto).into(holder.binding.ivAvatar)
         }
