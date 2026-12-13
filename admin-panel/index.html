@@ -964,16 +964,18 @@ async function saveAnnouncement() {
 
 const HOME_LABELS = {
   videos: "🎬 الفيديوهات", private: "⚖️ القانون الخاص", public: "🏛️ القانون العام",
-  master: "🎓 بحوث الماستر", phd: "🎓 بحوث الدكتوراه",
+  research: "🎓 بحوث ومقالات",
   ad1: "📢 مكان إعلان 1", ad2: "📢 مكان إعلان 2", ad3: "📢 مكان إعلان 3", ad4: "📢 مكان إعلان 4",
   ad5: "📢 مكان إعلان 5", ad6: "📢 مكان إعلان 6", ad7: "📢 مكان إعلان 7"
 };
-const HOME_DEFAULT_VISIBLE = ["ad1", "videos", "private", "public", "master", "phd"];
+// بحوث ومقالات ولى قسم واحد فالتطبيق: master و phd القدام كيتجمعو فـ research
+const HOME_LEGACY = { master: "research", phd: "research", general: "research" };
+const HOME_DEFAULT_VISIBLE = ["ad1", "videos", "private", "public", "research"];
 let homeRows = [];
 
 // لون الحلقة لكل سطر، بحال ألوان الأقسام فالتطبيق
 const HOME_RING = {
-  videos: "#2B6CDF", private: "#8138DF", public: "#30B284", master: "#0F9AA8", phd: "#0F9AA8",
+  videos: "#2B6CDF", private: "#8138DF", public: "#30B284", research: "#0F9AA8",
   ad1: "#F5B324", ad2: "#F5B324", ad3: "#F5B324", ad4: "#F5B324", ad5: "#F5B324", ad6: "#F5B324", ad7: "#F5B324"
 };
 
@@ -1011,13 +1013,16 @@ function moveHomeRow(i, dir) {
 async function saveSectionsConfig() {
   const progressText = document.getElementById("cfgProgressText");
   const visible = homeRows.filter(r => r.visible).map(r => r.token);
-  // الفلاجات القديمة كتبقى مكتوبة باش النسخ القديمة من التطبيق تبقى خدامة
+  // بحوث ومقالات = قسم واحد: كنكتبو الفلاجات الثلاثة (general/master/phd) بنفس القيمة
+  // باش التطبيق يخدم كيفما قراها، والفلاجات القديمة كتبقى مكتوبة تا هي
+  const researchOn = visible.includes("research");
   await db.collection("app_config").doc("sections").set({
     showPrivate: visible.includes("private"),
     showPublic: visible.includes("public"),
     showVideos: visible.includes("videos"),
-    showMaster: visible.includes("master"),
-    showPhd: visible.includes("phd")
+    showGeneral: researchOn,
+    showMaster: researchOn,
+    showPhd: researchOn
   });
   await db.collection("app_config").doc("home_layout").set({ order: visible });
   progressText.textContent = "تم الحفظ ✅";
@@ -1027,11 +1032,14 @@ async function loadSectionsConfig() {
   const layoutDoc = await db.collection("app_config").doc("home_layout").get();
   let visible;
   if (layoutDoc.exists && Array.isArray(layoutDoc.data().order)) {
-    visible = layoutDoc.data().order.filter(t => HOME_LABELS[t]);
+    // الترتيب القديم فيه master و phd: كيتحولو لـ research وكيتحيدو المتكررين
+    visible = layoutDoc.data().order.map(t => HOME_LEGACY[t] || t).filter(t => HOME_LABELS[t]);
+    visible = visible.filter((t, i) => visible.indexOf(t) === i);
   } else {
     const secDoc = await db.collection("app_config").doc("sections").get();
     const d = secDoc.exists ? secDoc.data() : {};
-    const flags = { videos: d.showVideos, private: d.showPrivate, public: d.showPublic, master: d.showMaster, phd: d.showPhd };
+    const researchOn = !(d.showGeneral === false && d.showMaster === false && d.showPhd === false);
+    const flags = { videos: d.showVideos, private: d.showPrivate, public: d.showPublic, research: researchOn };
     visible = HOME_DEFAULT_VISIBLE.filter(t => !(t in flags) || flags[t] !== false);
   }
   const rest = Object.keys(HOME_LABELS).filter(t => !visible.includes(t));
