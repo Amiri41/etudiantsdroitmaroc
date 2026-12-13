@@ -83,6 +83,10 @@ class ChatActivity : AppCompatActivity() {
 
         lifecycleScope.launch { repository.markThreadAsRead(threadId) }
 
+        // صورة البروفيل فالرأس: الضغط عليها كيحل بروفيل الطرف الآخر
+        binding.ivOtherAvatar.setOnClickListener { openOtherProfile() }
+        binding.tvOtherName.setOnClickListener { openOtherProfile() }
+
         if (otherUid.isNotEmpty()) {
             Firebase.firestore.collection("users").document(otherUid).get()
                 .addOnSuccessListener { doc ->
@@ -417,6 +421,30 @@ class ChatActivity : AppCompatActivity() {
             else -> SimpleDateFormat("d MMMM yyyy", Locale("ar")).format(Date(ts)) + " الساعة $time"
         }
     }
+
+    /** بروفيل الطرف الآخر: إلا ما كانش الـuid (إشعار ولا intent قديم) كنجيبوه من المحادثة */
+    private fun openOtherProfile() {
+        if (otherUid.isNotEmpty()) {
+            startActivity(otherProfileIntent(otherUid))
+            return
+        }
+        if (threadId.isEmpty()) return
+        Firebase.firestore.collection("chat_threads").document(threadId).get()
+            .addOnSuccessListener { doc ->
+                val myUid = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.uid
+                val uid = (doc.get("participantUids") as? List<*>)
+                    ?.mapNotNull { it as? String }
+                    ?.firstOrNull { it != myUid }
+                if (!uid.isNullOrEmpty()) {
+                    otherUid = uid
+                    startActivity(otherProfileIntent(uid))
+                }
+            }
+    }
+
+    private fun otherProfileIntent(uid: String) = Intent(
+        this, com.etudiantsdroitmaroc.app.ui.userprofile.UserProfileActivity::class.java
+    ).putExtra("uid", uid)
 
     /** معلومات الرسالة (ضغطة مطولة على رسالة ديالي): وقت التسليم والقراءة */
     private fun showMessageInfo(message: ChatMessage) {

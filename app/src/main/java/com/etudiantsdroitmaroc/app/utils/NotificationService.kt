@@ -20,6 +20,10 @@ import kotlinx.coroutines.launch
 private const val CHANNEL_ID = "etudiants_general"
 private const val CHAT_CHANNEL_ID = "etudiants_messages"
 
+// أكواد ثابتة لطلبات الـPendingIntent: كل نوع إشعار عندو وجهتو
+private const val REQ_ANNOUNCEMENT = 9001
+private const val REQ_FRIEND_REQUESTS = 9002
+
 /**
  * كيستقبل الإشعارات (رسالة جديدة، منشور جديد...).
  * الإرسال كيتم عبر Cloudflare Worker (بديل مجاني لـ Cloud Functions) - شوف PushNotifier.kt.
@@ -69,6 +73,11 @@ class NotificationService : FirebaseMessagingService() {
             return
         }
 
+        if (message.data["kind"] == "friend_request") {
+            showFriendRequestNotification(title, body)
+            return
+        }
+
         if (message.data["kind"] == "post_activity") {
             showPostActivityNotification(title, body, message.data["postId"].orEmpty())
             return
@@ -92,17 +101,20 @@ class NotificationService : FirebaseMessagingService() {
         createChannelIfNeeded()
 
         val intent = Intent(this, AnnouncementFullscreenActivity::class.java).apply {
-            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
             putExtra("type", type)
             putExtra("title", title)
             putExtra("message", body)
             putExtra("imageUrl", imageUrl)
             putExtra("linkUrl", linkUrl)
         }
-        val pendingIntent = PendingIntent.getActivity(
-            this, System.currentTimeMillis().toInt(), intent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
+        // التطبيق كيبقى مورا الشاشة، باش زر الرجوع يرجع للرئيسية ماشي يخرج من التطبيق
+        val pendingIntent = androidx.core.app.TaskStackBuilder.create(this)
+            .addNextIntent(Intent(this, MainActivity::class.java))
+            .addNextIntent(intent)
+            .getPendingIntent(
+                REQ_ANNOUNCEMENT,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
 
         val notification = NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.mipmap.ic_launcher)
@@ -122,13 +134,16 @@ class NotificationService : FirebaseMessagingService() {
     private fun showPostActivityNotification(title: String, body: String, postId: String) {
         createChannelIfNeeded()
         val intent = Intent(this, com.etudiantsdroitmaroc.app.ui.forum.CommentsActivity::class.java).apply {
-            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
             putExtra("postId", postId)
         }
-        val pendingIntent = PendingIntent.getActivity(
-            this, postId.hashCode(), intent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
+        // المنشور كيتحل والتطبيق مورا، والرجوع كيرجع للفيد ماشي كيخرج
+        val pendingIntent = androidx.core.app.TaskStackBuilder.create(this)
+            .addNextIntent(Intent(this, MainActivity::class.java))
+            .addNextIntent(intent)
+            .getPendingIntent(
+                postId.hashCode(),
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
         val notification = NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.mipmap.ic_launcher)
             .setContentTitle(title)
@@ -136,6 +151,33 @@ class NotificationService : FirebaseMessagingService() {
             .setAutoCancel(true)
             .setContentIntent(pendingIntent)
             .build()
+        val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        manager.notify(System.currentTimeMillis().toInt(), notification)
+    }
+
+    /** إشعار طلب صداقة: الضغط عليه كيحل طلبات الصداقة مباشرة */
+    private fun showFriendRequestNotification(title: String, body: String) {
+        createChannelIfNeeded()
+        val pendingIntent = androidx.core.app.TaskStackBuilder.create(this)
+            .addNextIntent(Intent(this, MainActivity::class.java))
+            .addNextIntent(
+                Intent(this, com.etudiantsdroitmaroc.app.ui.friends.FriendRequestsActivity::class.java)
+            )
+            .getPendingIntent(
+                REQ_FRIEND_REQUESTS,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+
+        val notification = NotificationCompat.Builder(this, CHANNEL_ID)
+            .setSmallIcon(R.mipmap.ic_launcher)
+            .setContentTitle(title)
+            .setContentText(body)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(body))
+            .setAutoCancel(true)
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setContentIntent(pendingIntent)
+            .build()
+
         val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         manager.notify(System.currentTimeMillis().toInt(), notification)
     }

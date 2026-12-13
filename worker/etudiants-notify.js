@@ -343,7 +343,9 @@ async function handleFriendRequest(body, caller, idToken, sa) {
   const userDoc = await fsGet(sa.project_id, `users/${toUid}`, idToken);
   const token = strField(userDoc, "fcmToken");
   if (!token) return { status: 200, json: { sent: false, reason: "no_token" } };
-  return sendFcm(sa, { token, notification: { title: clip(title, 100), body: clip(message, 300) } });
+  // data-only (بحال post_activity): التطبيق هو اللي كيبني الإشعار، باش الضغط عليه يحل طلبات الصداقة
+  const data = { title: clip(title, 100), body: clip(message, 300), kind: "friend_request" };
+  return sendFcm(sa, { token, data, android: { priority: "high" } });
 }
 
 async function handleTopic(body, caller, adminUid, sa) {

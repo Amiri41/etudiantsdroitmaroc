@@ -16,7 +16,8 @@ import com.etudiantsdroitmaroc.app.utils.TimeAgo
 class FriendRequestAdapter(
     private var requests: List<FriendRequest>,
     private val onAccept: (FriendRequest) -> Unit,
-    private val onDecline: (FriendRequest) -> Unit
+    private val onDecline: (FriendRequest) -> Unit,
+    private val onAvatarClick: (String) -> Unit = {}
 ) : RecyclerView.Adapter<FriendRequestAdapter.VH>() {
 
     private var mutuals: Map<String, Int> = emptyMap()
@@ -47,6 +48,9 @@ class FriendRequestAdapter(
         } else {
             b.ivAvatar.setImageResource(com.etudiantsdroitmaroc.app.R.drawable.ic_profile)
         }
+
+        b.ivAvatar.setOnClickListener { if (req.fromUid.isNotEmpty()) onAvatarClick(req.fromUid) }
+        b.tvName.setOnClickListener { if (req.fromUid.isNotEmpty()) onAvatarClick(req.fromUid) }
 
         b.btnAccept.setOnClickListener { onAccept(req) }
         b.btnDecline.setOnClickListener { onDecline(req) }

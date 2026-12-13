@@ -29,6 +29,15 @@ class FriendRequestsActivity : AppCompatActivity() {
     private lateinit var adapter: FriendRequestAdapter
     private lateinit var sentAdapter: SentRequestAdapter
 
+    /** صورة الطالب فطلب الصداقة: كتحل بروفيلو */
+    private fun openProfile(uid: String) {
+        if (uid.isEmpty()) return
+        startActivity(
+            Intent(this, com.etudiantsdroitmaroc.app.ui.userprofile.UserProfileActivity::class.java)
+                .putExtra("uid", uid)
+        )
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         binding = ActivityFriendRequestsBinding.inflate(layoutInflater)
@@ -39,7 +48,7 @@ class FriendRequestsActivity : AppCompatActivity() {
         binding.header.btnHeaderBack.setOnClickListener { finish() }
         binding.header.btnHeaderSearch.visibility = View.GONE
 
-        adapter = FriendRequestAdapter(emptyList(), ::onAccept, ::onDecline)
+        adapter = FriendRequestAdapter(emptyList(), ::onAccept, ::onDecline, ::openProfile)
         binding.rvRequests.layoutManager = LinearLayoutManager(this)
         binding.rvRequests.adapter = adapter
 
