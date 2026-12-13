@@ -6,4 +6,10 @@
         <item name="android:width">64dp</item>
         <item name="android:height">32dp</item>
     </style>
+
+    <!-- نص الشريط السفلي: 10sp، بحال فيسبوك -->
+    <style name="NavTextAppearance" parent="TextAppearance.Material3.LabelSmall">
+        <item name="android:textSize">10sp</item>
+        <item name="android:letterSpacing">0.01</item>
+    </style>
 </resources>

@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- الحالة النشيطة ذهبية، والباقي رمادي -->
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:state_checked="true" android:color="@color/chip_text" />
-    <item android:color="@color/text_secondary" />
+    <item android:state_checked="true" android:color="#F5B324" />
+    <item android:color="#8A97A8" />
 </selector>
