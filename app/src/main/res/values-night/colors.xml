@@ -40,6 +40,9 @@
     <color name="hdr_btn_shadow">#3D041022</color>
     <color name="icon_muted">#6C7C93</color>
     <color name="nav_icon">#7D8CA3</color>
+    <!-- شريط التنقل فالليل: نفس اللوحة القديمة (كتبان مزيان على #16233A) -->
+    <color name="nav_selected">#F5B324</color>
+    <color name="nav_icon_unselected">#7D8CA3</color>
     <color name="ad_dash">#2A3A54</color>
     <!-- ===== المنتدى فالوضع الليلي ===== -->
     <color name="pill_bg">#1E2C44</color>

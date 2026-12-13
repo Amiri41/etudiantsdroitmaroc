@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- الحالة النشيطة ذهبية، والباقي رمادي -->
+<!-- الحالة النشيطة ذهبية، والباقي رمادي. الألوان من التوكنز باش كل وضع ياخد القيمة ديالو:
+     نهار: ذهبي غامق #A8760A (3.99:1 على الشريط الأبيض) ورمادي #6E7B8C (4.31:1)
+     ليل: نفس الذهبي والرمادي القديمين (#F5B324 = 8.5:1 و#7D8CA3 = 4.61:1 على #16233A) -->
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:state_checked="true" android:color="#F5B324" />
-    <item android:color="@color/nav_icon" />
+    <item android:state_checked="true" android:color="@color/nav_selected" />
+    <item android:color="@color/nav_icon_unselected" />
 </selector>

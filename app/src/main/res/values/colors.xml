@@ -39,6 +39,9 @@
     <color name="hdr_btn_shadow">#3D041022</color>
     <color name="icon_muted">#A9B2BF</color>
     <color name="nav_icon">#8A97A8</color>
+    <!-- شريط التنقل: الذهبي النشيط والرمادي غير النشيط، بتباين 3:1 على الشريط الفاتح -->
+    <color name="nav_selected">#A8760A</color>
+    <color name="nav_icon_unselected">#6E7B8C</color>
     <color name="ad_dash">#D3D8DF</color>
     <!-- ===== المنتدى: ألوان السطح فالجوج ديال الأوضاع ===== -->
     <color name="pill_bg">#FFFFFF</color>
