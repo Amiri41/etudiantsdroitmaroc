@@ -12,6 +12,17 @@
         layout="@layout/view_app_header" />
 
     <!-- لائحة الصفحات: سطور رقيقة على صفحة بيضاء -->
+    <TextView
+        android:id="@+id/tvPagesEmpty"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="48dp"
+        android:gravity="center"
+        android:text="ماكاينش صفحات زايدة دابا"
+        android:textColor="@color/text_secondary"
+        android:textSize="13sp"
+        android:visibility="gone" />
+
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/rvPages"
         android:layout_width="match_parent"
