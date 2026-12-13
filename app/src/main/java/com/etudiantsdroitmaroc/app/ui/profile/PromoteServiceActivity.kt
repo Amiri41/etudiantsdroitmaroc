@@ -23,7 +23,11 @@ class PromoteServiceActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         binding = ActivityPromoteServiceBinding.inflate(layoutInflater)
         setContentView(binding.root)
-        binding.toolbar.setNavigationOnClickListener { finish() }
+        binding.header.tvHeaderTitle.text = "أعلن عن خدمتك"
+        binding.header.btnHeaderBack.visibility = android.view.View.VISIBLE
+        binding.header.btnHeaderBack.setOnClickListener { finish() }
+        // ما كاينش بحث فهاد الشاشة
+        binding.header.btnHeaderSearch.visibility = android.view.View.GONE
 
         binding.btnSendPromoteRequest.setOnClickListener {
             val serviceName = binding.etServiceName.text?.toString()?.trim().orEmpty()
