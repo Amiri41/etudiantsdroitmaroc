@@ -13,8 +13,8 @@ android {
         applicationId "com.etudiantsdroitmaroc.app"
         minSdk 24
         targetSdk 36
-        versionCode 63
-        versionName "1.3.114"
+        versionCode 64
+        versionName "1.3.115"
 
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
     }

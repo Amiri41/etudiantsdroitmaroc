@@ -140,6 +140,44 @@ class ForumRepository {
         return snapshot.documents.map { it.id }.toSet()
     }
 
+    /**
+     * العدد الإجمالي للمنشورات بلا ما نقراوهم.
+     * count aggregation: قراءة وحدة لكل 1000 مستند. ترجع null إلا فشلت (بلا نت ولا صلاحيات).
+     */
+    suspend fun countPosts(): Long? {
+        return try {
+            firestore.collection("posts")
+                .count()
+                .get(com.google.firebase.firestore.AggregateSource.SERVER)
+                .await()
+                .count
+        } catch (e: Exception) {
+            if (e is kotlinx.coroutines.CancellationException) throw e
+            null
+        }
+    }
+
+    /** عدد منشورات لائحة أصدقاء (whereIn كيقبل 30 فالمكسيموم، كنقسمو لفرق) */
+    suspend fun countPostsByAuthors(uids: Set<String>): Long? {
+        if (uids.isEmpty()) return 0L
+        var total = 0L
+        for (chunk in uids.chunked(30)) {
+            val part = try {
+                firestore.collection("posts")
+                    .whereIn("authorUid", chunk.toList())
+                    .count()
+                    .get(com.google.firebase.firestore.AggregateSource.SERVER)
+                    .await()
+                    .count
+            } catch (e: Exception) {
+                if (e is kotlinx.coroutines.CancellationException) throw e
+                return null
+            }
+            total += part
+        }
+        return total
+    }
+
     suspend fun getPostsByUser(uid: String): List<Post> {
         val snapshot = firestore.collection("posts")
             .whereEqualTo("authorUid", uid)

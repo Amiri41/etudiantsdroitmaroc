@@ -7,11 +7,9 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.content.res.ColorStateList
 import android.widget.TextView
 import android.widget.Toast
 import androidx.core.content.ContextCompat
-import androidx.core.widget.TextViewCompat
 import androidx.recyclerview.widget.GridLayoutManager
 import com.etudiantsdroitmaroc.app.R
 import androidx.activity.result.contract.ActivityResultContracts
@@ -232,19 +230,63 @@ class ForumFragment : Fragment() {
 
     private fun selectTab(tab: Int) {
         currentTab = tab
-        styleTab(binding.tabPublic, tab == TAB_PUBLIC)
-        styleTab(binding.tabFriends, tab == TAB_FRIENDS)
-        styleTab(binding.tabGroups, tab == TAB_GROUPS)
+        styleTab(binding.tabPublicPill, binding.tabPublicIcon, binding.tabPublicLabel, tab == TAB_PUBLIC)
+        styleTab(binding.tabFriendsPill, binding.tabFriendsIcon, binding.tabFriendsLabel, tab == TAB_FRIENDS)
+        styleTab(binding.tabGroupsPill, binding.tabGroupsIcon, binding.tabGroupsLabel, tab == TAB_GROUPS)
         binding.composerBlock.visibility = if (tab == TAB_PUBLIC) View.VISIBLE else View.GONE
         if (tab == TAB_FRIENDS && friendUids == null) loadFriends() else applyFilters()
     }
 
-    private fun styleTab(tab: TextView, selected: Boolean) {
-        val ctx = requireContext()
-        tab.setBackgroundResource(if (selected) R.drawable.bg_btn_blue_solid else 0)
-        val color = ContextCompat.getColor(ctx, if (selected) R.color.white else R.color.text_primary)
-        tab.setTextColor(color)
-        TextViewCompat.setCompoundDrawableTintList(tab, ColorStateList.valueOf(color))
+    /** نفس لغة شريط التنقل السفلي: الأيقونة فحبة زرقاء فاتحة، والأيقونة والليبل بنفس اللون ملي يكون مختار */
+    private fun styleTab(pill: View, icon: android.widget.ImageView, label: TextView, selected: Boolean) {
+        val color = ContextCompat.getColor(
+            requireContext(),
+            if (selected) R.color.chip_text else R.color.text_secondary
+        )
+        pill.setBackgroundResource(if (selected) R.drawable.bg_tab_pill else 0)
+        icon.setColorFilter(color)
+        label.setTextColor(color)
+    }
+
+    // ---------- أعداد التبويبات: منشورات / أصدقاء / مجموعات ----------
+    private var publicPostsCount: Long? = null
+    private var friendsPostsCount: Long? = null
+    private var publicCountAsked = false
+
+    /** كيعمر الأعداد المعروفين دابا. المجموعات من اللائحة (كتحمّل كاملة)، الباقي من السيرفر. */
+    private fun refreshTabCounts() {
+        val b = _binding ?: return
+        setTabCount(b.tabPublicCount, publicPostsCount)
+        setTabCount(b.tabFriendsCount, friendsPostsCount)
+        setTabCount(b.tabGroupsCount, if (groupsLoaded) allGroups.size.toLong() else null)
+    }
+
+    private fun setTabCount(badge: TextView, count: Long?) {
+        if (count == null || count <= 0L) {
+            badge.visibility = View.GONE
+            return
+        }
+        badge.text = if (count > 99L) "99+" else count.toString()
+        badge.visibility = View.VISIBLE
+    }
+
+    /** العدد الحقيقي للمنشورات (count aggregation: ما كيقراش المنشورات، قراءة وحدة لكل 1000 مستند) */
+    private fun loadPublicCount(force: Boolean = false) {
+        if (publicCountAsked && !force) return
+        publicCountAsked = true
+        viewLifecycleOwner.lifecycleScope.launch {
+            publicPostsCount = repository.countPosts()
+            refreshTabCounts()
+        }
+    }
+
+    /** عدد منشورات الأصدقاء كيتحسب ملي تتحمل لائحة الأصدقاء، ماشي فكل فتحة للمنتدى (باش ما نزيدوش قراءات) */
+    private fun loadFriendsCount() {
+        val friends = friendUids ?: return
+        viewLifecycleOwner.lifecycleScope.launch {
+            friendsPostsCount = repository.countPostsByAuthors(friends)
+            refreshTabCounts()
+        }
     }
 
     private fun loadFriends() {
@@ -256,6 +298,7 @@ class ForumFragment : Fragment() {
                 friendUids = emptySet()
                 Toast.makeText(context, com.etudiantsdroitmaroc.app.utils.ErrorUtils.friendly(e), Toast.LENGTH_SHORT).show()
             }
+            loadFriendsCount()
             applyFilters()
         }
     }
@@ -263,6 +306,7 @@ class ForumFragment : Fragment() {
     /** كيطبق التبويب الحالي + البحث على المنشورات أو المجموعات */
     private fun applyFilters() {
         val b = _binding ?: return
+        refreshTabCounts()
         val query = searchQuery.trim()
 
         if (currentTab == TAB_GROUPS) {
@@ -346,6 +390,7 @@ class ForumFragment : Fragment() {
                 postCursor = page.cursor
                 hasMorePosts = page.hasMore
                 postsLoaded = true
+                loadPublicCount(force = !append)
                 applyFilters()
             } catch (e: Exception) {
                 if (e is kotlinx.coroutines.CancellationException) throw e
