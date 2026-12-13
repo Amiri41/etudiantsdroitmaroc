@@ -58,6 +58,8 @@ class ChatActivity : AppCompatActivity() {
     private var typingListener: ListenerRegistration? = null
     private var otherTyping = false
     private var presenceText: String? = null
+    private var firstUnreadId: String? = null      // فاصل "رسائل جديدة"
+    private var dividerCaptured = false
 
     private val pickImageLauncher = registerForActivityResult(
         ActivityResultContracts.GetContent()
@@ -183,8 +185,20 @@ class ChatActivity : AppCompatActivity() {
             }
     }
 
+    /**
+     * فاصل "رسائل جديدة": كنتسجلو أول رسالة ما قراتش مرة وحدة، قبل ما نعلموها مقروءة.
+     * ما كيتبدلش فهاد الشاشة، ومنين كتحل المحادثة مرة أخرى بلا رسائل جديدة ما كيبانش.
+     */
+    private fun captureNewDivider(messages: List<ChatMessage>) {
+        if (dividerCaptured) return
+        dividerCaptured = true
+        firstUnreadId = messages.firstOrNull { it.senderUid != currentUid() && !it.seen }?.id
+        if (::adapter.isInitialized) adapter.firstUnreadId = firstUnreadId
+    }
+
     /** ملي المستخدم كيشوف المحادثة: كنعلمو الرسائل الواردة بـ "تمت قراءتها" (✓✓ زرقاء عند المرسل) */
     private fun markSeenIfVisible(messages: List<ChatMessage> = lastMessages) {
+        captureNewDivider(messages)
         if (!inForeground) return
         if (messages.none { it.senderUid != currentUid() && !it.seen }) return
         val snapshot = messages
@@ -356,6 +370,7 @@ class ChatActivity : AppCompatActivity() {
     /** الرسائل اللي قبل المسح ما كتبانش، والمسح كيخصني أنا وحدي */
     private fun renderMessages() {
         if (!::adapter.isInitialized) return
+        captureNewDivider(lastMessages)
         val visible = lastMessages.filter { it.sentAt > clearedAt }
         adapter.updateData(visible)
         if (visible.isNotEmpty()) {

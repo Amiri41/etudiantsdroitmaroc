@@ -25,6 +25,25 @@
         android:textSize="12sp"
         android:visibility="gone" />
 
+    <!-- فاصل "رسائل جديدة": كيبان فوق أول رسالة ما قراتش منين كتحل المحادثة -->
+    <TextView
+        android:id="@+id/tvNewDivider"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center_horizontal"
+        android:layout_marginTop="10dp"
+        android:layout_marginBottom="6dp"
+        android:background="@drawable/bg_new_messages_chip"
+        android:paddingStart="12dp"
+        android:paddingTop="4dp"
+        android:paddingEnd="12dp"
+        android:paddingBottom="4dp"
+        android:text="@string/chat_new_messages"
+        android:textColor="@color/navy_dark"
+        android:textSize="12sp"
+        android:textStyle="bold"
+        android:visibility="gone" />
+
     <LinearLayout
         android:id="@+id/bubble"
         android:layout_width="wrap_content"

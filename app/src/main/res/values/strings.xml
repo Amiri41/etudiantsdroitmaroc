@@ -85,6 +85,7 @@
     <string name="post_blocked_word">فيه كلمة ماشي مناسبة: «%1$s». بدلها باش تنشر</string>
 
     <!-- الإعلان بحال إعلان مكافأة -->
+    <string name="chat_new_messages">رسائل جديدة</string>
     <string name="ad_tag">إعلان</string>
     <string name="ad_closes_in">يُغلق بعد %1$d</string>
     <string name="ad_reward_watch">شاهد</string>

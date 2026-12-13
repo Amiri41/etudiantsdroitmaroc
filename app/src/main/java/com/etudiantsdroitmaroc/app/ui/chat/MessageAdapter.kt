@@ -32,6 +32,8 @@ class MessageAdapter(
 ) : RecyclerView.Adapter<MessageAdapter.VH>() {
 
     private val myUid = FirebaseAuth.getInstance().currentUser?.uid.orEmpty()
+    /** أول رسالة ما قراتش منين تحلات المحادثة: فوقها كيبان فاصل "رسائل جديدة" */
+    var firstUnreadId: String? = null
     private var darkBackground = false
     private val timeFormat = SimpleDateFormat("HH:mm", Locale.US)
     private val dateFormat = SimpleDateFormat("d MMMM yyyy", Locale("ar"))
@@ -64,6 +66,10 @@ class MessageAdapter(
         val showDate = position == 0 || !sameDay(messages[position - 1].sentAt, message.sentAt)
         b.tvDateSeparator.visibility = if (showDate) View.VISIBLE else View.GONE
         if (showDate) b.tvDateSeparator.text = dayLabel(message.sentAt)
+
+        // فاصل "رسائل جديدة" فوق أول رسالة ما قراتش
+        b.tvNewDivider.visibility =
+            if (!firstUnreadId.isNullOrEmpty() && message.id == firstUnreadId) View.VISIBLE else View.GONE
 
         // الفقاعة
         val bubbleColor = when {
