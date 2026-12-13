@@ -195,6 +195,16 @@
             android:src="@drawable/ic_add"
             app:tint="#1F63D6" />
 
+        <ImageView
+            android:id="@+id/btnEmoji"
+            android:layout_width="42dp"
+            android:layout_height="42dp"
+            android:layout_marginStart="6dp"
+            android:background="@drawable/bg_circle_navy_soft"
+            android:contentDescription="@string/chat_emoji_title"
+            android:padding="10dp"
+            android:src="@drawable/ic_emoji" />
+
         <com.google.android.material.textfield.TextInputEditText
             android:id="@+id/etMessage"
             android:layout_width="0dp"

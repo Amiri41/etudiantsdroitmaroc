@@ -138,6 +138,7 @@ class ChatActivity : AppCompatActivity() {
 
         binding.fabSend.setOnClickListener { sendMessage() }
         binding.btnAttachImage.setOnClickListener { pickImageLauncher.launch("image/*") }
+        binding.btnEmoji.setOnClickListener { EmojiPicker.show(this) { emoji -> insertEmoji(emoji) } }
 
         // البحث داخل المحادثة
         binding.btnChatSearch.setOnClickListener { openSearch() }
@@ -427,6 +428,23 @@ class ChatActivity : AppCompatActivity() {
             .setMessage("✓ تبعتات: $sent\n\n✓✓ وصلات: $delivered\n\n✓✓ تقراات: $seen")
             .setPositiveButton("تمام")
             .show()
+    }
+
+    /** كتزيد الرمز فخانة الكتابة فالموضع ديال المؤشر */
+    private fun insertEmoji(emoji: String) {
+        val et = binding.etMessage
+        val text = et.text
+        if (text == null) {
+            et.setText(emoji)
+            et.setSelection(emoji.length)
+            return
+        }
+        val start = et.selectionStart.coerceAtLeast(0)
+        val end = et.selectionEnd.coerceAtLeast(0)
+        val from = minOf(start, end)
+        val to = maxOf(start, end)
+        text.replace(from, to, emoji)
+        et.setSelection(from + emoji.length)
     }
 
     private fun sendMessage() {
