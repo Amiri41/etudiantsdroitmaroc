@@ -53,6 +53,32 @@
         app:tint="@color/white"
         android:contentDescription="خيارات" />
 
+    <!-- زر "زيد مجموعة" (كيبان غير فالمنتدى) -->
+    <ImageView
+        android:id="@+id/btnHeaderAddGroup"
+        android:layout_width="32dp"
+        android:layout_height="32dp"
+        android:layout_marginEnd="8dp"
+        android:background="@drawable/bg_header_btn"
+        android:padding="7dp"
+        android:src="@drawable/ic_group_add"
+        android:visibility="gone"
+        app:tint="@color/white"
+        android:contentDescription="زيد مجموعة" />
+
+    <!-- زر "كتب منشور" (كيبان غير فالمنتدى): ذهبي باش يكون هو الأساسي -->
+    <ImageView
+        android:id="@+id/btnHeaderCompose"
+        android:layout_width="32dp"
+        android:layout_height="32dp"
+        android:layout_marginEnd="8dp"
+        android:background="@drawable/bg_header_btn_gold"
+        android:padding="7dp"
+        android:src="@drawable/ic_edit"
+        android:visibility="gone"
+        app:tint="#0A1F3D"
+        android:contentDescription="كتب منشور" />
+
     <ImageView
         android:id="@+id/btnHeaderSearch"
         android:layout_width="32dp"

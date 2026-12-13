@@ -49,7 +49,6 @@ class ForumFragment : Fragment() {
     private var categoryFilter = "الكل"
     private var postsLoaded = false
     private var groupsLoaded = false
-    private var fabOpen = false
     private var blockedUids: Set<String> = emptySet()
     private var pickedGroupIconUri: Uri? = null
     private var groupIconPreviewCallback: ((Uri) -> Unit)? = null
@@ -84,9 +83,13 @@ class ForumFragment : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
-        // هيدر موحد: العنوان، وزر البحث كيودي لخانة البحث ديال هاد الشاشة
+        // هيدر موحد: العنوان + بحث + زيد مجموعة + كتب منشور
         binding.header.tvHeaderTitle.setText(R.string.forum_title)
-        binding.header.btnHeaderSearch.setOnClickListener { binding.etSearch.requestFocus() }
+        binding.header.btnHeaderSearch.setOnClickListener { showSearchDialog() }
+        binding.header.btnHeaderAddGroup.visibility = View.VISIBLE
+        binding.header.btnHeaderAddGroup.setOnClickListener { showCreateGroupDialog() }
+        binding.header.btnHeaderCompose.visibility = View.VISIBLE
+        binding.header.btnHeaderCompose.setOnClickListener { showNewPostDialog() }
 
         var wasOffline = false
         com.etudiantsdroitmaroc.app.utils.NetworkStatus.online.observe(viewLifecycleOwner) { on ->
@@ -136,8 +139,6 @@ class ForumFragment : Fragment() {
         binding.swipePosts.setOnRefreshListener { loadPosts(forceServer = true) }
         binding.btnLoadMorePosts.setOnClickListener { loadPosts(append = true) }
 
-        setupFabMenu()
-
         groupAdapter = GroupAdapter(
             emptyList(),
             isMember = { it.memberUids.contains(FirebaseAuth.getInstance().currentUser?.uid) },
@@ -152,22 +153,45 @@ class ForumFragment : Fragment() {
 
         com.etudiantsdroitmaroc.app.utils.BannerAdHelper.attach(requireContext(), binding.bannerAdContainer)
 
-        binding.etSearch.addTextChangedListener(object : android.text.TextWatcher {
+        loadPosts()
+    }
+
+    // ---------- البحث (زر الهيدر) ----------
+    private var searchQuery = ""
+
+    /** بحث فالمنشورات اللي محملة: كيصفي اللائحة وأنت كتكتب، وكيرجع كلشي ملي تسد */
+    private fun showSearchDialog() {
+        val input = android.widget.EditText(requireContext()).apply {
+            hint = "قلب فالمنشورات..."
+            setSingleLine(true)
+            setText(searchQuery)
+            setSelection(text.length)
+            setPadding(28, 26, 28, 26)
+        }
+        val dialog = androidx.appcompat.app.AlertDialog.Builder(requireContext())
+            .setTitle("بحث فالمنتدى")
+            .setView(input)
+            .setNegativeButton("إغلاق", null)
+            .create()
+        input.addTextChangedListener(object : android.text.TextWatcher {
             override fun afterTextChanged(s: android.text.Editable?) {
+                searchQuery = s?.toString().orEmpty()
                 applyFilters()
             }
-            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
-            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
+            override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
+            override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
         })
-
-        loadPosts()
+        dialog.setOnDismissListener {
+            searchQuery = ""
+            applyFilters()
+        }
+        dialog.show()
     }
 
     // ---------- التبويبات الثلاثة ----------
 
     /** شريط الكتابة فوق المنشورات + شرائح الفئات */
     private fun setupComposerAndChips() {
-        binding.composerBar.setOnClickListener { showNewPostDialog() }
         binding.chipAll.setOnClickListener { setCategory("الكل") }
         binding.chipAnnounce.setOnClickListener { setCategory("إعلانات") }
         binding.chipQuestion.setOnClickListener { setCategory("أسئلة") }
@@ -212,9 +236,6 @@ class ForumFragment : Fragment() {
         styleTab(binding.tabFriends, tab == TAB_FRIENDS)
         styleTab(binding.tabGroups, tab == TAB_GROUPS)
         binding.composerBlock.visibility = if (tab == TAB_PUBLIC) View.VISIBLE else View.GONE
-        binding.etSearch.hint = getString(
-            if (tab == TAB_GROUPS) R.string.forum_search_groups else R.string.forum_search_posts
-        )
         if (tab == TAB_FRIENDS && friendUids == null) loadFriends() else applyFilters()
     }
 
@@ -242,7 +263,7 @@ class ForumFragment : Fragment() {
     /** كيطبق التبويب الحالي + البحث على المنشورات أو المجموعات */
     private fun applyFilters() {
         val b = _binding ?: return
-        val query = b.etSearch.text?.toString().orEmpty().trim()
+        val query = searchQuery.trim()
 
         if (currentTab == TAB_GROUPS) {
             val groups = if (query.isEmpty()) allGroups else allGroups.filter {
@@ -293,28 +314,6 @@ class ForumFragment : Fragment() {
         val b = _binding ?: return
         b.tvForumEmpty.setText(messageRes)
         b.tvForumEmpty.visibility = if (show) View.VISIBLE else View.GONE
-    }
-
-    // ---------- زر الإضافة (إنشاء منشور / إضافة مجموعة) ----------
-
-    private fun setupFabMenu() {
-        binding.fabMain.setOnClickListener { toggleFab(!fabOpen) }
-        binding.fabScrim.setOnClickListener { toggleFab(false) }
-        binding.fabAddPost.setOnClickListener {
-            toggleFab(false)
-            showNewPostDialog()
-        }
-        binding.fabAddGroup.setOnClickListener {
-            toggleFab(false)
-            showCreateGroupDialog()
-        }
-    }
-
-    private fun toggleFab(open: Boolean) {
-        fabOpen = open
-        binding.fabMenu.visibility = if (open) View.VISIBLE else View.GONE
-        binding.fabScrim.visibility = if (open) View.VISIBLE else View.GONE
-        binding.fabMain.animate().rotation(if (open) 45f else 0f).setDuration(150).start()
     }
 
     // ---------- التصفح (pagination): 10 منشورات فالصفحة، والمؤشر كيمشي للأقدم ----------

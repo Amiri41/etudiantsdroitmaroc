@@ -69,41 +69,6 @@
             android:textStyle="bold" />
     </LinearLayout>
 
-    <!-- البحث -->
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="52dp"
-        android:layout_marginStart="16dp"
-        android:layout_marginTop="12dp"
-        android:layout_marginEnd="16dp"
-        android:background="@drawable/bg_forum_search"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
-        android:paddingStart="16dp"
-        android:paddingEnd="16dp">
-
-        <ImageView
-            android:layout_width="24dp"
-            android:layout_height="24dp"
-            android:src="@drawable/ic_search"
-            app:tint="@color/text_primary" />
-
-        <EditText
-            android:id="@+id/etSearch"
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_marginStart="10dp"
-            android:layout_weight="1"
-            android:background="@null"
-            android:hint="@string/forum_search_posts"
-            android:imeOptions="actionSearch"
-            android:inputType="text"
-            android:maxLines="1"
-            android:textColor="@color/text_primary"
-            android:textColorHint="@color/text_secondary"
-            android:textSize="15sp" />
-    </LinearLayout>
-
     <!-- شريط الكتابة + فلاتر الفئات (غير فتبويب المنشورات) -->
     <LinearLayout
         android:id="@+id/composerBlock"
@@ -113,36 +78,6 @@
         android:layout_marginTop="10dp"
         android:layout_marginEnd="16dp"
         android:orientation="vertical">
-
-        <LinearLayout
-            android:id="@+id/composerBar"
-            android:layout_width="match_parent"
-            android:layout_height="52dp"
-            android:background="@drawable/bg_forum_search"
-            android:gravity="center_vertical"
-            android:orientation="horizontal"
-            android:paddingStart="12dp"
-            android:paddingEnd="12dp">
-
-            <TextView
-                android:layout_width="0dp"
-                android:layout_height="40dp"
-                android:layout_weight="1"
-                android:background="@drawable/bg_composer_field"
-                android:gravity="center_vertical"
-                android:paddingStart="14dp"
-                android:paddingEnd="14dp"
-                android:text="@string/forum_composer_hint"
-                android:textColor="@color/text_secondary"
-                android:textSize="13sp" />
-
-            <ImageView
-                android:layout_width="24dp"
-                android:layout_height="24dp"
-                android:layout_marginStart="10dp"
-                android:src="@drawable/ic_image"
-                app:tint="@color/text_secondary" />
-        </LinearLayout>
 
         <HorizontalScrollView
             android:layout_width="match_parent"
@@ -252,7 +187,7 @@
                     android:paddingStart="10dp"
                     android:paddingTop="8dp"
                     android:paddingEnd="10dp"
-                    android:paddingBottom="96dp" />
+                    android:paddingBottom="24dp" />
             </androidx.swiperefreshlayout.widget.SwipeRefreshLayout>
 
             <!-- زر "شوف المزيد": كيبان غير إلا كان المزيد (10 منشورات فالصفحة) -->
@@ -280,7 +215,7 @@
             android:paddingStart="10dp"
             android:paddingTop="8dp"
             android:paddingEnd="10dp"
-            android:paddingBottom="96dp"
+            android:paddingBottom="24dp"
             android:visibility="gone" />
 
         <TextView
@@ -294,109 +229,7 @@
             android:textSize="15sp"
             android:visibility="gone" />
 
-        <View
-            android:id="@+id/fabScrim"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:background="#66000000"
-            android:visibility="gone" />
 
-        <LinearLayout
-            android:id="@+id/fabMenu"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_gravity="bottom|end"
-            android:layout_marginStart="16dp"
-            android:layout_marginEnd="16dp"
-            android:layout_marginBottom="88dp"
-            android:orientation="vertical"
-            android:visibility="gone">
 
-            <LinearLayout
-                android:id="@+id/fabAddGroup"
-                android:layout_width="250dp"
-                android:layout_height="54dp"
-                android:background="@drawable/bg_btn_blue_solid"
-                android:clickable="true"
-                android:focusable="true"
-                android:gravity="center_vertical"
-                android:orientation="horizontal"
-                android:paddingStart="16dp"
-                android:paddingEnd="16dp">
-
-                <ImageView
-                    android:layout_width="26dp"
-                    android:layout_height="26dp"
-                    android:src="@drawable/ic_group_add"
-                    app:tint="@color/white" />
-
-                <TextView
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="12dp"
-                    android:layout_weight="1"
-                    android:text="@string/forum_fab_add_group"
-                    android:textColor="@color/white"
-                    android:textSize="15sp"
-                    android:textStyle="bold" />
-
-                <ImageView
-                    android:layout_width="22dp"
-                    android:layout_height="22dp"
-                    android:src="@drawable/ic_add"
-                    app:tint="@color/white" />
-            </LinearLayout>
-
-            <LinearLayout
-                android:id="@+id/fabAddPost"
-                android:layout_width="250dp"
-                android:layout_height="54dp"
-                android:layout_marginTop="12dp"
-                android:background="@drawable/bg_forum_pill_white"
-                android:clickable="true"
-                android:focusable="true"
-                android:gravity="center_vertical"
-                android:orientation="horizontal"
-                android:paddingStart="16dp"
-                android:paddingEnd="16dp">
-
-                <ImageView
-                    android:layout_width="24dp"
-                    android:layout_height="24dp"
-                    android:src="@drawable/ic_edit"
-                    app:tint="#1F63D6" />
-
-                <TextView
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="12dp"
-                    android:layout_weight="1"
-                    android:text="@string/forum_fab_add_post"
-                    android:textColor="@color/text_primary"
-                    android:textSize="15sp"
-                    android:textStyle="bold" />
-
-                <ImageView
-                    android:layout_width="22dp"
-                    android:layout_height="22dp"
-                    android:src="@drawable/ic_add"
-                    app:tint="#1F63D6" />
-            </LinearLayout>
-        </LinearLayout>
-
-        <ImageView
-            android:id="@+id/fabMain"
-            android:layout_width="58dp"
-            android:layout_height="58dp"
-            android:layout_gravity="bottom|end"
-            android:layout_margin="16dp"
-            android:background="@drawable/bg_forum_fab"
-            android:clickable="true"
-            android:contentDescription="@string/forum_fab_add_post"
-            android:elevation="6dp"
-            android:focusable="true"
-            android:padding="16dp"
-            android:src="@drawable/ic_add"
-            app:tint="@color/white" />
     </FrameLayout>
 </LinearLayout>
