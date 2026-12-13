@@ -66,6 +66,9 @@ class SubjectDetailActivity : AppCompatActivity() {
                 pdfs.firstOrNull { it.id == card.id }?.let {
                     if (downloadedIds.contains(it.id)) openPdf(it) else downloadPdf(it)
                 }
+            },
+            onCoverMissing = { id ->
+                com.etudiantsdroitmaroc.app.utils.PdfCovers.markMissing(this, id)
             }
         )
         // كارطات كحلين، جوج فالصف. فالسطوح الضيقة بزاف (أقل من 340dp) كنرجعو لواحد
@@ -139,6 +142,16 @@ class SubjectDetailActivity : AppCompatActivity() {
     }
 
 
+    /**
+     * غلاف الملف: إلا حط الأدمين غلاف بيدو كنستعملوه، وإلا كنشتقو الرابط من معرّف الملف.
+     * إلا جربناه قبل وما لقيناهش، ما كنعاودوش نطلبوه.
+     */
+    private fun coverUrlFor(p: PdfDocument): String {
+        if (p.coverImageUrl.isNotBlank()) return p.coverImageUrl
+        if (com.etudiantsdroitmaroc.app.utils.PdfCovers.isMissing(this, p.id)) return ""
+        return com.etudiantsdroitmaroc.app.utils.PdfCovers.derivedUrl(p.id)
+    }
+
     private fun render() {
         adapter.submitList(pdfs.map { p ->
             val downloaded = downloadedIds.contains(p.id)
@@ -147,7 +160,7 @@ class SubjectDetailActivity : AppCompatActivity() {
                 title = p.title,
                 meta = sizeLabel(p) + if (downloaded) " · محمل" else "",
                 downloaded = downloaded,
-                coverUrl = p.coverImageUrl
+                coverUrl = coverUrlFor(p)
             )
         })
     }

@@ -31,7 +31,9 @@ data class PdfCardItem(
  */
 class PdfCardAdapter(
     private val onClick: (PdfCardItem) -> Unit,
-    private val onDownload: (PdfCardItem) -> Unit
+    private val onDownload: (PdfCardItem) -> Unit,
+    /** كيتنادى مرة وحدة ملي الغلاف ما كيتلقاش، باش ما نعاودوش نطلبو */
+    private val onCoverMissing: (String) -> Unit = {}
 ) : ListAdapter<PdfCardItem, PdfCardAdapter.VH>(Diff) {
 
     class VH(val b: ItemPdfCardBinding) : RecyclerView.ViewHolder(b.root)
@@ -75,6 +77,7 @@ class PdfCardAdapter(
                     e: GlideException?, model: Any?, target: Target<Drawable>, isFirstResource: Boolean
                 ): Boolean {
                     showPlain(b)
+                    onCoverMissing(item.id)
                     return false
                 }
 
