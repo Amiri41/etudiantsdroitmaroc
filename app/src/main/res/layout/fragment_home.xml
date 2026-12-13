@@ -11,13 +11,6 @@
         android:id="@+id/header"
         layout="@layout/view_app_header" />
 
-    <!-- بانر AdMob فوق، والإعلان الخاص بالأدمين كيجي مباشرة تحته -->
-    <FrameLayout
-        android:id="@+id/bannerAdContainer"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="4dp"
-        android:layout_marginBottom="4dp" />
 
     <!-- أسطر الرئيسية: الأقسام وأماكن الإعلانات، بالترتيب اللي كيجي من لوحة التحكم -->
     <androidx.recyclerview.widget.RecyclerView

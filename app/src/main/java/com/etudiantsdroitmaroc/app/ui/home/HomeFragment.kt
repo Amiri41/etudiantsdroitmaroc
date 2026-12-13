@@ -22,7 +22,6 @@ import com.etudiantsdroitmaroc.app.ui.common.NavItem
 import com.etudiantsdroitmaroc.app.ui.subject.SubjectDetailActivity
 import com.etudiantsdroitmaroc.app.ui.videos.VideosHomeActivity
 import com.etudiantsdroitmaroc.app.utils.AdsConfig
-import com.etudiantsdroitmaroc.app.utils.BannerAdHelper
 import com.google.firebase.firestore.Source
 import com.google.firebase.firestore.ktx.firestore
 import com.google.firebase.ktx.Firebase
@@ -68,8 +67,6 @@ class HomeFragment : Fragment() {
         // الأنيماسيون ديالنا هي اللي كتحكم فالسطور، بلا ما تزيد حركة ديال الـ RecyclerView
         binding.homeRowsList.itemAnimator = null
         binding.homeRowsList.adapter = rowsAdapter
-
-        BannerAdHelper.attach(requireContext(), binding.bannerAdContainer)
 
         viewLifecycleOwner.lifecycleScope.launch {
             // قراية وحدة: الترتيب المحفوظ من لوحة التحكم (كاش أولا، وإلا السيرفر)
@@ -242,7 +239,7 @@ class HomeFragment : Fragment() {
     }
 
     companion object {
-        private val DEFAULT_ORDER = listOf("private", "public", "videos", "research")
+        private val DEFAULT_ORDER = listOf("private", "public", "ad1", "videos", "research")
     }
 
     override fun onDestroyView() {
