@@ -15,6 +15,7 @@ import com.etudiantsdroitmaroc.app.data.remote.PdfRepository
 import com.etudiantsdroitmaroc.app.databinding.ActivityPdfViewerBinding
 import com.etudiantsdroitmaroc.app.ui.common.AppDialog
 import com.etudiantsdroitmaroc.app.utils.AdManager
+import com.etudiantsdroitmaroc.app.utils.PdfExport
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.asCoroutineDispatcher
@@ -28,6 +29,8 @@ import java.util.concurrent.Executors
 class PdfViewerActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityPdfViewerBinding
+    private var pendingDownload: PdfDocument? = null
+    private var pendingDownloadItem: android.view.MenuItem? = null
     private var renderer: PdfRenderer? = null
     private var descriptor: ParcelFileDescriptor? = null
     private val executor = Executors.newSingleThreadExecutor()
@@ -64,18 +67,22 @@ class PdfViewerActivity : AppCompatActivity() {
         binding.toolbar.inflateMenu(R.menu.menu_pdf_viewer)
         val downloadItem = binding.toolbar.menu.findItem(R.id.action_download)
         downloadItem.icon?.mutate()?.setTint(android.graphics.Color.WHITE)
-        downloadItem.isVisible = remoteUrl != null && !pdfId.isNullOrEmpty()
+        // الزر كيبان حتى إلا كان الملف ديجا محمّل داخل التطبيق: باش المستعمل يقدر ياخد نسخة فمجلد Downloads
+        downloadItem.isVisible = !pdfId.isNullOrEmpty()
         binding.toolbar.setOnMenuItemClickListener { item ->
-            if (item.itemId == R.id.action_download && remoteUrl != null && !pdfId.isNullOrEmpty()) {
-                confirmDownload(
-                    PdfDocument(
-                        id = pdfId,
-                        subjectId = intent.getStringExtra("subjectId") ?: "",
-                        title = intent.getStringExtra("title") ?: "",
-                        storageUrl = remoteUrl
-                    ),
-                    downloadItem
+            if (item.itemId == R.id.action_download && !pdfId.isNullOrEmpty()) {
+                val doc = PdfDocument(
+                    id = pdfId,
+                    subjectId = intent.getStringExtra("subjectId") ?: "",
+                    title = intent.getStringExtra("title") ?: "",
+                    storageUrl = remoteUrl.orEmpty()
                 )
+                if (remoteUrl == null) {
+                    // ما كاينش رابط أونلاين: كناخدو النسخة اللي ديجا فالذاكرة الخاصة، بلا إعلان وبلا انترنت
+                    doDownload(doc, downloadItem)
+                } else {
+                    confirmDownload(doc, downloadItem)
+                }
                 true
             } else false
         }
@@ -107,17 +114,97 @@ class PdfViewerActivity : AppCompatActivity() {
             .show()
     }
 
-    private fun doDownload(pdf: PdfDocument, item: android.view.MenuItem) {
+    private fun doDownload(pdf: PdfDocument, item: android.view.MenuItem?) {
+        // قبل أندرويد 10، الحفظ فمجلد Downloads العمومي كيحتاج إذن التخزين
+        if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.Q &&
+            androidx.core.content.ContextCompat.checkSelfPermission(
+                this, android.Manifest.permission.WRITE_EXTERNAL_STORAGE
+            ) != android.content.pm.PackageManager.PERMISSION_GRANTED
+        ) {
+            pendingDownload = pdf
+            pendingDownloadItem = item
+            androidx.core.app.ActivityCompat.requestPermissions(
+                this, arrayOf(android.Manifest.permission.WRITE_EXTERNAL_STORAGE), REQ_WRITE_STORAGE
+            )
+            return
+        }
+        runDownload(pdf, item)
+    }
+
+    override fun onRequestPermissionsResult(
+        requestCode: Int,
+        permissions: Array<out String>,
+        grantResults: IntArray
+    ) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode != REQ_WRITE_STORAGE) return
+        val pdf = pendingDownload
+        val item = pendingDownloadItem
+        pendingDownload = null
+        pendingDownloadItem = null
+        if (pdf == null) return
+        if (grantResults.firstOrNull() == android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            runDownload(pdf, item)
+        } else {
+            Toast.makeText(this, "بلا إذن التخزين ما نقدروش نحفظو الملف فالهاتف", Toast.LENGTH_LONG).show()
+        }
+    }
+
+    private fun runDownload(pdf: PdfDocument, item: android.view.MenuItem?) {
         lifecycleScope.launch {
             Toast.makeText(this@PdfViewerActivity, "جاري التحميل…", Toast.LENGTH_SHORT).show()
-            val result = PdfRepository(applicationContext).downloadForOffline(pdf)
-            if (result.isSuccess) {
-                item.isVisible = false
-                Toast.makeText(this@PdfViewerActivity, "تم التحميل ✅", Toast.LENGTH_SHORT).show()
+            val repo = PdfRepository(applicationContext)
+            val path = if (pdf.storageUrl.isNotBlank()) {
+                repo.downloadForOffline(pdf).getOrNull()
             } else {
+                // الملف ديجا فالذاكرة الخاصة: كنصاوبو غير النسخة اللي كيشوفها المستعمل
+                repo.getLocalPath(pdf.id)?.takeIf { p -> File(p).let { f -> f.exists() && f.length() > 0 } }
+            }
+            if (path == null) {
                 Toast.makeText(this@PdfViewerActivity, "فشل التحميل، تأكد من الانترنت", Toast.LENGTH_SHORT).show()
+                return@launch
+            }
+            // النسخة فالذاكرة الخاصة بقات (القارئ كيقرا منها بلا انترنت)،
+            // وزدنا نسخة ثانية فمجلد Downloads باش المستعمل يلقاها من تطبيق الملفات.
+            val name = PdfExport.fileName(pdf.title, pdf.id)
+            val saved = withContext(Dispatchers.IO) {
+                PdfExport.saveToDownloads(this@PdfViewerActivity, File(path), name)
+            }
+            item?.isVisible = false
+            if (saved != null) {
+                showSavedDialog(name, saved)
+            } else {
+                Toast.makeText(
+                    this@PdfViewerActivity,
+                    "تحمّل داخل التطبيق، لكن الحفظ فمجلد Downloads فشل",
+                    Toast.LENGTH_LONG
+                ).show()
             }
         }
+    }
+
+    private fun showSavedDialog(name: String, uri: android.net.Uri) {
+        AppDialog.Builder(this)
+            .setTitle("تحمّل الملف")
+            .setMessage("لقيتو فـ ${PdfExport.displayLocation(name)}، وتقدر تقراه بلا أنترنت من تطبيق الملفات.")
+            .setPositiveButton("فتح") { _, _ ->
+                // قبل أندرويد 10 الملف كيتحفظ كـfile://، وهاداك ما كيتشاركش مع تطبيقات أخرى،
+                // فكنقولو للمستعمل يفتحو من تطبيق الملفات.
+                if (uri.scheme != "content") {
+                    Toast.makeText(this, "الملف كاين فمجلد Download، حلّو من تطبيق الملفات", Toast.LENGTH_LONG).show()
+                    return@setPositiveButton
+                }
+                try {
+                    val view = android.content.Intent(android.content.Intent.ACTION_VIEW)
+                        .setDataAndType(uri, "application/pdf")
+                        .addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    startActivity(android.content.Intent.createChooser(view, "افتح الملف بـ"))
+                } catch (_: Exception) {
+                    Toast.makeText(this, "ما لقيناش تطبيق كيقرا PDF", Toast.LENGTH_SHORT).show()
+                }
+            }
+            .setNegativeButton("تم", null)
+            .show()
     }
 
     private fun openFile(file: File) {
@@ -255,5 +342,9 @@ class PdfViewerActivity : AppCompatActivity() {
         try { descriptor?.close() } catch (_: Exception) {}
         executor.shutdown()
         super.onDestroy()
+    }
+
+    private companion object {
+        const val REQ_WRITE_STORAGE = 91
     }
 }
