@@ -328,10 +328,10 @@ class ProfileFragment : Fragment() {
             } catch (e: Exception) { 0L }
             val p = posts.toInt()
             val f = friends.toInt()
-            binding.tvPostsStat.text = p.toString() + " " +
-                com.etudiantsdroitmaroc.app.utils.Plural.label(p, "منشور", "منشورات")
-            binding.tvFriendsStat.text = f.toString() + " " +
-                com.etudiantsdroitmaroc.app.utils.Plural.label(f, "صديق", "أصدقاء")
+            binding.tvPostsStat.text = com.etudiantsdroitmaroc.app.utils.Plural
+                .stats(p, "منشور", "منشوران", "منشورات", "منشورا")
+            binding.tvFriendsStat.text = com.etudiantsdroitmaroc.app.utils.Plural
+                .stats(f, "صديق", "صديقان", "أصدقاء", "صديقا")
             binding.tvPostsCount.text = binding.tvPostsStat.text
             binding.tvFriendsCount.text = binding.tvFriendsStat.text
         }
@@ -350,11 +350,11 @@ class ProfileFragment : Fragment() {
         startActivity(i)
     }
 
-    /** منشوراتي: آخر 20 منشور فنفس الصفحة */
+    /** منشوراتي: كل المنشورات، باش العدد اللي فوق يطابق اللي كتشوف بزاف */
     private fun loadMyPosts() {
         val uid = FirebaseAuth.getInstance().currentUser?.uid ?: return
         viewLifecycleOwner.lifecycleScope.launch {
-            val posts = forumRepository.getPostsByAuthor(uid)
+            val posts = forumRepository.getPostsByUser(uid)
             if (::myPostsAdapter.isInitialized) {
                 myPostsAdapter.updateData(posts)
                 binding.tvMyPostsEmpty.visibility = if (posts.isEmpty()) View.VISIBLE else View.GONE

@@ -268,9 +268,9 @@ class UserProfileActivity : AppCompatActivity() {
             val p = posts.toInt()
             val f = friends.toInt()
             binding.tvPostsStat.text = p.toString() + " " +
-                com.etudiantsdroitmaroc.app.utils.Plural.label(p, "منشور", "منشورات")
+                com.etudiantsdroitmaroc.app.utils.Plural.stats(p, "منشور", "منشوران", "منشورات", "منشورا")
             binding.tvFriendsStat.text = f.toString() + " " +
-                com.etudiantsdroitmaroc.app.utils.Plural.label(f, "صديق", "أصدقاء")
+                com.etudiantsdroitmaroc.app.utils.Plural.stats(f, "صديق", "صديقان", "أصدقاء", "صديقا")
             binding.tvPostsCount.text = binding.tvPostsStat.text
             binding.tvFriendsCount.text = binding.tvFriendsStat.text
             // الأصدقاء المشتركون: تقاطع اللائحتين
@@ -286,7 +286,8 @@ class UserProfileActivity : AppCompatActivity() {
                 }
             } catch (e: Exception) { 0 }
             binding.tvMutualCount.text = mutual.toString() + " " +
-                com.etudiantsdroitmaroc.app.utils.Plural.label(mutual, "صديق مشترك", "أصدقاء مشتركين")
+                com.etudiantsdroitmaroc.app.utils.Plural
+                    .stats(mutual, "صديق مشترك", "صديقان مشتركان", "أصدقاء مشتركون", "صديقا مشتركا")
         }
     }
 }
