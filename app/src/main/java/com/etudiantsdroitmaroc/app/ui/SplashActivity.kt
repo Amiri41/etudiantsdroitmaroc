@@ -38,7 +38,10 @@ class SplashActivity : AppCompatActivity() {
             val bars = insets.getInsets(
                 WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
             )
-            top.updatePadding(top = topPad + bars.top)
+            // الشريط الطويل ما كيزحلقش الشعار لتحت بزاف: الحد 24dp باش الدايرة
+            // تبقى دايمة كتغطي الميزان الطباعي اللي فالصورة (كيبدا فـ6.7% من الطول)
+            val capTop = (24 * resources.displayMetrics.density).toInt()
+            top.updatePadding(top = topPad + minOf(bars.top, capTop))
             footer.updatePadding(bottom = footerPad + bars.bottom)
             WindowInsetsCompat.CONSUMED
         }

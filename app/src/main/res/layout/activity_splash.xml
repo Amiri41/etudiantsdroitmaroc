@@ -1,11 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- شاشة البداية: نفس لغة صفحة الدخول والأونبوردينغ — الخلفية المغربية الغامقة،
+     الشعار فدايرة بإطار ذهبي، والاسم بالبيض. المنطق ما تبدلش: 1.5 ثانية وكنمشيو.
+     الدايرة 250dp باش تبان مزيان، وكتغطي الميزان الطباعي اللي فالصورة. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/splashRoot"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
-    android:background="@drawable/bg_login">
+    android:background="@drawable/bg_login_maroc">
 
     <LinearLayout
         android:id="@+id/splashTop"
@@ -13,17 +15,17 @@
         android:layout_height="0dp"
         android:layout_weight="1"
         android:orientation="vertical"
-        android:gravity="center"
+        android:gravity="center_horizontal|top"
         android:paddingStart="28dp"
         android:paddingEnd="28dp">
 
         <ImageView
             android:id="@+id/ivLogo"
-            android:layout_width="190dp"
-            android:layout_height="190dp"
+            android:layout_width="250dp"
+            android:layout_height="250dp"
             android:background="@drawable/bg_logo_circle"
             android:elevation="10dp"
-            android:padding="30dp"
+            android:padding="34dp"
             android:scaleType="fitCenter"
             android:src="@drawable/logo_emblem"
             android:contentDescription="@string/app_name"
@@ -33,25 +35,17 @@
             android:id="@+id/welcomeGroup"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="22dp"
+            android:layout_marginTop="14dp"
             android:orientation="vertical"
             android:gravity="center_horizontal"
             android:alpha="0">
-
-            <ImageView
-                android:layout_width="36dp"
-                android:layout_height="36dp"
-                android:src="@drawable/ic_law_scale"
-                app:tint="@color/gold"
-                android:importantForAccessibility="no" />
 
             <TextView
                 android:id="@+id/tvWelcome"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
                 android:text="مرحبا بيك فـ فضاء القانون"
-                android:textColor="@color/login_title"
+                android:textColor="@color/white"
                 android:textSize="24sp"
                 android:textStyle="bold"
                 android:gravity="center" />
@@ -67,17 +61,20 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"
                 android:text="ÉTUDIANTS EN DROIT MAROC"
-                android:textColor="@color/login_subtitle"
+                android:textColor="@color/onb_text_muted"
                 android:textSize="13sp"
                 android:letterSpacing="0.08"
                 android:gravity="center" />
         </LinearLayout>
     </LinearLayout>
 
+    <!-- بلا الموجة القديمة: الخلفية كتمتد حتى لتحت. البلوك مثبت من الفوق (ماشي فالوسط)
+         باش الشعار يغطي الميزان الطباعي اللي فالصورة على كل المقاسات، وحتى على
+         الأجهزة اللي فيهم شريط حالة طويل (الحد فـSplashActivity).
+         الـid باقي حيت الـinsets كتستعملو -->
     <FrameLayout
         android:id="@+id/splashFooter"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:minHeight="130dp"
-        android:background="@drawable/bg_login_wave" />
+        android:minHeight="0dp" />
 </LinearLayout>
