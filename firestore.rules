@@ -316,10 +316,12 @@ service cloud.firestore {
           request.resource.data.lastSenderUid == request.auth.uid
         ) ||
         (
-          // عضو كيحل المجموعة: كيصفر غير العداد ديالو هو
+          // عضو كيحل المجموعة: كيصفر العداد ديالو ويسجل وقت القراية ديالو
           request.auth.uid in resource.data.memberUids &&
-          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['unreadCounts']) &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['unreadCounts', 'readAt']) &&
           request.resource.data.get('unreadCounts', {}).diff(resource.data.get('unreadCounts', {}))
+            .affectedKeys().hasOnly([request.auth.uid]) &&
+          request.resource.data.get('readAt', {}).diff(resource.data.get('readAt', {}))
             .affectedKeys().hasOnly([request.auth.uid])
         ) ||
         (

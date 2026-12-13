@@ -56,6 +56,15 @@
                 android:textColor="@color/text_primary" />
 
             <ImageView
+                android:id="@+id/ivStatus"
+                android:layout_width="14dp"
+                android:layout_height="14dp"
+                android:layout_gravity="end"
+                android:layout_marginTop="2dp"
+                android:importantForAccessibility="no"
+                android:visibility="gone" />
+
+            <ImageView
                 android:id="@+id/ivMessageImage"
                 android:layout_width="180dp"
                 android:layout_height="180dp"

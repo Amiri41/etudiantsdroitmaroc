@@ -303,6 +303,16 @@ class GroupChatActivity : AppCompatActivity() {
                 }.toMap()
                 typingNames = names.mapNotNull { (k, value) -> (value as? String)?.let { k to it } }.toMap()
                 renderTyping()
+
+                // أوقات القراية: باش تبان ✓✓ ملي يقرا الجميع
+                @Suppress("UNCHECKED_CAST")
+                val readAt = (doc.get("readAt") as? Map<String, Any?>).orEmpty()
+                @Suppress("UNCHECKED_CAST")
+                val members = (doc.get("memberUids") as? List<Any?>).orEmpty()
+                adapter.setReadTimes(
+                    readAt.mapNotNull { (k, value) -> (value as? Number)?.let { k to it.toLong() } }.toMap(),
+                    members.size
+                )
             }
     }
 

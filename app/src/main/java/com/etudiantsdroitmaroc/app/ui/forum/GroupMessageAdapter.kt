@@ -19,6 +19,8 @@ class GroupMessageAdapter(
 ) : RecyclerView.Adapter<GroupMessageAdapter.VH>() {
 
     private val myUid = FirebaseAuth.getInstance().currentUser?.uid.orEmpty()
+    private var readTimes: Map<String, Long> = emptyMap()
+    private var memberCount = 0
 
     inner class VH(val binding: ItemGroupMessageBinding) : RecyclerView.ViewHolder(binding.root)
 
@@ -70,6 +72,25 @@ class GroupMessageAdapter(
             com.etudiantsdroitmaroc.app.utils.LinkifyHelper.setText(holder.binding.tvMessageText, message.text)
         }
 
+        // علامة القراية: ✓✓ ذهبية إلا قراها كل الأعضاء، ✓ رمادية إلا مازال
+        if (isMine) {
+            val others = (memberCount - 1).coerceAtLeast(0)
+            val readCount = readTimes.count { (uid, at) -> uid != myUid && at >= message.sentAt }
+            val all = others > 0 && readCount >= others
+            holder.binding.ivStatus.visibility = View.VISIBLE
+            holder.binding.ivStatus.setImageResource(
+                if (all) R.drawable.ic_tick_double else R.drawable.ic_tick_single
+            )
+            holder.binding.ivStatus.setColorFilter(
+                androidx.core.content.ContextCompat.getColor(
+                    holder.itemView.context,
+                    if (all) R.color.gold_brand else R.color.text_secondary
+                )
+            )
+        } else {
+            holder.binding.ivStatus.visibility = View.GONE
+        }
+
         // الضغطة المطولة كتفتح القائمة (رد / حذف / إبلاغ) فالActivity
         bubble.setOnLongClickListener { v ->
             onLongPress(v, message, isMine)
@@ -78,6 +99,14 @@ class GroupMessageAdapter(
     }
 
     override fun getItemCount() = messages.size
+
+    /** أوقات القراية ديال كل عضو (من وثيقة المجموعة) + عدد الأعضاء */
+    fun setReadTimes(times: Map<String, Long>, members: Int) {
+        if (readTimes == times && memberCount == members) return
+        readTimes = times
+        memberCount = members
+        notifyDataSetChanged()
+    }
 
     /** الأدمين كيتحسب من المجموعة نفسها (منشئ ولا مرفّع)، ماشي من اللي مررنا فالشاشة */
     fun setAdmin(value: Boolean) {

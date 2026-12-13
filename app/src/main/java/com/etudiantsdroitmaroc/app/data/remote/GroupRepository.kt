@@ -186,7 +186,12 @@ class GroupRepository {
     suspend fun markGroupRead(groupId: String) {
         try {
             firestore.collection("forum_groups").document(groupId)
-                .update("unreadCounts.$myUid", 0L).await()
+                .update(
+                    mapOf(
+                        "unreadCounts.$myUid" to 0L,
+                        "readAt.$myUid" to System.currentTimeMillis()
+                    )
+                ).await()
         } catch (e: Exception) {
             if (e is kotlinx.coroutines.CancellationException) throw e
             // ما كنكسرش الشاشة إلا فشل تصفير العداد
