@@ -9,6 +9,7 @@
     android:orientation="horizontal"
     android:gravity="center_vertical"
     android:background="@drawable/bg_home_row"
+    android:elevation="1.5dp"
     android:clickable="true"
     android:focusable="true"
     android:foreground="?attr/selectableItemBackground"
@@ -43,7 +44,7 @@
         android:singleLine="true"
         android:ellipsize="marquee"
         android:marqueeRepeatLimit="marquee_forever"
-        android:textColor="@color/white"
+        android:textColor="@color/text_primary"
         android:textSize="17sp"
         android:textStyle="bold" />
 
@@ -51,6 +52,7 @@
         android:layout_width="18dp"
         android:layout_height="18dp"
         android:src="@drawable/ic_chevron_left"
-        android:alpha="0.65"
+        android:alpha="0.9"
+        app:tint="@color/icon_muted"
         android:importantForAccessibility="no" />
 </LinearLayout>

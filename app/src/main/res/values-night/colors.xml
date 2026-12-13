@@ -13,11 +13,11 @@
     <color name="white">#FFFFFF</color>
 
     <!-- ألوان الخلفية والمحتوى - هادو اللي كيتبدلو فعليا فالوضع الليلي -->
-    <color name="off_white">#121722</color>
-    <color name="text_primary">#F1F3F6</color>
-    <color name="text_secondary">#9CA6B5</color>
-    <color name="card_bg">#1B2130</color>
-    <color name="divider">#2C3444</color>
+    <color name="off_white">#0D1626</color>
+    <color name="text_primary">#E8EEF8</color>
+    <color name="text_secondary">#8C9CB4</color>
+    <color name="card_bg">#16233A</color>
+    <color name="divider">#1E2C44</color>
     <color name="login_title">#FFFFFF</color>
     <color name="login_subtitle">#9DB7E3</color>
     <color name="login_button_text">#FFFFFF</color>
@@ -27,4 +27,18 @@
     <color name="chip_bg">#1A3A66</color>
     <color name="chip_text">#9DC4FF</color>
     <color name="hint_blue">#7DB8FF</color>
+    <!-- ===== أسطح الواجهة فالوضع الليلي ===== -->
+    <color name="canvas">#0D1626</color>
+    <color name="status_bar">#0A1F3D</color>
+    <color name="hdr_start">#0A1F3D</color>
+    <color name="hdr_center">#12305C</color>
+    <color name="hdr_end">#1E4785</color>
+    <color name="hdr_fg">#FFFFFF</color>
+    <color name="hdr_btn_top">#52FFFFFF</color>
+    <color name="hdr_btn_bottom">#1FFFFFFF</color>
+    <color name="hdr_btn_hl">#59FFFFFF</color>
+    <color name="hdr_btn_shadow">#3D041022</color>
+    <color name="icon_muted">#6C7C93</color>
+    <color name="nav_icon">#7D8CA3</color>
+    <color name="ad_dash">#2A3A54</color>
 </resources>

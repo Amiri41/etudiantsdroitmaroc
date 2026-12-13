@@ -11,7 +11,7 @@
         android:height="1dp"
         android:gravity="top">
         <shape android:shape="rectangle">
-            <solid android:color="#E7EDF6" />
+            <solid android:color="@color/divider" />
         </shape>
     </item>
 </layer-list>

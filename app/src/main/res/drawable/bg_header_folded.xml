@@ -21,9 +21,9 @@
                 android:startY="0"
                 android:endX="360"
                 android:endY="0"
-                android:startColor="@color/navy_dark"
-                android:centerColor="@color/navy"
-                android:endColor="@color/navy_light" />
+                android:startColor="@color/hdr_start"
+                android:centerColor="@color/hdr_center"
+                android:endColor="@color/hdr_end" />
         </aapt:attr>
     </path>
 

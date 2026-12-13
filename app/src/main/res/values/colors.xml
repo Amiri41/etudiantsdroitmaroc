@@ -12,7 +12,7 @@
     <color name="white">#FFFFFF</color>
     <color name="onb_text_muted">#D6E2F2</color>
     <color name="off_white">#F7F8FA</color>
-    <color name="text_primary">#1A1A1A</color>
+    <color name="text_primary">#12233D</color>
     <color name="text_secondary">#6B7280</color>
     <color name="card_bg">#FFFFFF</color>
     <color name="divider">#E5E7EB</color>
@@ -26,4 +26,18 @@
     <color name="chip_bg">#E3EEFF</color>
     <color name="chip_text">#1F63D6</color>
     <color name="hint_blue">#2F7BE0</color>
+    <!-- ===== أسطح الواجهة: نفس الأسماء فـvalues-night، فالوضع الليلي كيتبدل كلشي ===== -->
+    <color name="canvas">#F0F2F5</color>
+    <color name="status_bar">#FFFFFF</color>
+    <color name="hdr_start">#FFFFFF</color>
+    <color name="hdr_center">#FFFFFF</color>
+    <color name="hdr_end">#FFFFFF</color>
+    <color name="hdr_fg">#12233D</color>
+    <color name="hdr_btn_top">#F2F4F7</color>
+    <color name="hdr_btn_bottom">#E6EAEF</color>
+    <color name="hdr_btn_hl">#FFFFFF</color>
+    <color name="hdr_btn_shadow">#140A1F3D</color>
+    <color name="icon_muted">#A9B2BF</color>
+    <color name="nav_icon">#8A97A8</color>
+    <color name="ad_dash">#D3D8DF</color>
 </resources>

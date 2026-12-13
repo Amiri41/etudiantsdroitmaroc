@@ -19,27 +19,49 @@ import com.etudiantsdroitmaroc.app.R
  */
 object EdgeToEdgeHelper : Application.ActivityLifecycleCallbacks {
 
+    // الشاشات اللي الهيدر ديالها كيولي فاتح فالوضع النهاري (view_app_header).
+    // اللي مازال ما دوّزناش عليها عندها شريط غامق، فكتحتافظ بأيقونات بيضا حتى يجي دورها.
+    private val lightHeaderScreens = setOf(
+        "MainActivity", "SectionActivity", "UserProfileActivity", "PagesListActivity",
+        "PromoteServiceActivity", "GroupSettingsActivity", "FriendRequestsActivity"
+    )
+
+    // السبلاش والتعريفية والدخول غامقين فالجوج ديال الأوضاع، كيف ما تسنى فيهم
+    private val darkIntroScreens = setOf("SplashActivity", "OnboardingActivity", "LoginActivity")
+
+    @Suppress("DEPRECATION")
     override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) {
         if (activity !is AppCompatActivity) return
         WindowCompat.setDecorFitsSystemWindows(activity.window, false)
-        if (activity.javaClass.simpleName == "LoginActivity" || activity.javaClass.simpleName == "SplashActivity") {
-            // صفحة الدخول كتتكلف بالمسافات بوحدها، وفيها وضع فاتح بأيقونات داكنة
-            val night = (activity.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
-                Configuration.UI_MODE_NIGHT_YES
-            val ctrl = WindowCompat.getInsetsController(activity.window, activity.window.decorView)
-            ctrl.isAppearanceLightStatusBars = !night
+
+        val night = (activity.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
+            Configuration.UI_MODE_NIGHT_YES
+        val name = activity.javaClass.simpleName
+        val ctrl = WindowCompat.getInsetsController(activity.window, activity.window.decorView)
+
+        if (name in darkIntroScreens) {
+            // شاشات غامقة فالجوج: خلفية غامقة وأيقونات بيضا
+            if (name != "SplashActivity") {
+                activity.window.setBackgroundDrawable(
+                    ColorDrawable(ContextCompat.getColor(activity, R.color.navy_dark))
+                )
+            }
+            activity.window.statusBarColor = ContextCompat.getColor(activity, R.color.navy_dark)
+            ctrl.isAppearanceLightStatusBars = false
             ctrl.isAppearanceLightNavigationBars = false
             return
         }
-        // الشعار كيستعمل خلفية خاصة بيه
-        if (activity.javaClass.simpleName != "SplashActivity") {
-            activity.window.setBackgroundDrawable(
-                ColorDrawable(ContextCompat.getColor(activity, R.color.navy_dark))
-            )
-        }
-        val controller = WindowCompat.getInsetsController(activity.window, activity.window.decorView)
-        controller.isAppearanceLightStatusBars = false
-        controller.isAppearanceLightNavigationBars = false
+
+        // شريط الحالة كياخد لون السطح اللي تحته: فاتح فالنهار، غامق فالليل.
+        // ونفس اللون كيتمدد ورا شريط الحالة، حيت المحتوى كيتزحلق لتحت بـbars.top
+        val lightChrome = !night && name in lightHeaderScreens
+        val barColor = ContextCompat.getColor(
+            activity, if (lightChrome) R.color.status_bar else R.color.navy_dark
+        )
+        activity.window.setBackgroundDrawable(ColorDrawable(barColor))
+        activity.window.statusBarColor = barColor
+        ctrl.isAppearanceLightStatusBars = lightChrome
+        ctrl.isAppearanceLightNavigationBars = lightChrome
     }
 
     override fun onActivityStarted(activity: Activity) {

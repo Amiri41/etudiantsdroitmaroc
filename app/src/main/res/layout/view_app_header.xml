@@ -26,7 +26,7 @@
         android:padding="7dp"
         android:src="@drawable/ic_back"
         android:visibility="gone"
-        app:tint="@color/white"
+        app:tint="@color/hdr_fg"
         android:contentDescription="رجوع" />
 
     <TextView
@@ -37,7 +37,7 @@
         android:singleLine="true"
         android:ellipsize="end"
         android:text="الرئيسية"
-        android:textColor="@color/white"
+        android:textColor="@color/hdr_fg"
         android:textSize="17sp"
         android:textStyle="bold" />
 
@@ -51,7 +51,7 @@
         android:padding="7dp"
         android:src="@drawable/ic_more_vert"
         android:visibility="gone"
-        app:tint="@color/white"
+        app:tint="@color/hdr_fg"
         android:contentDescription="خيارات" />
 
     <!-- زر "زيد مجموعة" (كيبان غير فالمنتدى) -->
@@ -64,7 +64,7 @@
         android:padding="7dp"
         android:src="@drawable/ic_group_add"
         android:visibility="gone"
-        app:tint="@color/white"
+        app:tint="@color/hdr_fg"
         android:contentDescription="زيد مجموعة" />
 
     <!-- زر "كتب منشور" (كيبان غير فالمنتدى): ذهبي باش يكون هو الأساسي -->
@@ -87,7 +87,7 @@
         android:background="@drawable/bg_header_btn"
         android:padding="7dp"
         android:src="@drawable/ic_search"
-        app:tint="@color/white"
+        app:tint="@color/hdr_fg"
         android:contentDescription="بحث" />
 
     <!-- زر "زيد صديق" (كيبان غير فالأصدقاء): ذهبي بحال زر النشر فالمنتدى -->
