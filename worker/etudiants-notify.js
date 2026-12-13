@@ -182,13 +182,22 @@ async function getDatastoreToken(serviceAccount) {
 
 // قراءة وثيقة بحساب الخدمة. إلا فشلت، كنرجعو null وما كنمنعوش الإشعار
 async function fsGetAsAdmin(projectId, path, serviceAccount) {
-  const token = await getDatastoreToken(serviceAccount);
-  const res = await fetch(
-    `https://firestore.googleapis.com/v1/projects/${projectId}/databases/(default)/documents/${path}`,
-    { headers: { Authorization: "Bearer " + token } }
-  );
-  if (!res.ok) return null;
-  return await res.json();
+  // أي خطأ هنا (توكن، شبكة، صلاحية) كيرجع null: الإشعار كيمشي عادي ولا ما كيتوقفش
+  try {
+    const token = await getDatastoreToken(serviceAccount);
+    const res = await fetch(
+      `https://firestore.googleapis.com/v1/projects/${projectId}/databases/(default)/documents/${path}`,
+      { headers: { Authorization: "Bearer " + token } }
+    );
+    if (!res.ok) {
+      console.log("fsGetAsAdmin_status", path, res.status);
+      return null;
+    }
+    return await res.json();
+  } catch (e) {
+    console.log("fsGetAsAdmin_error", path, (e && e.message) || String(e));
+    return null;
+  }
 }
 
 function boolField(doc, name) {
@@ -282,6 +291,9 @@ async function handleGroupChat(body, caller, idToken, sa) {
   const targets = members.filter((u) => u && u !== caller.uid).slice(0, 60);
   let sent = 0;
   for (const uid of targets) {
+    // إلا كان العضو كاتم المجموعة، ما كنصيفطوش ليه (قراية وحدة لكل عضو، ولو فشلت كيمشي الإشعار)
+    const prefs = await fsGetAsAdmin(sa.project_id, `users/${uid}/chat_settings/${groupId}`, sa);
+    if (boolField(prefs, "muted")) continue;
     const userDoc = await fsGet(sa.project_id, `users/${uid}`, idToken);
     const token = strField(userDoc, "fcmToken");
     if (!token) continue;
