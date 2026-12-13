@@ -135,7 +135,8 @@ data class UserProfile(
     var university: String = "",
     var level: String = "",
     var isOnline: Boolean = false,   // قديم: الحالة دابا فـ presence/{uid}
-    var lastSeen: Long = 0L
+    var lastSeen: Long = 0L,
+    var coverUrl: String = ""        // صورة الغلاف فالبروفايل (فارغة = الشريط الكحلي)
 )
 
 /** بانر/إعلان كيتحكم فيه الأدمين، كيبان للمستخدم ملي يحل التطبيق */

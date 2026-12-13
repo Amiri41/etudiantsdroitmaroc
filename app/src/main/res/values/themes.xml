@@ -21,4 +21,13 @@
         <item name="android:windowAnimationStyle">@android:style/Animation.Activity</item>
         <item name="android:windowDisablePreview">true</item>
     </style>
+
+    <!-- الغلاف: مدوّر غير من التحت -->
+    <style name="ShapeCoverBottom">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSizeTopLeft">0dp</item>
+        <item name="cornerSizeTopRight">0dp</item>
+        <item name="cornerSizeBottomLeft">18dp</item>
+        <item name="cornerSizeBottomRight">18dp</item>
+    </style>
 </resources>

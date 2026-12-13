@@ -1,5 +1,7 @@
 package com.etudiantsdroitmaroc.app.ui.profile
 
+import com.etudiantsdroitmaroc.app.utils.ImageUploader
+import androidx.activity.result.contract.ActivityResultContracts
 import android.content.Intent
 import android.os.Bundle
 import android.view.LayoutInflater
@@ -32,6 +34,13 @@ class ProfileFragment : Fragment() {
         return binding.root
     }
 
+    private lateinit var myPostsAdapter: com.etudiantsdroitmaroc.app.ui.forum.ForumFeedAdapter
+    private val forumRepository = com.etudiantsdroitmaroc.app.data.remote.ForumRepository()
+
+    private val pickCoverLauncher = registerForActivityResult(
+        ActivityResultContracts.GetContent()
+    ) { uri -> uri?.let { uploadCover(it) } }
+
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
@@ -41,6 +50,10 @@ class ProfileFragment : Fragment() {
 
 
         binding.ivCameraBadge.setOnClickListener { binding.btnEditProfile.performClick() }
+        // الغلاف: كتكليكي عليه وكتبدلو (غير فالبروفايل ديالك)
+        binding.coverBox.setOnClickListener { pickCoverLauncher.launch("image/*") }
+        binding.ivCoverEdit.setOnClickListener { pickCoverLauncher.launch("image/*") }
+        binding.tvBadge.text = "طالب قانون"
         binding.btnEditProfile.setOnClickListener {
             startActivity(Intent(requireContext(), com.etudiantsdroitmaroc.app.ui.profile.EditProfileActivity::class.java))
         }
@@ -48,6 +61,30 @@ class ProfileFragment : Fragment() {
         binding.btnPages.setOnClickListener {
             startActivity(Intent(requireContext(), com.etudiantsdroitmaroc.app.ui.pages.PagesListActivity::class.java))
         }
+
+        // صفوف رقيقة: معلومات / الأصدقاء
+        binding.btnRowInfo.setOnClickListener { binding.btnEditProfile.performClick() }
+        binding.btnRowFriends.setOnClickListener {
+            (activity as? com.etudiantsdroitmaroc.app.ui.MainActivity)
+                ?.findViewById<com.google.android.material.bottomnavigation.BottomNavigationView>(
+                    com.etudiantsdroitmaroc.app.R.id.bottom_nav
+                )?.selectedItemId = com.etudiantsdroitmaroc.app.R.id.friendsFragment
+        }
+
+        // منشوراتي فنفس الصفحة، بنفس كارط المنشور
+        myPostsAdapter = com.etudiantsdroitmaroc.app.ui.forum.ForumFeedAdapter(
+            requireContext(),
+            emptyList(),
+            onLikeClick = { post -> likePost(post) },
+            onEditClick = { post -> openPostDetail(post) },
+            onDeleteClick = { post -> openPostDetail(post) },
+            onReportClick = { post -> openPostDetail(post) },
+            onBlockClick = { post -> openPostDetail(post) }
+        )
+        binding.rvMyPosts.layoutManager =
+            androidx.recyclerview.widget.LinearLayoutManager(requireContext())
+        binding.rvMyPosts.adapter = myPostsAdapter
+        loadMyPosts()
 
         binding.btnMyPosts.setOnClickListener {
             val myUid = FirebaseAuth.getInstance().currentUser?.uid
@@ -233,9 +270,17 @@ class ProfileFragment : Fragment() {
                         profile.level.takeIf { it.isNotEmpty() }
                     )
                     binding.tvUniversityLevel.text = parts.joinToString(" · ")
+                    binding.tvInfoState.text = parts.joinToString(" · ")
                     if (profile.photoUrl.isNotEmpty()) {
                         Glide.with(this@ProfileFragment).load(profile.photoUrl).into(binding.ivProfilePhoto)
                     }
+                    // الغلاف: إلا ما كانش، كيبقى الشريط الكحلي
+                    if (profile.coverUrl.isNotEmpty()) {
+                        Glide.with(this@ProfileFragment).load(profile.coverUrl).into(binding.ivCover)
+                    } else {
+                        binding.ivCover.setImageDrawable(null)
+                    }
+                    loadProfileStats(user.uid)
                 }
             } catch (_: Exception) {
             }
@@ -245,5 +290,72 @@ class ProfileFragment : Fragment() {
     override fun onDestroyView() {
         super.onDestroyView()
         _binding = null
+    }
+
+    /** الغلاف: نفس مسار رفع صور المنشورات (ImageUploader -> Worker -> imgbb) */
+    private fun uploadCover(uri: android.net.Uri) {
+        val user = FirebaseAuth.getInstance().currentUser ?: return
+        viewLifecycleOwner.lifecycleScope.launch {
+            android.widget.Toast.makeText(requireContext(), "كنرفعو الغلاف...", android.widget.Toast.LENGTH_SHORT).show()
+            ImageUploader.uploadImage(requireContext(), uri)
+                .onSuccess { url ->
+                    try {
+                        Firebase.firestore.collection("users").document(user.uid)
+                            .update("coverUrl", url).await()
+                        Glide.with(this@ProfileFragment).load(url).into(binding.ivCover)
+                        android.widget.Toast.makeText(requireContext(), "تبدل الغلاف", android.widget.Toast.LENGTH_SHORT).show()
+                    } catch (e: Exception) {
+                        android.widget.Toast.makeText(requireContext(), "ماقدرناش نسجلو الغلاف", android.widget.Toast.LENGTH_LONG).show()
+                    }
+                }
+                .onFailure {
+                    android.widget.Toast.makeText(requireContext(), "ماقدرناش نرفعو الصورة", android.widget.Toast.LENGTH_LONG).show()
+                }
+        }
+    }
+
+    /** الأرقام ديال البروفايل: عدد المنشورات وعدد الأصدقاء */
+    private fun loadProfileStats(uid: String) {
+        viewLifecycleOwner.lifecycleScope.launch {
+            val posts = ForumRepository().countPostsByAuthor(uid) ?: 0L
+            val friends = try {
+                com.google.firebase.firestore.FirebaseFirestore.getInstance()
+                    .collection("users").document(uid).collection("friends")
+                    .count().get(com.google.firebase.firestore.AggregateSource.SERVER).await().count
+            } catch (e: Exception) { 0L }
+            val p = posts.toInt()
+            val f = friends.toInt()
+            binding.tvPostsStat.text = p.toString() + " " +
+                com.etudiantsdroitmaroc.app.utils.Plural.label(p, "منشور", "منشورات")
+            binding.tvFriendsStat.text = f.toString() + " " +
+                com.etudiantsdroitmaroc.app.utils.Plural.label(f, "صديق", "أصدقاء")
+            binding.tvPostsCount.text = binding.tvPostsStat.text
+            binding.tvFriendsCount.text = binding.tvFriendsStat.text
+        }
+    }
+
+    private fun likePost(post: com.etudiantsdroitmaroc.app.data.model.Post) {
+        viewLifecycleOwner.lifecycleScope.launch {
+            forumRepository.toggleLike(post.id)
+            loadMyPosts()
+        }
+    }
+
+    private fun openPostDetail(post: com.etudiantsdroitmaroc.app.data.model.Post) {
+        val i = Intent(requireContext(), com.etudiantsdroitmaroc.app.ui.forum.CommentsActivity::class.java)
+        i.putExtra("postId", post.id)
+        startActivity(i)
+    }
+
+    /** منشوراتي: آخر 20 منشور فنفس الصفحة */
+    private fun loadMyPosts() {
+        val uid = FirebaseAuth.getInstance().currentUser?.uid ?: return
+        viewLifecycleOwner.lifecycleScope.launch {
+            val posts = forumRepository.getPostsByAuthor(uid)
+            if (::myPostsAdapter.isInitialized) {
+                myPostsAdapter.updateData(posts)
+                binding.tvMyPostsEmpty.visibility = if (posts.isEmpty()) View.VISIBLE else View.GONE
+            }
+        }
     }
 }

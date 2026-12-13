@@ -182,6 +182,37 @@ class ForumRepository {
     }
 
     /** عدد منشورات لائحة أصدقاء (whereIn كيقبل 30 فالمكسيموم، كنقسمو لفرق) */
+    /** منشورات عضو واحد، من الجديد للقديم (نفس الـ index المركب: authorUid + createdAt) */
+    suspend fun getPostsByAuthor(uid: String, limit: Long = 20L): List<Post> {
+        return try {
+            firestore.collection("posts")
+                .whereEqualTo("authorUid", uid)
+                .orderBy("createdAt", Query.Direction.DESCENDING)
+                .limit(limit)
+                .getFast()
+                .toObjects<Post>()
+        } catch (e: Exception) {
+            if (e is kotlinx.coroutines.CancellationException) throw e
+            android.util.Log.e("EDM", "posts by author failed: ${e.message}", e)
+            emptyList()
+        }
+    }
+
+    /** عدد منشورات عضو واحد (عداد فقط، بلا ما نقراو المنشورات) */
+    suspend fun countPostsByAuthor(uid: String): Long? {
+        return try {
+            firestore.collection("posts")
+                .whereEqualTo("authorUid", uid)
+                .count()
+                .get(com.google.firebase.firestore.AggregateSource.SERVER)
+                .await()
+                .count
+        } catch (e: Exception) {
+            if (e is kotlinx.coroutines.CancellationException) throw e
+            null
+        }
+    }
+
     suspend fun countPostsByAuthors(uids: Set<String>): Long? {
         if (uids.isEmpty()) return 0L
         var total = 0L

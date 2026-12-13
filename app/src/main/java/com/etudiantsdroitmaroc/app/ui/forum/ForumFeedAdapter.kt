@@ -46,10 +46,12 @@ class ForumFeedAdapter(
     private val blue = android.graphics.Color.parseColor("#2F7BE0")
     private val grey = androidx.core.content.ContextCompat.getColor(context, com.etudiantsdroitmaroc.app.R.color.text_secondary)
 
-    private fun applyLikeState(binding: ItemPostBinding, liked: Boolean) {
+    private fun applyLikeState(binding: ItemPostBinding, liked: Boolean, likesCount: Int) {
         val c = if (liked) blue else grey
         val r = if (liked) reactions[binding.btnLike.tag as? String ?: ""] ?: "👍" else "👍"
-        binding.tvLikeLabel.text = if (liked && r != "👍") r else "إعجاب"
+        binding.tvLikeLabel.text = if (liked && r != "👍") r else com.etudiantsdroitmaroc.app.utils.Plural.label(
+            likesCount, "إعجاب", "إعجابات"
+        )
         binding.ivLikeIcon.imageTintList = android.content.res.ColorStateList.valueOf(c)
         binding.tvLikeLabel.setTextColor(c)
         binding.btnLike.backgroundTintList = android.content.res.ColorStateList.valueOf(
@@ -67,7 +69,7 @@ class ForumFeedAdapter(
                 if (doc.exists()) {
                     likedIds.add(post.id)
                     reactions[post.id] = doc.getString("reaction") ?: "👍"
-                    if (binding.btnLike.tag == post.id) applyLikeState(binding, true)
+                    if (binding.btnLike.tag == post.id) applyLikeState(binding, true, post.likesCount)
                 }
             }
             .addOnFailureListener { likeChecked.remove(post.id) }
@@ -106,8 +108,13 @@ class ForumFeedAdapter(
         binding.tvTime.text = DateUtils.getRelativeTimeSpanString(post.createdAt)
         bindCategory(binding, post)
         binding.tvCommentsCount.text = post.commentsCount.toString()
+        binding.tvCommentLabel.text = com.etudiantsdroitmaroc.app.utils.Plural.label(
+            post.commentsCount, "تعليق", "تعليقات"
+        )
+        binding.tvShareLabel.text = "مشاركة"
         binding.btnLike.tag = post.id
-        applyLikeState(binding, likedIds.contains(post.id))
+        binding.tvLikesCount.text = post.likesCount.toString()
+        applyLikeState(binding, likedIds.contains(post.id), post.likesCount)
         checkLiked(post, binding)
         binding.ivVerified.visibility =
             if (OfficialAccounts.isOfficial(post.authorUid)) android.view.View.VISIBLE else android.view.View.GONE
@@ -182,7 +189,7 @@ class ForumFeedAdapter(
                 reactions[post.id] = emoji
                 if (!wasLiked) post.likesCount += 1
                 binding.tvLikesCount.text = post.likesCount.toString()
-                applyLikeState(binding, true)
+                applyLikeState(binding, true, post.likesCount)
                 onReact(post, emoji)
             }
             true
@@ -193,7 +200,7 @@ class ForumFeedAdapter(
             if (nowLiked) { likedIds.add(post.id); reactions[post.id] = "👍"; post.likesCount += 1 }
             else { likedIds.remove(post.id); reactions.remove(post.id); post.likesCount = maxOf(0, post.likesCount - 1) }
             binding.tvLikesCount.text = post.likesCount.toString()
-            applyLikeState(binding, nowLiked)
+            applyLikeState(binding, nowLiked, post.likesCount)
             onLikeClick(post)
         }
 

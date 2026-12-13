@@ -1,5 +1,6 @@
 package com.etudiantsdroitmaroc.app.ui.userprofile
 
+import kotlinx.coroutines.tasks.await
 import android.content.Intent
 import android.os.Bundle
 import android.view.View
@@ -44,6 +45,7 @@ class UserProfileActivity : AppCompatActivity() {
         if (targetUid == myUid) {
             // ماشي منطقي تشوف "إضافة صديق" لراسك
             binding.rowActions.visibility = View.GONE
+            binding.btnRowMutual.visibility = View.GONE
             binding.btnAddFriend.visibility = View.GONE
             binding.btnMessage.visibility = View.GONE
             binding.header.tvHeaderTitle.text = "حسابي الشخصي"
@@ -110,6 +112,9 @@ class UserProfileActivity : AppCompatActivity() {
         loadProfile()
         loadUserPosts()
 
+        binding.btnRowPosts.setOnClickListener {
+            binding.scroll.smoothScrollTo(0, binding.tvPostsTitle.top)
+        }
         binding.btnAddFriend.setOnClickListener { addFriend() }
         binding.btnMessage.setOnClickListener { openChat() }
     }
@@ -178,11 +183,18 @@ class UserProfileActivity : AppCompatActivity() {
                         binding.header.tvHeaderTitle.text = profile.name
                     }
                     binding.tvName.text = profile.name
+                    if (profile.coverUrl.isNotEmpty()) {
+                        Glide.with(this@UserProfileActivity).load(profile.coverUrl).into(binding.ivCover)
+                    } else {
+                        binding.ivCover.setImageDrawable(null)
+                    }
+                    loadProfileStats(targetUid)
                     val parts = listOfNotNull(
                         profile.university.takeIf { it.isNotEmpty() },
                         profile.level.takeIf { it.isNotEmpty() }
                     )
                     binding.tvUniversityLevel.text = parts.joinToString(" · ")
+                    binding.tvInfoState.text = parts.joinToString(" · ")
                     if (profile.photoUrl.isNotEmpty()) {
                         Glide.with(this@UserProfileActivity).load(profile.photoUrl).into(binding.ivPhoto)
                     }
@@ -241,6 +253,40 @@ class UserProfileActivity : AppCompatActivity() {
             intent.putExtra("otherName", targetName)
             intent.putExtra("otherUid", targetUid)
             startActivity(intent)
+        }
+    }
+
+    /** الأرقام ديال البروفايل: عدد المنشورات وعدد الأصدقاء */
+    private fun loadProfileStats(uid: String) {
+        lifecycle.lifecycleScope.launch {
+            val posts = ForumRepository().countPostsByAuthor(uid) ?: 0L
+            val friends = try {
+                com.google.firebase.firestore.FirebaseFirestore.getInstance()
+                    .collection("users").document(uid).collection("friends")
+                    .count().get(com.google.firebase.firestore.AggregateSource.SERVER).await().count
+            } catch (e: Exception) { 0L }
+            val p = posts.toInt()
+            val f = friends.toInt()
+            binding.tvPostsStat.text = p.toString() + " " +
+                com.etudiantsdroitmaroc.app.utils.Plural.label(p, "منشور", "منشورات")
+            binding.tvFriendsStat.text = f.toString() + " " +
+                com.etudiantsdroitmaroc.app.utils.Plural.label(f, "صديق", "أصدقاء")
+            binding.tvPostsCount.text = binding.tvPostsStat.text
+            binding.tvFriendsCount.text = binding.tvFriendsStat.text
+            // الأصدقاء المشتركون: تقاطع اللائحتين
+            val mutual = try {
+                val db = com.google.firebase.firestore.FirebaseFirestore.getInstance()
+                val myUid = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.uid
+                if (myUid == null || myUid == uid) 0 else {
+                    val mine = db.collection("users").document(myUid)
+                        .collection("friends").get().await().documents.map { it.id }.toSet()
+                    val theirs = db.collection("users").document(uid)
+                        .collection("friends").get().await().documents.map { it.id }.toSet()
+                    mine.intersect(theirs).size
+                }
+            } catch (e: Exception) { 0 }
+            binding.tvMutualCount.text = mutual.toString() + " " +
+                com.etudiantsdroitmaroc.app.utils.Plural.label(mutual, "صديق مشترك", "أصدقاء مشتركين")
         }
     }
 }
