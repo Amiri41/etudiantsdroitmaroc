@@ -15,6 +15,22 @@
         app:titleTextColor="@color/white"
         app:navigationIcon="@drawable/ic_back" />
 
+    <!-- زر "شوف المزيد": كيبان فوق اللائحة منين كاين تعليقات أقدم (20 فالصفحة) -->
+    <TextView
+        android:id="@+id/btnLoadMoreComments"
+        android:layout_width="match_parent"
+        android:layout_height="38dp"
+        android:layout_marginStart="8dp"
+        android:layout_marginTop="6dp"
+        android:layout_marginEnd="8dp"
+        android:background="@drawable/bg_post_action"
+        android:gravity="center"
+        android:text="شوف التعليقات الأقدم"
+        android:textColor="#2B6CDF"
+        android:textSize="12.5sp"
+        android:textStyle="bold"
+        android:visibility="gone" />
+
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/rvComments"
         android:layout_width="match_parent"

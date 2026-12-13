@@ -37,6 +37,13 @@ class FriendsFragment : Fragment() {
     private var currentRequests: List<FriendRequest> = emptyList()
     private var isRequestsTab = false
 
+    // ---------- التصفح: 20 فالصفحة، و"شوف المزيد" كتجيب اللي موراها ----------
+    private var peopleCursor: com.google.firebase.firestore.DocumentSnapshot? = null
+    private var hasMorePeople = false
+    private var loadingPeople = false
+    private var friendUidsCache: Set<String>? = null
+    private val pendingCache = mutableMapOf<String, Boolean>()
+
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         var wasOffline = false
@@ -61,6 +68,7 @@ class FriendsFragment : Fragment() {
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
         })
 
+        binding.btnLoadMorePeople.setOnClickListener { loadCurrentFilter(append = true) }
         loadSuggestions()
     }
 
@@ -69,6 +77,7 @@ class FriendsFragment : Fragment() {
             val filtered = if (query.isBlank()) currentRequests
                 else currentRequests.filter { it.fromName.contains(query, ignoreCase = true) }
             val adapter = FriendRequestAdapter(filtered, ::acceptRequest, ::declineRequest)
+            binding.btnLoadMorePeople.visibility = View.GONE
             binding.rvPeople.adapter = adapter
             binding.tvEmpty.visibility = if (filtered.isEmpty()) View.VISIBLE else View.GONE
         } else {
@@ -85,7 +94,7 @@ class FriendsFragment : Fragment() {
 
     /** كيعاود يحدث الفلتر الحالي: ملي المستعمل يرجع للصفحة ولا ملي يرجع الانترنت */
     private fun reloadCurrent() {
-        loadCurrentFilter()
+        loadCurrentFilter(forceServer = true)
     }
 
     private var currentFilter = FILTER_ALL
@@ -97,12 +106,20 @@ class FriendsFragment : Fragment() {
         loadCurrentFilter()
     }
 
-    private fun loadCurrentFilter() {
+    private fun loadCurrentFilter(append: Boolean = false, forceServer: Boolean = false) {
         when (currentFilter) {
-            FILTER_ALL -> loadSuggestions()
-            FILTER_FRIENDS -> loadFriends()
+            FILTER_ALL -> loadSuggestions(append, forceServer)
+            FILTER_FRIENDS -> loadFriends(append, forceServer)
             FILTER_REQUESTS -> loadRequests()
         }
+    }
+
+    private fun updateLoadMorePeople() {
+        val b = _binding ?: return
+        val show = hasMorePeople && !isRequestsTab && currentPeopleItems.isNotEmpty()
+        b.btnLoadMorePeople.visibility = if (show) View.VISIBLE else View.GONE
+        b.btnLoadMorePeople.isEnabled = !loadingPeople
+        b.btnLoadMorePeople.text = if (loadingPeople) "كنحملو..." else "شوف المزيد"
     }
 
     private fun styleFilterTabs() {
@@ -133,45 +150,93 @@ class FriendsFragment : Fragment() {
         startActivity(intent)
     }
 
-    private fun loadSuggestions() {
+    private fun loadSuggestions(append: Boolean = false, forceServer: Boolean = false) {
+        if (loadingPeople) return
+        loadingPeople = true
+        updateLoadMorePeople()
         viewLifecycleOwner.lifecycleScope.launch {
-            com.etudiantsdroitmaroc.app.utils.cacheThenServer(onError = { e ->
-                android.widget.Toast.makeText(context, com.etudiantsdroitmaroc.app.utils.ErrorUtils.friendly(e), android.widget.Toast.LENGTH_SHORT).show()
-            }) {
-                val allUsers = repository.getAllUsers()
-                val friendUids = repository.getMyFriendsUids()
-
-                val items = allUsers.map { profile ->
-                    val status = when {
-                        friendUids.contains(profile.uid) -> "friend"
-                        else -> "none"
+            try {
+                val page = when {
+                    append -> repository.getUsersPage(peopleCursor, com.google.firebase.firestore.Source.SERVER)
+                    forceServer -> repository.getUsersPage(null, com.google.firebase.firestore.Source.SERVER)
+                    else -> {
+                        // الكاش أولا (بلا قراءات)، وإلا السيرفر
+                        val cached = try {
+                            repository.getUsersPage(null, com.google.firebase.firestore.Source.CACHE)
+                        } catch (e: Exception) {
+                            if (e is kotlinx.coroutines.CancellationException) throw e
+                            null
+                        }
+                        if (cached != null && cached.users.isNotEmpty()) cached
+                        else repository.getUsersPage(null, com.google.firebase.firestore.Source.SERVER)
                     }
-                    PersonItem(profile, status)
                 }
 
-                // نفحصو الطلبات المعلقة (لكل شخص ماشي صديق بعد) بصفة موازية بسيطة
-                val finalItems = coroutineScope {
+                val friendUids = friendUidsCache ?: repository.getMyFriendsUids().also { friendUidsCache = it }
+                val items = page.users.map { profile ->
+                    PersonItem(profile, if (friendUids.contains(profile.uid)) "friend" else "none")
+                }
+
+                // فحص الطلبات المعلقة: مرة وحدة لكل شخص فالجلسة، وغير على اللي فالصفحة (20 كحد أقصى)
+                val checked = coroutineScope {
                     items.map { item ->
                         async {
-                            if (item.status == "none" && repository.hasPendingRequestTo(item.profile.uid)) {
-                                item.copy(status = "pending")
-                            } else item
+                            if (item.status != "none") return@async item
+                            val known = pendingCache[item.profile.uid]
+                            val pending = known ?: repository.hasPendingRequestTo(item.profile.uid)
+                                .also { pendingCache[item.profile.uid] = it }
+                            if (pending) item.copy(status = "pending") else item
                         }
                     }.awaitAll()
                 }
 
-                showPeople(finalItems, PersonMode.SUGGESTION)
+                peopleCursor = page.cursor
+                hasMorePeople = page.hasMore
+                val merged = if (append) (currentPeopleItems + checked).distinctBy { it.profile.uid } else checked
+                showPeople(merged, PersonMode.SUGGESTION)
+            } catch (e: Exception) {
+                if (e is kotlinx.coroutines.CancellationException) throw e
+                android.widget.Toast.makeText(context, com.etudiantsdroitmaroc.app.utils.ErrorUtils.friendly(e), android.widget.Toast.LENGTH_SHORT).show()
+            } finally {
+                loadingPeople = false
+                updateLoadMorePeople()
             }
         }
     }
 
-    private fun loadFriends() {
+    private fun loadFriends(append: Boolean = false, forceServer: Boolean = false) {
+        if (loadingPeople) return
+        loadingPeople = true
+        updateLoadMorePeople()
         viewLifecycleOwner.lifecycleScope.launch {
-            com.etudiantsdroitmaroc.app.utils.cacheThenServer(onError = { e ->
+            try {
+                val fromServer = append || forceServer
+                var page = if (fromServer) {
+                    repository.getFriendUidsPage(if (append) peopleCursor else null, com.google.firebase.firestore.Source.SERVER)
+                } else {
+                    // الكاش أولا (بلا قراءات)
+                    repository.getFriendUidsPage(null, com.google.firebase.firestore.Source.CACHE)
+                }
+                var profiles = repository.getProfiles(
+                    page.uids,
+                    if (fromServer) com.google.firebase.firestore.Source.SERVER else com.google.firebase.firestore.Source.CACHE
+                )
+                if (!fromServer && profiles.isEmpty()) {
+                    // ماكاينش فالكاش: نقراو من السيرفر
+                    page = repository.getFriendUidsPage(null, com.google.firebase.firestore.Source.SERVER)
+                    profiles = repository.getProfiles(page.uids, com.google.firebase.firestore.Source.SERVER)
+                }
+                val items = profiles.map { PersonItem(it, "friend") }
+                peopleCursor = page.cursor
+                hasMorePeople = page.hasMore
+                val merged = if (append) (currentPeopleItems + items).distinctBy { it.profile.uid } else items
+                showPeople(merged, PersonMode.FRIEND)
+            } catch (e: Exception) {
+                if (e is kotlinx.coroutines.CancellationException) throw e
                 android.widget.Toast.makeText(context, com.etudiantsdroitmaroc.app.utils.ErrorUtils.friendly(e), android.widget.Toast.LENGTH_SHORT).show()
-            }) {
-                val friends = repository.getMyFriends()
-                showPeople(friends.map { PersonItem(it, "friend") }, PersonMode.FRIEND)
+            } finally {
+                loadingPeople = false
+                updateLoadMorePeople()
             }
         }
     }
@@ -180,6 +245,7 @@ class FriendsFragment : Fragment() {
         isRequestsTab = false
         currentPeopleItems = items
         currentPeopleMode = mode
+        updateLoadMorePeople()
         val query = binding.etSearch.text?.toString().orEmpty()
         val filtered = if (query.isBlank()) items
             else items.filter { it.profile.name.contains(query, ignoreCase = true) }

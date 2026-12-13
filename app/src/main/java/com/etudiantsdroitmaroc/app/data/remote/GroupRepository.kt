@@ -34,11 +34,23 @@ class GroupRepository {
         return docRef.id
     }
 
-    suspend fun getGroups(): List<ForumGroup> {
-        val snapshot = firestore.collection("forum_groups")
+    /** المجموعات: الكاش أولا (بلا قراءات)، وإلا السيرفر */
+    suspend fun getGroups(source: com.google.firebase.firestore.Source? = null): List<ForumGroup> {
+        val q = firestore.collection("forum_groups")
             .orderBy("createdAt", Query.Direction.DESCENDING)
-            .getFast()
+        val snapshot = if (source != null) q.get(source).await() else q.getFast()
         return snapshot.toObjects()
+    }
+
+    /** أول تحميل: كاش، وإلا سيرفر */
+    suspend fun getGroupsCachedFirst(): List<ForumGroup> {
+        val cached = try {
+            getGroups(com.google.firebase.firestore.Source.CACHE)
+        } catch (e: Exception) {
+            if (e is kotlinx.coroutines.CancellationException) throw e
+            emptyList()
+        }
+        return if (cached.isNotEmpty()) cached else getGroups(com.google.firebase.firestore.Source.SERVER)
     }
 
     suspend fun joinGroup(groupId: String) {

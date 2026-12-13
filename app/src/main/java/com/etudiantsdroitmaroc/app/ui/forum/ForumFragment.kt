@@ -85,7 +85,7 @@ class ForumFragment : Fragment() {
         super.onViewCreated(view, savedInstanceState)
         var wasOffline = false
         com.etudiantsdroitmaroc.app.utils.NetworkStatus.online.observe(viewLifecycleOwner) { on ->
-            if (on) { if (wasOffline) { wasOffline = false; loadPosts(); loadGroups() } } else wasOffline = true
+            if (on) { if (wasOffline) { wasOffline = false; loadPosts(forceServer = true); loadGroups(forceServer = true) } } else wasOffline = true
         }
 
         adapter = ForumFeedAdapter(
@@ -93,8 +93,8 @@ class ForumFragment : Fragment() {
             onLikeClick = { post ->
                 viewLifecycleOwner.lifecycleScope.launch {
                     try {
+                        // بلا ما نعاودو نقراو الفيد: الإعجاب كيتبدل فورا فالشاشة (optimistic)
                         repository.toggleLike(post.id)
-                        loadPosts()
                     } catch (e: Exception) {
             if (e is kotlinx.coroutines.CancellationException) throw e
                         Toast.makeText(context, com.etudiantsdroitmaroc.app.utils.ErrorUtils.friendly(e), Toast.LENGTH_SHORT).show()
@@ -121,24 +121,15 @@ class ForumFragment : Fragment() {
             onBlockClick = { post ->
                 ReportDialog.confirmBlock(
                     requireContext(), lifecycleScope, post.authorUid, post.authorName
-                ) { loadPosts() }
+                ) { loadPosts(forceServer = true) }
             }
         )
         binding.rvPosts.layoutManager = LinearLayoutManager(context)
         binding.rvPosts.setHasFixedSize(true)
         binding.rvPosts.adapter = adapter
-        binding.swipePosts.setOnRefreshListener { postLimit = 50L; loadPosts() }
-        binding.rvPosts.addOnScrollListener(object : androidx.recyclerview.widget.RecyclerView.OnScrollListener() {
-            override fun onScrolled(rv: androidx.recyclerview.widget.RecyclerView, dx: Int, dy: Int) {
-                val lm = rv.layoutManager as? LinearLayoutManager ?: return
-                if (dy > 0 && !loadingMore && postLimit < 300L &&
-                    lm.findLastVisibleItemPosition() >= lm.itemCount - 4 && lm.itemCount >= postLimit.toInt() - 10) {
-                    loadingMore = true
-                    postLimit += 50L
-                    loadPosts()
-                }
-            }
-        })
+        // pull-to-refresh هو الوحيد اللي كيجبر قراءة من السيرفر
+        binding.swipePosts.setOnRefreshListener { loadPosts(forceServer = true) }
+        binding.btnLoadMorePosts.setOnClickListener { loadPosts(append = true) }
 
         setupFabMenu()
 
@@ -255,6 +246,7 @@ class ForumFragment : Fragment() {
             groupAdapter.updateData(groups)
             b.rvPosts.visibility = View.GONE
             b.rvGroups.visibility = View.VISIBLE
+            b.btnLoadMorePosts.visibility = View.GONE
             showEmpty(groupsLoaded && groups.isEmpty(), R.string.forum_empty_groups)
             return
         }
@@ -285,6 +277,7 @@ class ForumFragment : Fragment() {
         adapter.updateData(posts)
         b.rvPosts.visibility = View.VISIBLE
         b.rvGroups.visibility = View.GONE
+        updateLoadMore()
         showEmpty(
             postsLoaded && posts.isEmpty(),
             if (currentTab == TAB_FRIENDS) R.string.forum_empty_friends else R.string.forum_empty_posts
@@ -319,22 +312,55 @@ class ForumFragment : Fragment() {
         binding.fabMain.animate().rotation(if (open) 45f else 0f).setDuration(150).start()
     }
 
-    private var postLimit = 50L
-    private var loadingMore = false
+    // ---------- التصفح (pagination): 10 منشورات فالصفحة، والمؤشر كيمشي للأقدم ----------
+    private var postCursor: com.google.firebase.firestore.DocumentSnapshot? = null
+    private var hasMorePosts = true
+    private var loadingPosts = false
+    private var blockedLoaded = false
 
-    private fun loadPosts() {
+    /**
+     * [forceServer] = قراءة من السيرفر (غير pull-to-refresh / رجوع الشبكة / بعد حذف).
+     * [append] = الصفحة اللي من بعد المؤشر.
+     * بلا [forceServer] و بلا [append]: الكاش أولا (بلا قراءات)، وإلا السيرفر.
+     */
+    private fun loadPosts(forceServer: Boolean = false, append: Boolean = false) {
+        if (loadingPosts) return
+        loadingPosts = true
         viewLifecycleOwner.lifecycleScope.launch {
-            com.etudiantsdroitmaroc.app.utils.cacheThenServer(onError = { e ->
-                android.widget.Toast.makeText(context, com.etudiantsdroitmaroc.app.utils.ErrorUtils.friendly(e), android.widget.Toast.LENGTH_LONG).show()
-            }) {
-                blockedUids = chatRepository.getBlockedUids()
-                allPosts = repository.getPosts(postLimit).filter { it.authorUid !in blockedUids }
+            try {
+                if (!blockedLoaded || forceServer) {
+                    blockedUids = chatRepository.getBlockedUids()
+                    blockedLoaded = true
+                }
+                val page = if (append) {
+                    repository.getPostsPage(postCursor, com.google.firebase.firestore.Source.SERVER)
+                } else {
+                    repository.getFirstPostsPage(forceServer)
+                }
+                val visible = page.posts.filter { it.authorUid !in blockedUids }
+                allPosts = if (append) (allPosts + visible).distinctBy { it.id } else visible
+                postCursor = page.cursor
+                hasMorePosts = page.hasMore
                 postsLoaded = true
                 applyFilters()
+            } catch (e: Exception) {
+                if (e is kotlinx.coroutines.CancellationException) throw e
+                android.widget.Toast.makeText(context, com.etudiantsdroitmaroc.app.utils.ErrorUtils.friendly(e), android.widget.Toast.LENGTH_LONG).show()
+            } finally {
+                loadingPosts = false
                 _binding?.swipePosts?.isRefreshing = false
-                loadingMore = false
+                updateLoadMore()
             }
         }
+    }
+
+    /** زر "شوف المزيد" كيبان غير إلا كان المزيد وكاين شي حاجة معروضة */
+    private fun updateLoadMore() {
+        val b = _binding ?: return
+        b.btnLoadMorePosts.visibility =
+            if (hasMorePosts && currentTab != TAB_GROUPS && adapter.itemCount > 0) View.VISIBLE else View.GONE
+        b.btnLoadMorePosts.isEnabled = !loadingPosts
+        b.btnLoadMorePosts.text = if (loadingPosts) "كنحملو..." else "شوف المزيد"
     }
 
     private fun showNewPostDialog() {
@@ -484,14 +510,17 @@ class ForumFragment : Fragment() {
             .show()
     }
 
-    private fun loadGroups() {
+    private fun loadGroups(forceServer: Boolean = false) {
         viewLifecycleOwner.lifecycleScope.launch {
-            com.etudiantsdroitmaroc.app.utils.cacheThenServer(onError = { e ->
-                android.widget.Toast.makeText(context, com.etudiantsdroitmaroc.app.utils.ErrorUtils.friendly(e), android.widget.Toast.LENGTH_SHORT).show()
-            }) {
-                allGroups = groupRepository.getGroups()
+            try {
+                // كاش أولا (بلا قراءات)، وإلا السيرفر
+                allGroups = if (forceServer) groupRepository.getGroups(com.google.firebase.firestore.Source.SERVER)
+                            else groupRepository.getGroupsCachedFirst()
                 groupsLoaded = true
                 applyFilters()
+            } catch (e: Exception) {
+                if (e is kotlinx.coroutines.CancellationException) throw e
+                android.widget.Toast.makeText(context, com.etudiantsdroitmaroc.app.utils.ErrorUtils.friendly(e), Toast.LENGTH_SHORT).show()
             }
         }
     }

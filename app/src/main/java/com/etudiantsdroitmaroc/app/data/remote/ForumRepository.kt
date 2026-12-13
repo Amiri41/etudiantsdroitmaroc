@@ -3,7 +3,9 @@ package com.etudiantsdroitmaroc.app.data.remote
 import com.etudiantsdroitmaroc.app.data.model.Comment
 import com.etudiantsdroitmaroc.app.data.model.Post
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.Query
+import com.google.firebase.firestore.Source
 import com.google.firebase.firestore.ktx.firestore
 import com.google.firebase.firestore.ktx.toObjects
 import com.google.firebase.ktx.Firebase
@@ -15,15 +17,70 @@ class ForumRepository {
     private val firestore = Firebase.firestore
     private val auth = FirebaseAuth.getInstance()
 
-    suspend fun getPosts(limit: Long = 50): List<Post> {
-        val snapshot = firestore.collection("posts")
+    companion object {
+        /** حجم صفحة المنشورات: 10 (باش قراءات الخطة المجانية تكفي) */
+        const val PAGE_SIZE = 10L
+
+        /** حجم صفحة التعليقات: 20 */
+        const val COMMENTS_PAGE_SIZE = 20L
+    }
+
+    /** صفحة من المنشورات + مؤشر (آخر مستند) + واش كاين المزيد */
+    data class PostPage(val posts: List<Post>, val cursor: DocumentSnapshot?, val hasMore: Boolean)
+
+    /**
+     * صفحة من 10 منشورات من بعد [cursor].
+     * [source]: CACHE = كتقرا غير من الكاش (بلا ما تتحسب قراءات)، SERVER = من السيرفر، null = getFast.
+     * منشورات المجموعات كتنحى، والمنشور المثبت كيبقى فوق الجميع.
+     */
+    suspend fun getPostsPage(
+        cursor: DocumentSnapshot? = null,
+        source: Source? = null
+    ): PostPage {
+        val base = firestore.collection("posts")
             .orderBy("createdAt", Query.Direction.DESCENDING)
-            .limit(limit)
-            .getFast()
-        // منشورات المجموعات ما كتبانش فالمنشورات العامة، والمنشور المثبت (إعلان الترحيب) كيبقى فوق الجميع
-        return snapshot.toObjects<Post>()
-            .filter { it.groupId.isEmpty() }
-            .sortedByDescending { it.announcement }
+        val want = PAGE_SIZE.toInt()
+        val out = mutableListOf<Post>()
+        var last: DocumentSnapshot? = cursor
+        var hasMore = false
+        var rounds = 0
+        // الدورات: إلا كانو منشورات ديال مجموعات كنعاودو باش نكملو الصفحة
+        while (rounds++ < 5) {
+            val take = (want - out.size) + 1
+            var q = base.limit(take.toLong())
+            last?.let { q = q.startAfter(it) }
+            val docs = (if (source != null) q.get(source).await() else q.getFast()).documents
+            if (docs.isEmpty()) { hasMore = false; break }
+            var full = false
+            for (d in docs) {
+                last = d
+                val post = d.toObject(Post::class.java) ?: continue
+                if (post.groupId.isNotEmpty()) continue
+                if (out.size == want) { hasMore = true; full = true; break }
+                out.add(post)
+            }
+            if (full) break
+            if (docs.size < take) { hasMore = false; break }
+            // كملنا الصفحة وكاين مستند زايد → كاين المزيد (بلا قراءة زايدة)
+            if (out.size >= want) { hasMore = true; break }
+        }
+        return PostPage(out.sortedByDescending { it.announcement }, last, hasMore)
+    }
+
+    /**
+     * الصفحة الأولى: الكاش أولا (بلا قراءات)، وإلا السيرفر.
+     * [forceServer] كيتستعمل غير فالـ pull-to-refresh.
+     */
+    suspend fun getFirstPostsPage(forceServer: Boolean = false): PostPage {
+        if (!forceServer) {
+            try {
+                val cached = getPostsPage(null, Source.CACHE)
+                if (cached.posts.isNotEmpty()) return cached
+            } catch (e: Exception) {
+                if (e is kotlinx.coroutines.CancellationException) throw e
+            }
+        }
+        return getPostsPage(null, Source.SERVER)
     }
 
     /** منشورات مجموعة معينة (مرتبة من الجديد للقديم) */
@@ -150,12 +207,40 @@ class ForumRepository {
             .collection("likes").document(user.uid).getFast()
         return doc.exists()
     }
-    suspend fun getComments(postId: String): List<Comment> {
-        val snapshot = firestore.collection("posts").document(postId)
+    /** صفحة من التعليقات (من الأقدم للأقدم) + مؤشر للأقدم منها */
+    data class CommentPage(val comments: List<Comment>, val cursor: DocumentSnapshot?, val hasMore: Boolean)
+
+    /**
+     * آخر 20 تعليق، مرطبين من القديم للجديد للعرض.
+     * [cursor] كيمشي للأقدم (زر "شوف المزيد").
+     */
+    suspend fun getCommentsPage(
+        postId: String,
+        cursor: DocumentSnapshot? = null,
+        source: Source? = null
+    ): CommentPage {
+        var q = firestore.collection("posts").document(postId)
             .collection("comments")
-            .orderBy("createdAt", Query.Direction.ASCENDING)
-            .getFast()
-        return snapshot.toObjects()
+            .orderBy("createdAt", Query.Direction.DESCENDING)
+            .limit(COMMENTS_PAGE_SIZE + 1)
+        cursor?.let { q = q.startAfter(it) }
+        val docs = (if (source != null) q.get(source).await() else q.getFast()).documents
+        val page = docs.take(COMMENTS_PAGE_SIZE.toInt())
+        val comments = page.mapNotNull { it.toObject(Comment::class.java) }.reversed()
+        return CommentPage(comments, page.lastOrNull(), docs.size > COMMENTS_PAGE_SIZE)
+    }
+
+    /** أول صفحة تعليقات: الكاش أولا، وإلا السيرفر */
+    suspend fun getFirstCommentsPage(postId: String, forceServer: Boolean = false): CommentPage {
+        if (!forceServer) {
+            try {
+                val cached = getCommentsPage(postId, null, Source.CACHE)
+                if (cached.comments.isNotEmpty()) return cached
+            } catch (e: Exception) {
+                if (e is kotlinx.coroutines.CancellationException) throw e
+            }
+        }
+        return getCommentsPage(postId, null, Source.SERVER)
     }
 
     suspend fun addComment(postId: String, content: String, imageUrl: String = ""): Result<Unit> {

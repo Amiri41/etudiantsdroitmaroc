@@ -9,7 +9,10 @@ import com.etudiantsdroitmaroc.app.data.model.FriendRequest
 import com.etudiantsdroitmaroc.app.data.model.UserProfile
 import com.etudiantsdroitmaroc.app.utils.PushNotifier
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.firestore.DocumentSnapshot
+import com.google.firebase.firestore.FieldPath
 import com.google.firebase.firestore.Query
+import com.google.firebase.firestore.Source
 import com.google.firebase.firestore.ktx.firestore
 import com.google.firebase.firestore.ktx.toObject
 import com.google.firebase.firestore.ktx.toObjects
@@ -135,26 +138,56 @@ class ChatRepository {
         batch.commit().await()
     }
 
-    suspend fun getAllUsers(): List<UserProfile> {
+    /** حجم صفحة الأشخاص (اقتراحات/أصدقاء) */
+    private val peoplePageSize = 20L
+
+    data class UsersPage(val users: List<UserProfile>, val cursor: DocumentSnapshot?, val hasMore: Boolean)
+    data class UidsPage(val uids: List<String>, val cursor: DocumentSnapshot?, val hasMore: Boolean)
+
+    /**
+     * صفحة من 20 مستعمل (اقتراحات)، من بعد [cursor].
+     * [source] = CACHE كتقرا من الكاش (بلا قراءات)، وإلا getFast.
+     */
+    suspend fun getUsersPage(
+        cursor: DocumentSnapshot? = null,
+        source: Source? = null
+    ): UsersPage {
+        var q = firestore.collection("users")
+            .orderBy(FieldPath.documentId())
+            .limit(peoplePageSize + 1)
+        cursor?.let { q = q.startAfter(it) }
+        val docs = (if (source != null) q.get(source).await() else q.getFast()).documents
         val blocked = getBlockedUids()
-        val snapshot = firestore.collection("users").getFast()
-        return snapshot.toObjects<UserProfile>().filter { it.uid != myUid && !blocked.contains(it.uid) }
+        val page = docs.take(peoplePageSize.toInt())
+        val users = page.mapNotNull { it.toObject(UserProfile::class.java) }
+            .filter { it.uid != myUid && !blocked.contains(it.uid) }
+        return UsersPage(users, page.lastOrNull(), docs.size > peoplePageSize)
     }
 
-    suspend fun getMyFriendsUids(): Set<String> {
-        val snapshot = firestore.collection("users").document(myUid)
-            .collection("friends").getFast()
-        return snapshot.documents.map { it.id }.toSet()
+    /** صفحة من 20 صديق (معرّفات)، من بعد [cursor] */
+    suspend fun getFriendUidsPage(
+        cursor: DocumentSnapshot? = null,
+        source: Source? = null
+    ): UidsPage {
+        var q = firestore.collection("users").document(myUid)
+            .collection("friends")
+            .orderBy(FieldPath.documentId())
+            .limit(peoplePageSize + 1)
+        cursor?.let { q = q.startAfter(it) }
+        val docs = (if (source != null) q.get(source).await() else q.getFast()).documents
+        val page = docs.take(peoplePageSize.toInt())
+        return UidsPage(page.map { it.id }, page.lastOrNull(), docs.size > peoplePageSize)
     }
 
-    suspend fun getMyFriends(): List<UserProfile> {
-        val friendUids = getMyFriendsUids()
-        if (friendUids.isEmpty()) return emptyList()
+    /** بروفايلات صفحة من الأصدقاء (قراءة لكل واحد) */
+    suspend fun getProfiles(uids: List<String>, source: Source? = null): List<UserProfile> {
+        if (uids.isEmpty()) return emptyList()
         return coroutineScope {
-            friendUids.map { uid ->
+            uids.map { uid ->
                 async {
                     try {
-                        firestore.collection("users").document(uid).getFast()
+                        val ref = firestore.collection("users").document(uid)
+                        (if (source != null) ref.get(source).await() else ref.getFast())
                             .toObject(UserProfile::class.java)
                     } catch (e: Exception) {
                         if (e is kotlinx.coroutines.CancellationException) throw e
@@ -163,6 +196,12 @@ class ChatRepository {
                 }
             }.awaitAll().filterNotNull()
         }
+    }
+
+    suspend fun getMyFriendsUids(): Set<String> {
+        val snapshot = firestore.collection("users").document(myUid)
+            .collection("friends").getFast()
+        return snapshot.documents.map { it.id }.toSet()
     }
 
     suspend fun blockUser(otherUid: String) {

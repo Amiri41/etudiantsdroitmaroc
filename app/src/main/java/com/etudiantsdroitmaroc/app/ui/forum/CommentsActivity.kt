@@ -47,7 +47,8 @@ class CommentsActivity : AppCompatActivity() {
                         )
                     } else {
                         ReportDialog.confirmBlock(this, lifecycleScope, comment.authorUid, comment.authorName) {
-                            loadComments()
+                            // حظر: خاصنا نعاودو نقراو من السيرفر باش يختافي فورا
+                            loadComments(forceServer = true)
                         }
                     }
                 }
@@ -59,18 +60,60 @@ class CommentsActivity : AppCompatActivity() {
         binding.fabSendComment.setOnClickListener { sendComment() }
         binding.btnAttachImage.setOnClickListener { pickImageLauncher.launch("image/*") }
 
+        binding.btnLoadMoreComments.setOnClickListener { loadComments(append = true) }
+
         loadComments()
     }
 
-    private fun loadComments() {
+    // ---------- التصفح: 20 تعليق فالصفحة، و"شوف المزيد" كتجيب اللي قدم منهم ----------
+    private var commentCursor: com.google.firebase.firestore.DocumentSnapshot? = null
+    private var hasMoreComments = false
+    private var loadingComments = false
+    private var loadedComments: List<com.etudiantsdroitmaroc.app.data.model.Comment> = emptyList()
+
+    /**
+     * [append] = الصفحة اللي قدم (كتتزاد فوق).
+     * بلا [append]: الكاش أولا بلا قراءات، وإلا السيرفر.
+     */
+    private fun loadComments(append: Boolean = false, forceServer: Boolean = false) {
+        if (loadingComments) return
+        loadingComments = true
+        updateLoadMoreComments()
         lifecycleScope.launch {
-            com.etudiantsdroitmaroc.app.utils.cacheThenServer(onError = { e ->
+            try {
+                val page = if (append) {
+                    repository.getCommentsPage(postId, commentCursor, com.google.firebase.firestore.Source.SERVER)
+                } else {
+                    repository.getFirstCommentsPage(postId, forceServer)
+                }
+                loadedComments = if (append) {
+                    (page.comments + loadedComments).distinctBy { it.id }
+                } else {
+                    page.comments
+                }
+                commentCursor = page.cursor
+                hasMoreComments = page.hasMore
+                adapter.updateData(loadedComments)
+                if (append) {
+                    // نبقاو فنفس البلاصة: ننزلو لعدد التعليقات اللي تزادو فوق
+                    binding.rvComments.scrollToPosition(page.comments.size)
+                } else {
+                    binding.rvComments.scrollToPosition(maxOf(0, adapter.itemCount - 1))
+                }
+            } catch (e: Exception) {
+                if (e is kotlinx.coroutines.CancellationException) throw e
                 android.widget.Toast.makeText(this@CommentsActivity, com.etudiantsdroitmaroc.app.utils.ErrorUtils.friendly(e), android.widget.Toast.LENGTH_SHORT).show()
-            }) {
-                adapter.updateData(repository.getComments(postId))
-                binding.rvComments.scrollToPosition(maxOf(0, adapter.itemCount - 1))
+            } finally {
+                loadingComments = false
+                updateLoadMoreComments()
             }
         }
+    }
+
+    private fun updateLoadMoreComments() {
+        binding.btnLoadMoreComments.visibility = if (hasMoreComments) android.view.View.VISIBLE else android.view.View.GONE
+        binding.btnLoadMoreComments.isEnabled = !loadingComments
+        binding.btnLoadMoreComments.text = if (loadingComments) "كنحملو..." else "شوف التعليقات الأقدم"
     }
 
     private fun sendComment() {

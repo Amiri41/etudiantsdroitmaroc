@@ -114,11 +114,9 @@ class ChatActivity : AppCompatActivity() {
             override fun beforeTextChanged(s: CharSequence?, st: Int, c: Int, a: Int) {}
             override fun onTextChanged(s: CharSequence?, st: Int, b: Int, c: Int) {}
         })
-        listenTyping()
         applySavedBackground()
-        listenOtherStatus()
         observeLocalMessages()
-        listenForMessages()
+        // الـ listeners كيتشدو فـ onStart وكيتفكو فـ onStop (شوف تحت): ما كتبقاش كتقرا والسكريين مسدود
     }
 
     private val localDao by lazy {
@@ -486,6 +484,28 @@ class ChatActivity : AppCompatActivity() {
         if (::adapter.isInitialized) adapter.setDarkBackground(dark)
     }
 
+    override fun onStart() {
+        super.onStart()
+        // كنشدو الـ listeners غير ملي الشاشة كتبان
+        if (::threadId.isInitialized && messagesListener == null) {
+            listenForMessages()
+            listenOtherStatus()
+            listenTyping()
+        }
+    }
+
+    override fun onStop() {
+        detachListeners()
+        super.onStop()
+    }
+
+    /** كنفكو الـ listeners باش ما يبقاوش كيقراو من Firestore والسكريين مسدود */
+    private fun detachListeners() {
+        messagesListener?.remove(); messagesListener = null
+        statusListener?.remove(); statusListener = null
+        typingListener?.remove(); typingListener = null
+    }
+
     override fun onResume() {
         super.onResume()
         inForeground = true
@@ -500,9 +520,7 @@ class ChatActivity : AppCompatActivity() {
     }
 
     override fun onDestroy() {
-        messagesListener?.remove()
-        statusListener?.remove()
-        typingListener?.remove()
+        detachListeners()
         super.onDestroy()
     }
 }
