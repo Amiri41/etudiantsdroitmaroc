@@ -1,6 +1,8 @@
 name: One-off publish welcome post
 
 on:
+  push:
+    branches: [ one-off-welcome-post ]
   workflow_dispatch:
 
 jobs:
