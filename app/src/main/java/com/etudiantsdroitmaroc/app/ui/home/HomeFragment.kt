@@ -82,9 +82,7 @@ class HomeFragment : Fragment() {
     ) {
         row.tvSectionTitle.text = title
         row.ivSectionIcon.setImageResource(photo)
-        row.cardIcon.strokeColor = android.content.res.ColorStateList.valueOf(
-            android.graphics.Color.parseColor(ringColor)
-        )
+        row.cardIcon.strokeColor = android.graphics.Color.parseColor(ringColor)
         row.root.setOnClickListener { onClick() }
     }
 
