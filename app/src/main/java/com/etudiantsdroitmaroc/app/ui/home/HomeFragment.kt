@@ -2,6 +2,8 @@ package com.etudiantsdroitmaroc.app.ui.home
 
 import android.content.Intent
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -19,6 +21,7 @@ import com.etudiantsdroitmaroc.app.ui.common.NavButtonAdapter
 import com.etudiantsdroitmaroc.app.ui.common.NavItem
 import com.etudiantsdroitmaroc.app.ui.subject.SubjectDetailActivity
 import com.etudiantsdroitmaroc.app.ui.videos.VideosHomeActivity
+import com.etudiantsdroitmaroc.app.utils.AdsConfig
 import com.etudiantsdroitmaroc.app.utils.BannerAdHelper
 import com.google.firebase.firestore.Source
 import com.google.firebase.firestore.ktx.firestore
@@ -38,6 +41,16 @@ class HomeFragment : Fragment() {
     private val appConfigRepository = AppConfigRepository()
     private lateinit var rowsAdapter: HomeRowsAdapter
 
+    // تبديل الإعلان المخصص بالدور: كيوقف فاش الشاشة ما كتكونش باينة (onPause)
+    private val rotateHandler = Handler(Looper.getMainLooper())
+    private val rotateRunnable = object : Runnable {
+        override fun run() {
+            val ctx = context ?: return
+            rowsAdapter.advanceCustomAd()
+            rotateHandler.postDelayed(this, AdsConfig.customRotateSeconds(ctx) * 1000L)
+        }
+    }
+
     override fun onCreateView(
         inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?
     ): View {
@@ -52,6 +65,8 @@ class HomeFragment : Fragment() {
 
         rowsAdapter = HomeRowsAdapter(requireContext())
         binding.homeRowsList.layoutManager = LinearLayoutManager(requireContext())
+        // الأنيماسيون ديالنا هي اللي كتحكم فالسطور، بلا ما تزيد حركة ديال الـ RecyclerView
+        binding.homeRowsList.itemAnimator = null
         binding.homeRowsList.adapter = rowsAdapter
 
         BannerAdHelper.attach(requireContext(), binding.bannerAdContainer)
@@ -61,6 +76,26 @@ class HomeFragment : Fragment() {
             val order = appConfigRepository.getHomeOrder(Source.CACHE)
                 ?: appConfigRepository.getHomeOrder(Source.SERVER)
             rowsAdapter.submit(buildItems(order))
+            startCustomAdRotation()
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (::rowsAdapter.isInitialized) startCustomAdRotation()
+    }
+
+    override fun onPause() {
+        super.onPause()
+        rotateHandler.removeCallbacks(rotateRunnable)
+    }
+
+    /** التبديل كيخدم غير إلا كان أكثر من إعلان مخصص واحد */
+    private fun startCustomAdRotation() {
+        rotateHandler.removeCallbacks(rotateRunnable)
+        val ctx = context ?: return
+        if (rowsAdapter.customAdCount() > 1) {
+            rotateHandler.postDelayed(rotateRunnable, AdsConfig.customRotateSeconds(ctx) * 1000L)
         }
     }
 
@@ -88,12 +123,19 @@ class HomeFragment : Fragment() {
      * الأقسام المخفية ما كترجعش، وأماكن الإعلانات كترجع غير إلا كانت الإعلانات خدامة.
      */
     private fun buildItems(order: List<String>?): List<HomeItem> {
-        val adsOn = com.etudiantsdroitmaroc.app.utils.AdsConfig.feedAdEnabled(requireContext())
+        val ctx = requireContext()
+        val adsOn = AdsConfig.feedAdEnabled(ctx)
+        val customAds = AdsConfig.customAds(ctx)
         val tokens = order?.filter { it.isNotBlank() }?.takeIf { it.isNotEmpty() } ?: DEFAULT_ORDER
         val out = ArrayList<HomeItem>()
         val seen = HashSet<String>()
         tokens.forEach { token ->
-            if (token.startsWith("ad")) {
+            if (token == "custom") {
+                // الإعلان الخاص بالأدمين: كيبان غير إلا كان عندو إعلان مخصص واحد على الأقل
+                if (customAds.isNotEmpty() && seen.add("custom")) {
+                    out.add(HomeItem.CustomAdSlot("custom", customAds))
+                }
+            } else if (token.startsWith("ad")) {
                 if (adsOn) out.add(HomeItem.AdSlot(token))
             } else {
                 val item = sectionItem(token) ?: return@forEach
@@ -200,6 +242,7 @@ class HomeFragment : Fragment() {
     }
 
     override fun onDestroyView() {
+        rotateHandler.removeCallbacks(rotateRunnable)
         super.onDestroyView()
         _binding = null
     }

@@ -89,6 +89,28 @@ class EtudiantsApp : Application() {
                         d.getLong("postsBetweenAds")?.let { e.putInt("posts_between_ads", it.toInt()) }
                         d.getString("bannerUnitId")?.let { if (it.isNotBlank()) e.putString("banner_unit_id", it) }
                         d.getString("nativeUnitId")?.let { if (it.isNotBlank()) e.putString("native_unit_id", it) }
+                        // حركة دخول أسطر الرئيسية + مدة تبديل الإعلان المخصص
+                        d.getBoolean("homeAnimEnabled")?.let { e.putBoolean("home_anim_on", it) }
+                        d.getLong("customRotateSeconds")?.let { e.putInt("custom_rotate_sec", it.toInt()) }
+                        // الإعلانات المخصصة (صورة + رابط + سطر نص) كيتخزنو JSON فنفس الـ prefs
+                        val customRows = d.get("customAds") as? List<*>
+                        if (customRows != null) {
+                            val arr = org.json.JSONArray()
+                            customRows.forEach { row ->
+                                val m = row as? Map<*, *> ?: return@forEach
+                                if (m["active"] == false) return@forEach
+                                val image = (m["imageUrl"] as? String)?.trim().orEmpty()
+                                if (image.isEmpty()) return@forEach
+                                arr.put(
+                                    org.json.JSONObject()
+                                        .put("id", (m["id"] as? String).orEmpty())
+                                        .put("title", (m["title"] as? String).orEmpty())
+                                        .put("imageUrl", image)
+                                        .put("linkUrl", (m["linkUrl"] as? String).orEmpty())
+                                )
+                            }
+                            e.putString("custom_ads_json", arr.toString())
+                        }
                         e.apply()
                     }
                 }

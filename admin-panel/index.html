@@ -189,8 +189,8 @@ input.sw:checked::after { transform:translateX(-22px); }
 label.fld { display:block; font-size:13px; font-weight:bold; color:#12305C; margin:14px 0 4px; }
 
 /* أسطر الصفحة الرئيسية (ترتيب الأقسام والإعلانات) */
-#homeRows .qa.app-row { min-height:58px; }
-#homeRows .qa.app-row.off { opacity:.62; }
+#homeRows .qa.app-row, #customAdsRows .qa.app-row { min-height:58px; }
+#homeRows .qa.app-row.off, #customAdsRows .qa.app-row.off { opacity:.62; }
 .app-row button.mini { width:auto; min-width:40px; height:36px; margin:0; padding:0 8px; border-radius:12px;
   border:1px solid rgba(255,255,255,.28); background:rgba(255,255,255,.10); color:#fff; font-size:13px; font-weight:bold; }
 .app-row button.mini:hover { background:rgba(255,255,255,.20); }
@@ -228,6 +228,7 @@ label.fld { display:block; font-size:13px; font-weight:bold; color:#12305C; marg
       <a class="nav-item" data-page="pages" onclick="showPage('pages')"><span class="ico">📄</span><span>الصفحات</span></a>
       <a class="nav-item" data-page="home" onclick="showPage('home')"><span class="ico">🎛️</span><span>الصفحة الرئيسية</span></a>
       <a class="nav-item" data-page="ads" onclick="showPage('ads')"><span class="ico">💰</span><span>الإعلانات</span></a>
+      <a class="nav-item" data-page="customads" onclick="showPage('customads')"><span class="ico">🎯</span><span>الإعلانات المخصصة</span></a>
       <a class="nav-item" data-page="notify" onclick="showPage('notify')"><span class="ico">📢</span><span>الإشعارات والبانر</span></a>
       <a class="nav-item" data-page="community" onclick="showPage('community')"><span class="ico">📌</span><span>منشورات المنتدى</span></a>
       <a class="nav-item" data-page="reports" onclick="showPage('reports')"><span class="ico">🚨</span><span>الإبلاغات</span><span class="nav-badge zero" id="navReportsBadge">0</span></a>
@@ -469,8 +470,38 @@ label.fld { display:block; font-size:13px; font-weight:bold; color:#12305C; marg
     <label class="fld" for="admNativeId">معرّف وحدة الإعلان الأصلي فالخلاصة (AdMob)</label>
     <input id="admNativeId" type="text" dir="ltr" placeholder="ca-app-pub-0000000000000000/0000000000">
 
+    <div class="quick" style="margin-top:6px;">
+      <label class="qa app-row act" for="admAnim"><span class="ring" style="--c:#0F9AA8">✨</span><span class="rlabel">حركة دخول أسطر الرئيسية</span><input type="checkbox" class="sw" id="admAnim"></label>
+    </div>
+
+    <label class="fld" for="admRotate">مدة تبديل الإعلان المخصص بالثواني (4 حتى 20)</label>
+    <input id="admRotate" type="number" min="4" max="20" step="1" value="6">
+
     <button class="btn-primary" data-ico="💾" onclick="saveAdsConfig()">حفظ</button>
     <p id="adsProgressText" style="font-size:13px;color:#2E9E5B;"></p>
+  </div>
+</section>
+      <section class="page" id="page-customads">
+  <div class="card">
+    <h2>🎯 الإعلانات المخصصة</h2>
+    <p style="font-size:12px;color:#6B7280;line-height:1.7;">
+      هادي إعلاناتك أنت: صورة + رابط + سطر نص. كتبان فالرئيسية فبلاصة «إعلان خاص»، وكتمشي مع الترتيب
+      من صفحة الصفحة الرئيسية. إلا كان أكثر من إعلان واحد مفعّل، كيتبدلو بالدور مع تبديل ناعم.
+      إلا كان الخانة خاوية، ما كتبانش فالرئيسية أصلا.
+    </p>
+    <div id="customAdsRows"></div>
+
+    <label class="fld" for="caImage">رابط الصورة (https)</label>
+    <input id="caImage" type="url" dir="ltr" placeholder="https://.../ad.jpg">
+
+    <label class="fld" for="caLink">الرابط اللي كيتفتح ملي يكليكي (https)</label>
+    <input id="caLink" type="url" dir="ltr" placeholder="https://...">
+
+    <label class="fld" for="caTitle">سطر النص</label>
+    <input id="caTitle" type="text" placeholder="مثال: ملخصات القانون الخاص 2026">
+
+    <button class="btn-primary" data-ico="➕" onclick="addCustomAd()">زيد الإعلان</button>
+    <p id="customAdsProgressText" style="font-size:13px;color:#2E9E5B;"></p>
   </div>
 </section>
       <section class="page" id="page-notify">
@@ -839,6 +870,10 @@ async function loadAdsConfig() {
     setChk("admBanner", x.bannerEnabled !== false);
     setChk("admFeed", x.feedAdEnabled !== false);
     setChk("admGroups", x.groupsAdEnabled === true);
+    const anim = document.getElementById("admAnim");
+    if (anim) anim.checked = x.homeAnimEnabled !== false;
+    const rotate = document.getElementById("admRotate");
+    if (rotate) rotate.value = (typeof x.customRotateSeconds === "number") ? x.customRotateSeconds : 6;
     const between = document.getElementById("admBetween");
     if (between) between.value = (typeof x.postsBetweenAds === "number" && x.postsBetweenAds > 0) ? x.postsBetweenAds : 10;
     // إلا ما كانش محفوظ، كنوريو المعرّفات اللي خدامة دابا فالتطبيق باش يبانو ويقدر يبدلهم
@@ -864,6 +899,9 @@ async function saveAdsConfig() {
   let between = parseInt(document.getElementById("admBetween").value, 10);
   if (isNaN(between)) between = 10;
   between = Math.min(50, Math.max(3, between));
+  let rotateSecs = parseInt(document.getElementById("admRotate").value, 10);
+  if (isNaN(rotateSecs)) rotateSecs = 6;
+  rotateSecs = Math.min(20, Math.max(4, rotateSecs));
   if (out) { out.style.color = "#2E9E5B"; out.textContent = "كنحفظو…"; }
   try {
     await db.collection("app_config").doc("ads").set({
@@ -873,11 +911,169 @@ async function saveAdsConfig() {
       postsBetweenAds: between,
       bannerUnitId: bannerId,
       nativeUnitId: nativeId,
+      homeAnimEnabled: document.getElementById("admAnim").checked,
+      customRotateSeconds: rotateSecs,
       updatedAt: Date.now()
     }, { merge: true });
     if (out) out.textContent = "تم الحفظ ✅ التطبيق كياخذ هاد الإعدادات فاش كيتفتح من جديد.";
   } catch (e) {
     if (out) { out.style.color = "#C0392B"; out.textContent = "فشل الحفظ: " + e.message; }
+  }
+}
+
+/* ======================= الإعلانات المخصصة (صورة + رابط + سطر نص) ======================= */
+
+let customAdsList = [];
+
+function _customAdRow(a, i) {
+  const row = _el("div", "qa app-row act home-row" + (a.active === false ? " off" : ""));
+  row.style.marginBottom = "10px";
+  const ring = _el("span", "ring", String(i + 1));
+  ring.style.setProperty("--c", "#D9822B");
+  row.appendChild(ring);
+  row.appendChild(_el("span", "rlabel", a.title || a.imageUrl || "إعلان"));
+  const sw = document.createElement("input");
+  sw.type = "checkbox";
+  sw.className = "sw";
+  sw.checked = a.active !== false;
+  sw.setAttribute("aria-label", "تفعيل الإعلان");
+  sw.addEventListener("change", () => toggleCustomAd(i));
+  row.appendChild(sw);
+  const del = _el("button", "mini", "🗑️");
+  del.type = "button";
+  del.setAttribute("aria-label", "حذف الإعلان");
+  del.addEventListener("click", () => deleteCustomAd(i));
+  row.appendChild(del);
+  return row;
+}
+
+function renderCustomAds() {
+  _fillList(
+    "customAdsRows",
+    customAdsList.map((a, i) => _customAdRow(a, i)),
+    "ما كاين حتى إعلان مخصص دابا. ملي تزيد واحد، غادي يبان فالرئيسية فبلاصة «إعلان خاص»."
+  );
+}
+
+async function loadCustomAds() {
+  const out = document.getElementById("customAdsProgressText");
+  if (out) { out.style.color = "#6B7280"; out.textContent = "كنقراو…"; }
+  const withTimeout = (pr, ms, fallback) => Promise.race([pr, new Promise(r => setTimeout(() => r(fallback), ms))]);
+  try {
+    const d = await withTimeout(db.collection("app_config").doc("ads").get().catch(() => null), 8000, null);
+    const x = (d && d.exists) ? (d.data() || {}) : {};
+    customAdsList = Array.isArray(x.customAds) ? x.customAds.map(a => ({
+      id: a && a.id ? a.id : "",
+      title: a && a.title ? a.title : "",
+      imageUrl: a && a.imageUrl ? a.imageUrl : "",
+      linkUrl: a && a.linkUrl ? a.linkUrl : "",
+      active: !(a && a.active === false)
+    })) : [];
+    renderCustomAds();
+    if (out) {
+      out.style.color = "#6B7280";
+      out.textContent = d ? "" : "تعذر قراية الإعدادات من السيرفر دابا. عاود حمّل الصفحة قبل ما تزيد إعلان.";
+    }
+  } catch (e) {
+    if (out) { out.style.color = "#C0392B"; out.textContent = "تعذر التحميل: " + e.message; }
+  }
+}
+
+async function _saveCustomAds() {
+  await db.collection("app_config").doc("ads").set({
+    customAds: customAdsList,
+    updatedAt: Date.now()
+  }, { merge: true });
+}
+
+/** إلا ما كانتش خانة «إعلان خاص» فالترتيب المحفوظ، كنزيدوها لآخر الرئيسية */
+async function _ensureCustomSlotInLayout() {
+  try {
+    const ref = db.collection("app_config").doc("home_layout");
+    const d = await ref.get();
+    const order = (d && d.exists && Array.isArray(d.data().order)) ? d.data().order.slice() : [];
+    if (order.indexOf("custom") === -1) {
+      order.push("custom");
+      await ref.set({ order: order }, { merge: true });
+      return true;
+    }
+  } catch (e) { /* الترتيب كيبقى كيفما كان، الإعلان كيبان غير إلا كانت الخانة فالترتيب */ }
+  return false;
+}
+
+async function addCustomAd() {
+  const out = document.getElementById("customAdsProgressText");
+  const image = _httpsUrl(document.getElementById("caImage").value.trim());
+  const link = _httpsUrl(document.getElementById("caLink").value.trim());
+  const title = document.getElementById("caTitle").value.trim();
+  if (!image) {
+    if (out) { out.style.color = "#C0392B"; out.textContent = "رابط الصورة خاصو يبدا بـ https://"; }
+    return;
+  }
+  if (!link) {
+    if (out) { out.style.color = "#C0392B"; out.textContent = "رابط الإعلان خاصو يبدا بـ https://"; }
+    return;
+  }
+  if (customAdsList.length >= 8) {
+    if (out) { out.style.color = "#C0392B"; out.textContent = "حد أقصى 8 إعلانات مخصصة. حيد واحد باش تزيد آخر."; }
+    return;
+  }
+  if (out) { out.style.color = "#6B7280"; out.textContent = "كنحفظو…"; }
+  customAdsList.push({
+    id: "ca" + Date.now(),
+    title: title.slice(0, 80),
+    imageUrl: image,
+    linkUrl: link,
+    active: true
+  });
+  try {
+    await _saveCustomAds();
+    const added = await _ensureCustomSlotInLayout();
+    renderCustomAds();
+    document.getElementById("caImage").value = "";
+    document.getElementById("caLink").value = "";
+    document.getElementById("caTitle").value = "";
+    if (out) {
+      out.style.color = "#2E9E5B";
+      out.textContent = added
+        ? "تزاد ✅ وزدنا خانة «إعلان خاص» لآخر الرئيسية. تقدر تبدل بلاصتها من صفحة الصفحة الرئيسية."
+        : "تزاد ✅ التطبيق كياخذ الإعلانات فاش كيتفتح من جديد.";
+    }
+  } catch (e) {
+    customAdsList.pop();
+    renderCustomAds();
+    if (out) { out.style.color = "#C0392B"; out.textContent = "فشل الحفظ: " + e.message; }
+  }
+}
+
+async function toggleCustomAd(i) {
+  if (!customAdsList[i]) return;
+  const before = customAdsList[i].active;
+  customAdsList[i].active = (before === false);
+  renderCustomAds();
+  try {
+    await _saveCustomAds();
+  } catch (e) {
+    customAdsList[i].active = before;
+    renderCustomAds();
+    alert("فشل الحفظ: " + e.message);
+  }
+}
+
+async function deleteCustomAd(i) {
+  const ad = customAdsList[i];
+  if (!ad) return;
+  if (!confirm("متأكد بغيتي تحذف هاد الإعلان؟")) return;
+  const removed = customAdsList.splice(i, 1)[0];
+  renderCustomAds();
+  try {
+    await _saveCustomAds();
+    const out = document.getElementById("customAdsProgressText");
+    if (out) { out.style.color = "#2E9E5B"; out.textContent = "تحذف ✅"; }
+  } catch (e) {
+    customAdsList.splice(i, 0, removed);
+    renderCustomAds();
+    alert("فشل الحذف: " + e.message);
   }
 }
 
@@ -965,7 +1161,8 @@ async function saveAnnouncement() {
 const HOME_LABELS = {
   videos: "🎬 الفيديوهات", private: "⚖️ القانون الخاص", public: "🏛️ القانون العام",
   research: "🎓 بحوث ومقالات",
-  ad1: "📢 مكان إعلان 1", ad2: "📢 مكان إعلان 2", ad3: "📢 مكان إعلان 3"
+  ad1: "📢 مكان إعلان 1", ad2: "📢 مكان إعلان 2", ad3: "📢 مكان إعلان 3",
+  custom: "🎯 إعلان خاص"
 };
 // بحوث ومقالات ولى قسم واحد فالتطبيق: master و phd القدام كيتجمعو فـ research
 const HOME_LEGACY = { master: "research", phd: "research", general: "research" };
@@ -975,7 +1172,7 @@ let homeRows = [];
 // لون الحلقة لكل سطر، بحال ألوان الأقسام فالتطبيق
 const HOME_RING = {
   videos: "#2B6CDF", private: "#8138DF", public: "#30B284", research: "#0F9AA8",
-  ad1: "#F5B324", ad2: "#F5B324", ad3: "#F5B324"
+  ad1: "#F5B324", ad2: "#F5B324", ad3: "#F5B324", custom: "#D9822B"
 };
 
 function renderHomeRows() {
@@ -2058,7 +2255,8 @@ async function deleteReport(reportId) {
 const _PAGE_TITLES = {
   dashboard: "لوحة التحكم", content: "المواد والملفات", videos: "الفيديوهات",
   pages: "الصفحات", home: "الصفحة الرئيسية", notify: "الإشعارات والبانر",
-  community: "منشورات المنتدى", ads: "الإعلانات", reports: "الإبلاغات"
+  community: "منشورات المنتدى", ads: "الإعلانات", customads: "الإعلانات المخصصة",
+  reports: "الإبلاغات"
 };
 
 function toggleSidebar(open) {
@@ -2182,6 +2380,7 @@ function showPage(name, anchorId) {
   if (name === "dashboard" || name === "reports") refreshReportBadge();
   if (name === "community") loadPostsAdmin();
   if (name === "ads") loadAdsConfig();
+  if (name === "customads") loadCustomAds();
 }
 
 function goTo(page, anchorId) { showPage(page, anchorId); }
