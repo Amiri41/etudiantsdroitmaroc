@@ -6,41 +6,10 @@
     android:orientation="vertical"
     android:background="@drawable/bg_screen">
 
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="92dp"
-        android:layoutDirection="rtl"
-        android:orientation="horizontal"
-        android:gravity="center_vertical"
-        android:background="@drawable/bg_gradient_toolbar"
-        android:paddingStart="20dp"
-        android:paddingEnd="18dp">
-
-        <ImageView
-            android:layout_width="28dp"
-            android:layout_height="28dp"
-            android:src="@drawable/ic_home"
-            android:importantForAccessibility="no" />
-
-        <TextView
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:layout_marginStart="10dp"
-            android:text="الرئيسية"
-            android:textColor="@color/white"
-            android:textSize="24sp"
-            android:textStyle="bold" />
-
-        <ImageView
-            android:layout_width="60dp"
-            android:layout_height="60dp"
-            android:background="@drawable/bg_logo_tile"
-            android:padding="4dp"
-            android:scaleType="fitCenter"
-            android:src="@drawable/splash_logo"
-            android:contentDescription="@string/app_name" />
-    </LinearLayout>
+    <!-- هيدر قصير: العنوان + زر البحث + اللوغو الدائري -->
+    <include
+        android:id="@+id/header"
+        layout="@layout/view_app_header" />
 
     <androidx.core.widget.NestedScrollView
         android:layout_width="match_parent"
@@ -53,275 +22,31 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:padding="14dp">
+            android:paddingStart="14dp"
+            android:paddingTop="10dp"
+            android:paddingEnd="14dp"
+            android:paddingBottom="10dp">
 
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal">
+            <!-- الأقسام الأربعة: سطور عريضة وحدة تحت الأخرى -->
+            <include
+                android:id="@+id/rowPrivate"
+                layout="@layout/item_home_section" />
 
-            <com.google.android.material.card.MaterialCardView
-                android:id="@+id/btnPrivate"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:clickable="true"
-                android:focusable="true"
-                android:foreground="?attr/selectableItemBackground"
-                app:cardBackgroundColor="@color/card_bg"
-                app:cardCornerRadius="16dp"
-                app:cardElevation="1dp"
-                app:strokeWidth="0dp">
+            <include
+                android:id="@+id/rowPublic"
+                layout="@layout/item_home_section" />
 
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="vertical"
-                    android:padding="11dp">
+            <include
+                android:id="@+id/rowVideos"
+                layout="@layout/item_home_section" />
 
-                    <ImageView
-                        android:layout_width="36dp"
-                        android:layout_height="36dp"
-                        android:background="@drawable/bg_icon_purple"
-                        android:padding="8dp"
-                        android:importantForAccessibility="no"
-                        android:src="@drawable/ic_law_scale"
-                        app:tint="@color/white" />
-
-                    <TextView
-                        android:id="@+id/tvPrivate"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="8dp"
-                        android:text="القانون الخاص"
-                        android:textColor="@color/text_primary"
-                        android:textSize="13.5sp"
-                        android:textStyle="bold" />
-
-                    <TextView
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="2dp"
-                        android:text="ملخصات وفروض"
-                        android:textColor="@color/text_secondary"
-                        android:textSize="10.5sp" />
-                </LinearLayout>
-            </com.google.android.material.card.MaterialCardView>
-
-                <View
-                    android:layout_width="10dp"
-                    android:layout_height="1dp" />
-
-            <com.google.android.material.card.MaterialCardView
-                android:id="@+id/btnPublic"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:clickable="true"
-                android:focusable="true"
-                android:foreground="?attr/selectableItemBackground"
-                app:cardBackgroundColor="@color/card_bg"
-                app:cardCornerRadius="16dp"
-                app:cardElevation="1dp"
-                app:strokeWidth="0dp">
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="vertical"
-                    android:padding="11dp">
-
-                    <ImageView
-                        android:layout_width="36dp"
-                        android:layout_height="36dp"
-                        android:background="@drawable/bg_icon_green"
-                        android:padding="8dp"
-                        android:importantForAccessibility="no"
-                        android:src="@drawable/ic_scales_line"
-                        app:tint="@color/white" />
-
-                    <TextView
-                        android:id="@+id/tvPublic"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="8dp"
-                        android:text="القانون العام"
-                        android:textColor="@color/text_primary"
-                        android:textSize="13.5sp"
-                        android:textStyle="bold" />
-
-                    <TextView
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="2dp"
-                        android:text="دروس ومحاضرات"
-                        android:textColor="@color/text_secondary"
-                        android:textSize="10.5sp" />
-                </LinearLayout>
-            </com.google.android.material.card.MaterialCardView>
-
-            </LinearLayout>
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="10dp"
-                android:orientation="horizontal">
-
-            <com.google.android.material.card.MaterialCardView
-                android:id="@+id/btnVideos"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:clickable="true"
-                android:focusable="true"
-                android:foreground="?attr/selectableItemBackground"
-                app:cardBackgroundColor="@color/card_bg"
-                app:cardCornerRadius="16dp"
-                app:cardElevation="1dp"
-                app:strokeWidth="0dp">
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="vertical"
-                    android:padding="11dp">
-
-                    <ImageView
-                        android:layout_width="36dp"
-                        android:layout_height="36dp"
-                        android:background="@drawable/bg_icon_blue"
-                        android:padding="8dp"
-                        android:importantForAccessibility="no"
-                        android:src="@drawable/ic_play_circle"
-                        app:tint="@color/white" />
-
-                    <TextView
-                        android:id="@+id/tvVideos"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="8dp"
-                        android:text="الفيديوهات"
-                        android:textColor="@color/text_primary"
-                        android:textSize="13.5sp"
-                        android:textStyle="bold" />
-
-                    <TextView
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="2dp"
-                        android:text="شرح بالفيديو"
-                        android:textColor="@color/text_secondary"
-                        android:textSize="10.5sp" />
-                </LinearLayout>
-            </com.google.android.material.card.MaterialCardView>
-
-                <View
-                    android:layout_width="10dp"
-                    android:layout_height="1dp" />
-
-            <com.google.android.material.card.MaterialCardView
-                android:id="@+id/btnGeneral"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:clickable="true"
-                android:focusable="true"
-                android:foreground="?attr/selectableItemBackground"
-                app:cardBackgroundColor="@color/card_bg"
-                app:cardCornerRadius="16dp"
-                app:cardElevation="1dp"
-                app:strokeWidth="0dp">
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="vertical"
-                    android:padding="11dp">
-
-                    <ImageView
-                        android:layout_width="36dp"
-                        android:layout_height="36dp"
-                        android:background="@drawable/bg_icon_teal"
-                        android:padding="8dp"
-                        android:importantForAccessibility="no"
-                        android:src="@drawable/ic_globe"
-                        app:tint="@color/white" />
-
-                    <TextView
-                        android:id="@+id/tvGeneral"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="8dp"
-                        android:text="بحوث ومقالات"
-                        android:textColor="@color/text_primary"
-                        android:textSize="13.5sp"
-                        android:textStyle="bold" />
-
-                    <TextView
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="2dp"
-                        android:text="بحوث جاهزة"
-                        android:textColor="@color/text_secondary"
-                        android:textSize="10.5sp" />
-                </LinearLayout>
-            </com.google.android.material.card.MaterialCardView>
-
-            </LinearLayout>
-
-            <LinearLayout
-                android:id="@+id/llRecents"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="14dp"
-                android:orientation="vertical"
-                android:visibility="gone">
-
-                <TextView
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:paddingStart="2dp"
-                    android:paddingBottom="6dp"
-                    android:text="آخر ما تصفحتي"
-                    android:textColor="@color/text_secondary"
-                    android:textSize="11sp"
-                    android:textStyle="bold" />
-
-                <LinearLayout
-                    android:id="@+id/llRecentItems"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="vertical" />
-            </LinearLayout>
-
-            <LinearLayout
-                android:id="@+id/llNew"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="14dp"
-                android:orientation="vertical"
-                android:visibility="gone">
-
-                <TextView
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:paddingStart="2dp"
-                    android:paddingBottom="6dp"
-                    android:text="جديد هاد الأسبوع"
-                    android:textColor="@color/text_secondary"
-                    android:textSize="11sp"
-                    android:textStyle="bold" />
-
-                <LinearLayout
-                    android:id="@+id/llNewItems"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="vertical" />
-            </LinearLayout>
+            <include
+                android:id="@+id/rowResearch"
+                layout="@layout/item_home_section" />
         </LinearLayout>
     </androidx.core.widget.NestedScrollView>
 
+    <!-- بلاصة البانر: العرض كامل والطول كيف كان -->
     <FrameLayout
         android:id="@+id/bannerAdContainer"
         android:layout_width="match_parent"

@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- هيدر موحد فكل التطبيقات: 62dp، العنوان فاليمين، زر البحث واللوغو الدائري فاليسار -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="62dp"
+    android:layoutDirection="rtl"
+    android:orientation="horizontal"
+    android:gravity="center_vertical"
+    android:background="@drawable/bg_gradient_toolbar"
+    android:paddingStart="14dp"
+    android:paddingEnd="14dp">
+
+    <ImageView
+        android:id="@+id/btnHeaderBack"
+        android:layout_width="32dp"
+        android:layout_height="32dp"
+        android:layout_marginEnd="8dp"
+        android:background="@drawable/bg_header_btn"
+        android:padding="7dp"
+        android:src="@drawable/ic_back"
+        android:visibility="gone"
+        app:tint="@color/white"
+        android:contentDescription="رجوع" />
+
+    <TextView
+        android:id="@+id/tvHeaderTitle"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:singleLine="true"
+        android:ellipsize="end"
+        android:text="الرئيسية"
+        android:textColor="@color/white"
+        android:textSize="17sp"
+        android:textStyle="bold" />
+
+    <ImageView
+        android:id="@+id/btnHeaderSearch"
+        android:layout_width="32dp"
+        android:layout_height="32dp"
+        android:background="@drawable/bg_header_btn"
+        android:padding="7dp"
+        android:src="@drawable/ic_search"
+        app:tint="@color/white"
+        android:contentDescription="بحث" />
+
+    <ImageView
+        android:id="@+id/ivHeaderLogo"
+        android:layout_width="38dp"
+        android:layout_height="38dp"
+        android:layout_marginStart="10dp"
+        android:background="@drawable/bg_logo_circle_white"
+        android:padding="3dp"
+        android:scaleType="fitCenter"
+        android:src="@drawable/splash_logo"
+        android:contentDescription="@string/app_name" />
+</LinearLayout>

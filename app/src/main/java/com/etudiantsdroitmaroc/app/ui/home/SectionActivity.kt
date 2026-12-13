@@ -41,8 +41,10 @@ class SectionActivity : AppCompatActivity() {
 
         section = intent.getStringExtra("section") ?: "private"
         chapterId = intent.getStringExtra("chapterId")
-        binding.toolbar.title = intent.getStringExtra("title") ?: ""
-        binding.toolbar.setNavigationOnClickListener { finish() }
+        binding.header.tvHeaderTitle.text = intent.getStringExtra("title") ?: ""
+        binding.header.btnHeaderBack.visibility = View.VISIBLE
+        binding.header.btnHeaderBack.setOnClickListener { finish() }
+        binding.header.btnHeaderSearch.setOnClickListener { showFilterDialog() }
 
         com.etudiantsdroitmaroc.app.utils.BannerAdHelper.attach(this, binding.bannerAdContainer)
         adapter = NavButtonAdapter { onItemClick(it) }
@@ -50,6 +52,42 @@ class SectionActivity : AppCompatActivity() {
         binding.rvItems.adapter = adapter
 
         load()
+    }
+
+    /** زر البحث فالهيدر: كيصفّي لوائح الفصول/المواد اللي فهاد الشاشة */
+    private fun showFilterDialog() {
+        val items = lastItems ?: return
+        if (items.isEmpty()) {
+            Toast.makeText(this, "ماكاين ما نبحثو فيه دابا", Toast.LENGTH_SHORT).show()
+            return
+        }
+        val input = android.widget.EditText(this).apply {
+            hint = "قلب..."
+            setSingleLine(true)
+            setPadding(28, 26, 28, 26)
+        }
+        val dialog = androidx.appcompat.app.AlertDialog.Builder(this)
+            .setTitle("بحث")
+            .setView(input)
+            .setNegativeButton("إلغاء", null)
+            .create()
+        input.addTextChangedListener(object : android.text.TextWatcher {
+            override fun afterTextChanged(s: android.text.Editable?) {
+                val q = s?.toString().orEmpty().trim()
+                val filtered = if (q.isEmpty()) items
+                else items.filter { it.title.contains(q, ignoreCase = true) }
+                adapter.submitList(filtered)
+                binding.tvEmptySubjects.visibility = if (filtered.isEmpty()) View.VISIBLE else View.GONE
+            }
+            override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
+            override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
+        })
+        dialog.setOnDismissListener {
+            // إلا تسد النافذة كنرجعو اللائحة كاملة
+            adapter.submitList(items)
+            binding.tvEmptySubjects.visibility = if (items.isEmpty()) View.VISIBLE else View.GONE
+        }
+        dialog.show()
     }
 
     private fun onItemClick(item: NavItem) {
