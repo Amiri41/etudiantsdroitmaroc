@@ -35,6 +35,10 @@ class ProfileFragment : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
+        binding.header.tvHeaderTitle.text = "حسابي"
+        // حسابي ما فيهاش بحث
+        binding.header.btnHeaderSearch.visibility = View.GONE
+
 
         binding.ivCameraBadge.setOnClickListener { binding.btnEditProfile.performClick() }
         binding.btnEditProfile.setOnClickListener {

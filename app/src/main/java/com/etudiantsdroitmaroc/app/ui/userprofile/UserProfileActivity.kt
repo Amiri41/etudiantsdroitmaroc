@@ -33,7 +33,12 @@ class UserProfileActivity : AppCompatActivity() {
         setContentView(binding.root)
 
         targetUid = intent.getStringExtra("uid") ?: return
-        binding.toolbar.setNavigationOnClickListener { finish() }
+
+        // هيدر موحد: رجوع + الاسم، والخيارات (إبلاغ/حظر) فالزر ديال النقط
+        binding.header.btnHeaderBack.visibility = View.VISIBLE
+        binding.header.btnHeaderBack.setOnClickListener { finish() }
+        binding.header.btnHeaderSearch.visibility = View.GONE
+        binding.header.tvHeaderTitle.text = "الملف الشخصي"
 
         val myUid = FirebaseAuth.getInstance().currentUser?.uid
         if (targetUid == myUid) {
@@ -41,7 +46,7 @@ class UserProfileActivity : AppCompatActivity() {
             binding.rowActions.visibility = View.GONE
             binding.btnAddFriend.visibility = View.GONE
             binding.btnMessage.visibility = View.GONE
-            binding.toolbar.subtitle = "حسابي الشخصي"
+            binding.header.tvHeaderTitle.text = "حسابي الشخصي"
             binding.ivCameraBadge.visibility = View.VISIBLE
             binding.ivCameraBadge.setOnClickListener {
                 startActivity(Intent(this, com.etudiantsdroitmaroc.app.ui.profile.EditProfileActivity::class.java))
@@ -58,22 +63,27 @@ class UserProfileActivity : AppCompatActivity() {
                 finish()
             }
         } else {
-            binding.toolbar.menu.add("الإبلاغ عن المستخدم")
-            binding.toolbar.menu.add("حظر المستخدم")
-            binding.toolbar.setOnMenuItemClickListener { item ->
-                when (item.title) {
-                    "الإبلاغ عن المستخدم" -> {
-                        ReportDialog.show(
-                            this, lifecycleScope,
-                            targetType = "user", targetId = targetUid,
-                            targetOwnerUid = targetUid, targetOwnerName = targetName
-                        )
+            binding.header.btnHeaderMenu.visibility = View.VISIBLE
+            binding.header.btnHeaderMenu.setOnClickListener { anchor ->
+                val popup = android.widget.PopupMenu(this, anchor)
+                popup.menu.add("الإبلاغ عن المستخدم")
+                popup.menu.add("حظر المستخدم")
+                popup.setOnMenuItemClickListener { item ->
+                    when (item.title) {
+                        "الإبلاغ عن المستخدم" -> {
+                            ReportDialog.show(
+                                this, lifecycleScope,
+                                targetType = "user", targetId = targetUid,
+                                targetOwnerUid = targetUid, targetOwnerName = targetName
+                            )
+                        }
+                        else -> {
+                            ReportDialog.confirmBlock(this, lifecycleScope, targetUid, targetName) { finish() }
+                        }
                     }
-                    "حظر المستخدم" -> {
-                        ReportDialog.confirmBlock(this, lifecycleScope, targetUid, targetName) { finish() }
-                    }
+                    true
                 }
-                true
+                popup.show()
             }
         }
 
@@ -164,6 +174,9 @@ class UserProfileActivity : AppCompatActivity() {
                 val profile = repository.getUserProfile(targetUid)
                 if (profile != null) {
                     targetName = profile.name
+                    if (targetUid != FirebaseAuth.getInstance().currentUser?.uid) {
+                        binding.header.tvHeaderTitle.text = profile.name
+                    }
                     binding.tvName.text = profile.name
                     val parts = listOfNotNull(
                         profile.university.takeIf { it.isNotEmpty() },

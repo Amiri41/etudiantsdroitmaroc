@@ -83,6 +83,11 @@ class ForumFragment : Fragment() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
+
+        // هيدر موحد: العنوان، وزر البحث كيودي لخانة البحث ديال هاد الشاشة
+        binding.header.tvHeaderTitle.setText(R.string.forum_title)
+        binding.header.btnHeaderSearch.setOnClickListener { binding.etSearch.requestFocus() }
+
         var wasOffline = false
         com.etudiantsdroitmaroc.app.utils.NetworkStatus.online.observe(viewLifecycleOwner) { on ->
             if (on) { if (wasOffline) { wasOffline = false; loadPosts(forceServer = true); loadGroups(forceServer = true) } } else wasOffline = true

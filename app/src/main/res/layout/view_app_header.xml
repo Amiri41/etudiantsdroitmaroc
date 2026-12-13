@@ -40,6 +40,19 @@
         android:textSize="17sp"
         android:textStyle="bold" />
 
+    <!-- خيارات إضافية (بحال الإبلاغ/الحظر فبروفايل شخص آخر): مخبية بالافتراضي -->
+    <ImageView
+        android:id="@+id/btnHeaderMenu"
+        android:layout_width="32dp"
+        android:layout_height="32dp"
+        android:layout_marginEnd="8dp"
+        android:background="@drawable/bg_header_btn"
+        android:padding="7dp"
+        android:src="@drawable/ic_more_vert"
+        android:visibility="gone"
+        app:tint="@color/white"
+        android:contentDescription="خيارات" />
+
     <ImageView
         android:id="@+id/btnHeaderSearch"
         android:layout_width="32dp"

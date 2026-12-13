@@ -15,6 +15,7 @@ import com.etudiantsdroitmaroc.app.databinding.FragmentChatListBinding
 import com.google.firebase.auth.FirebaseAuth
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import com.etudiantsdroitmaroc.app.R
 
 class ChatListFragment : Fragment() {
 
@@ -36,6 +37,10 @@ class ChatListFragment : Fragment() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
+
+        binding.header.tvHeaderTitle.setText(R.string.nav_chat)
+        binding.header.btnHeaderSearch.setOnClickListener { binding.etSearch.requestFocus() }
+
         var wasOffline = false
         com.etudiantsdroitmaroc.app.utils.NetworkStatus.online.observe(viewLifecycleOwner) { on ->
             if (on) { if (wasOffline) { wasOffline = false; loadData() } } else wasOffline = true
