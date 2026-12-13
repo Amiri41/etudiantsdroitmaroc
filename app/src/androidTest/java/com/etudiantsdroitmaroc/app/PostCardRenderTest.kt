@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.view.ContextThemeWrapper
 import android.view.LayoutInflater
 import android.view.View
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -29,12 +30,13 @@ class PostCardRenderTest {
         val cfg = Configuration(ctx.resources.configuration)
         cfg.uiMode = (cfg.uiMode and Configuration.UI_MODE_NIGHT_MASK.inv()) or
             (if (night) Configuration.UI_MODE_NIGHT_YES else Configuration.UI_MODE_NIGHT_NO)
-        return ctx.createConfigurationContext(cfg)
+        // لازم ثيم Material على الـcontext، وإلا MaterialCardView كيفشل فالنفخ
+        return ContextThemeWrapper(ctx.createConfigurationContext(cfg), R.style.Theme_EtudiantsDroitMaroc)
     }
 
     private fun render(name: String, night: Boolean, title: String, body: String, withImage: Boolean) {
         val c = themed(night)
-        val b = ItemPostFeedBinding.inflate(LayoutInflater.from(c).cloneInContext(c))
+        val b = ItemPostFeedBinding.inflate(LayoutInflater.from(c))
         val v = PostViews.from(b)
 
         v.tvAuthorName.text = "وليد أميري"
