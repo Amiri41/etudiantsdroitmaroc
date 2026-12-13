@@ -63,7 +63,7 @@ class ForumFeedAdapter(
         views.tvLikeLabel.text = if (liked && r != "👍") r else "إعجاب"
         views.ivLikeIcon.imageTintList = android.content.res.ColorStateList.valueOf(c)
         views.tvLikeLabel.setTextColor(c)
-        bindCounts(binding, likesCount, commentsCount)
+        bindCounts(views, likesCount, commentsCount)
     }
 
     /** سطر الأعداد: كيبان غير اللي عندو عدد حقيقي من السيرفر (الإعجابات والتعليقات فقط) */
@@ -103,13 +103,13 @@ class ForumFeedAdapter(
                 if (doc.exists()) {
                     likedIds.add(post.id)
                     reactions[post.id] = doc.getString("reaction") ?: "👍"
-                    if (views.btnLike.tag == post.id) applyLikeState(binding, true, post.likesCount, post.commentsCount)
+                    if (views.btnLike.tag == post.id) applyLikeState(views, true, post.likesCount, post.commentsCount)
                 }
             }
             .addOnFailureListener { likeChecked.remove(post.id) }
     }
 
-    inner class PostVH(val views: PostViews) : RecyclerView.ViewHolder(binding.root)
+    inner class PostVH(val views: PostViews) : RecyclerView.ViewHolder(views.root)
     inner class AdVH(val binding: ItemNativeAdBinding) : RecyclerView.ViewHolder(binding.root)
 
     /** الإعلان كيبان غير إلا كان 5 منشورات على الأقل */
@@ -141,22 +141,22 @@ class ForumFeedAdapter(
         }
 
         val post = posts[postIndexFor(position)]
-        val binding = (holder as PostVH).binding
+        val views = (holder as PostVH).views
         views.tvAuthorName.text = post.authorName
         views.tvTime.text = DateUtils.getRelativeTimeSpanString(post.createdAt)
-        bindCategory(binding, post)
+        bindCategory(views, post)
         views.tvCommentLabel.text = "تعليق"
         views.tvShareLabel.text = "مشاركة"
         views.btnLike.tag = post.id
-        bindCounts(binding, post.likesCount, post.commentsCount)
-        applyLikeState(binding, likedIds.contains(post.id), post.likesCount, post.commentsCount)
-        checkLiked(post, binding)
+        bindCounts(views, post.likesCount, post.commentsCount)
+        applyLikeState(views, likedIds.contains(post.id), post.likesCount, post.commentsCount)
+        checkLiked(post, views)
         views.ivVerified.visibility =
             if (OfficialAccounts.isOfficial(post.authorUid)) android.view.View.VISIBLE else android.view.View.GONE
         // شريحة "مثبت" غير فالمنشور المثبت (إعلان الترحيب)
         views.tvPinned.visibility =
             if (post.announcement) android.view.View.VISIBLE else android.view.View.GONE
-        bindContentAndTags(binding, post.content)
+        bindContentAndTags(views, post.content)
         if (post.authorPhotoUrl.isNotEmpty()) {
             com.etudiantsdroitmaroc.app.utils.ImageLoader.load(views.ivAuthorPhoto, post.authorPhotoUrl)
         }
@@ -222,7 +222,7 @@ class ForumFeedAdapter(
                 likedIds.add(post.id)
                 reactions[post.id] = emoji
                 if (!wasLiked) post.likesCount += 1
-                applyLikeState(binding, true, post.likesCount, post.commentsCount)
+                applyLikeState(views, true, post.likesCount, post.commentsCount)
                 onReact(post, emoji)
             }
             true
@@ -232,7 +232,7 @@ class ForumFeedAdapter(
             val nowLiked = !likedIds.contains(post.id)
             if (nowLiked) { likedIds.add(post.id); reactions[post.id] = "👍"; post.likesCount += 1 }
             else { likedIds.remove(post.id); reactions.remove(post.id); post.likesCount = maxOf(0, post.likesCount - 1) }
-            applyLikeState(binding, nowLiked, post.likesCount, post.commentsCount)
+            applyLikeState(views, nowLiked, post.likesCount, post.commentsCount)
             onLikeClick(post)
         }
 
@@ -294,7 +294,7 @@ class ForumFeedAdapter(
         views.tvCategory.text = label
         // فالوضع الليلي الشريحة كتولي شفافة بشوية والنص كياخد اللون الفاتح،
         // حيت الألوان الباهتة كتضوي بزاف فوق كارت غامق
-        val night = (binding.root.context.resources.configuration.uiMode and
+        val night = (views.root.context.resources.configuration.uiMode and
             android.content.res.Configuration.UI_MODE_NIGHT_MASK) ==
             android.content.res.Configuration.UI_MODE_NIGHT_YES
         val bgColor = android.graphics.Color.parseColor(bg)
