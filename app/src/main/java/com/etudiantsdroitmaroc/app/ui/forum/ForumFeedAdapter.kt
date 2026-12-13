@@ -211,8 +211,8 @@ class ForumFeedAdapter(
         // بحال فيسبوك: العنوان والنص وعدادات الإعجاب والتعليقات كيحلو تفاصيل المنشور
         views.tvTitle.setOnClickListener(openComments)
         views.tvContent.setOnClickListener(openComments)
-        views.tvReactionsCount.setOnClickListener(openComments)
-        views.tvCommentsSummary.setOnClickListener(openComments)
+        views.tvReactionsCount?.setOnClickListener(openComments)
+        views.tvCommentsSummary?.setOnClickListener(openComments)
         views.btnShare.setOnClickListener { sharePost(post) }
         // ضغطة طويلة على "إعجاب": اختيار تفاعل (بحال فيسبوك)
         views.btnLike.setOnLongClickListener { anchor ->
