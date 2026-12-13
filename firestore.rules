@@ -83,10 +83,14 @@ service cloud.firestore {
     match /users/{uid} {
       allow read: if request.auth != null;
       // المستخدم ما يقدرش يبدل حقل banned ديالو
+      // البريد الإلكتروني ما كيتخزنش فالوثيقة العامة: أي واحد مسجل كيقرا users/{uid}.
+      // التطبيق كياخد بريد صاحبو من FirebaseAuth، وكيكتب هنا "" ولا كيمسح الحقل.
       allow create: if request.auth != null && request.auth.uid == uid &&
-        request.resource.data.get('banned', false) != true;
+        request.resource.data.get('banned', false) != true &&
+        (!('email' in request.resource.data) || request.resource.data.email == '');
       allow update: if request.auth != null && request.auth.uid == uid &&
-        request.resource.data.get('banned', false) == resource.data.get('banned', false);
+        request.resource.data.get('banned', false) == resource.data.get('banned', false) &&
+        (!('email' in request.resource.data) || request.resource.data.email == '');
       allow delete: if request.auth != null && request.auth.uid == uid;
       // الأدمين كيوقف ولا كيرفع الإيقاف (فقط هاد الحقول)
       allow update: if isAdmin() &&
