@@ -6,6 +6,7 @@ import kotlinx.coroutines.coroutineScope
 import com.etudiantsdroitmaroc.app.data.model.ChatMessage
 import com.etudiantsdroitmaroc.app.data.model.ChatThread
 import com.etudiantsdroitmaroc.app.data.model.FriendRequest
+import com.etudiantsdroitmaroc.app.data.model.SentRequest
 import com.etudiantsdroitmaroc.app.data.model.UserProfile
 import com.etudiantsdroitmaroc.app.utils.PushNotifier
 import com.google.firebase.auth.FirebaseAuth
@@ -122,6 +123,31 @@ class ChatRepository {
     suspend fun cancelFriendRequest(otherUid: String) {
         firestore.collection("users").document(otherUid)
             .collection("incoming_requests").document(myUid).delete().await()
+    }
+
+    /**
+     * الطلبات اللي بعتها المستخدم ومازال ما تجاوبو عليهاش.
+     * كل طلب مخزن تحت users/{toUid}/incoming_requests/{myUid}، حيتاش كنقراوه بـ collection group
+     * وناخدو toUid من مسار الوثيقة. خاص هاد الاستعلام: rules match للـ collection group
+     * و index على fromUid.
+     */
+    suspend fun getSentRequests(): List<SentRequest> {
+        return try {
+            val snap = firestore.collectionGroup("incoming_requests")
+                .whereEqualTo("fromUid", myUid)
+                .getFast()
+            snap.documents.mapNotNull { doc ->
+                val toUid = doc.reference.parent.parent?.id ?: return@mapNotNull null
+                SentRequest(
+                    toUid = toUid,
+                    timestamp = doc.getLong("timestamp") ?: 0L
+                )
+            }.sortedByDescending { it.timestamp }
+        } catch (e: Exception) {
+            if (e is kotlinx.coroutines.CancellationException) throw e
+            android.util.Log.e("EDM", "sent requests failed: ${e.message}", e)
+            emptyList()
+        }
     }
 
     suspend fun getIncomingRequestsCount(): Int {

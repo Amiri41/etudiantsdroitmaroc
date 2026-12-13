@@ -1,30 +1,36 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- صف طلب صداقة: صورة كبيرة بخاتم أزرق، الاسم والجامعة، تأكيد أزرق وحذف رمادي -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:layoutDirection="rtl"
     android:orientation="horizontal"
-    android:gravity="top"
-    android:paddingStart="12dp"
-    android:paddingTop="10dp"
-    android:paddingEnd="12dp"
-    android:paddingBottom="10dp">
+    android:gravity="center_vertical"
+    android:background="?attr/selectableItemBackground"
+    android:paddingStart="14dp"
+    android:paddingEnd="14dp"
+    android:paddingTop="11dp"
+    android:paddingBottom="11dp">
 
-    <de.hdodenhof.circleimageview.CircleImageView
-        android:id="@+id/ivAvatar"
-        android:layout_width="72dp"
-        android:layout_height="72dp"
-        android:src="@drawable/ic_profile"
-        app:civ_border_width="3dp"
-        app:civ_border_color="@color/chip_text" />
+    <FrameLayout
+        android:layout_width="56dp"
+        android:layout_height="56dp">
+
+        <de.hdodenhof.circleimageview.CircleImageView
+            android:id="@+id/ivAvatar"
+            android:layout_width="52dp"
+            android:layout_height="52dp"
+            android:layout_gravity="center"
+            android:src="@drawable/ic_profile"
+            app:civ_border_width="2.5dp"
+            app:civ_border_color="@color/gold_brand" />
+    </FrameLayout>
 
     <LinearLayout
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_weight="1"
-        android:layout_marginStart="12dp"
+        android:layout_marginStart="11dp"
         android:orientation="vertical">
 
         <TextView
@@ -32,62 +38,65 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:ellipsize="end"
-            android:singleLine="true"
+            android:maxLines="1"
             android:textColor="@color/text_primary"
-            android:textSize="17sp"
+            android:textSize="13.5sp"
             android:textStyle="bold" />
 
         <TextView
-            android:id="@+id/tvSubtitle"
+            android:id="@+id/tvMutual"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="2dp"
             android:ellipsize="end"
             android:maxLines="1"
             android:textColor="@color/text_secondary"
-            android:textSize="12sp"
+            android:textSize="10.5sp"
             android:visibility="gone" />
 
-        <LinearLayout
+        <TextView
+            android:id="@+id/tvTime"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="9dp"
-            android:orientation="horizontal">
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnAccept"
-                android:layout_width="0dp"
-                android:layout_height="40dp"
-                android:layout_weight="1"
-                android:insetTop="0dp"
-                android:insetBottom="0dp"
-                android:minWidth="0dp"
-                android:minHeight="0dp"
-                android:text="تأكيد"
-                android:textAllCaps="false"
-                android:textColor="@color/white"
-                android:textSize="13sp"
-                android:textStyle="bold"
-                app:backgroundTint="@color/chip_text"
-                app:cornerRadius="8dp" />
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnDecline"
-                android:layout_width="0dp"
-                android:layout_height="40dp"
-                android:layout_weight="1"
-                android:layout_marginStart="8dp"
-                android:insetTop="0dp"
-                android:insetBottom="0dp"
-                android:minWidth="0dp"
-                android:minHeight="0dp"
-                android:text="حذف"
-                android:textAllCaps="false"
-                android:textColor="@color/text_primary"
-                android:textSize="13sp"
-                android:textStyle="bold"
-                app:backgroundTint="#E4E6EB"
-                app:cornerRadius="8dp" />
-        </LinearLayout>
+            android:layout_marginTop="3dp"
+            android:textColor="#A6B0C0"
+            android:textSize="10sp" />
     </LinearLayout>
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/btnAccept"
+        android:layout_width="wrap_content"
+        android:layout_height="32dp"
+        android:minWidth="64dp"
+        android:insetTop="0dp"
+        android:insetBottom="0dp"
+        android:paddingStart="16dp"
+        android:paddingEnd="16dp"
+        android:text="تأكيد"
+        android:textAllCaps="false"
+        android:textColor="@color/white"
+        android:textSize="11.5sp"
+        android:textStyle="bold"
+        app:backgroundTint="#1F63D6"
+        app:cornerRadius="10dp" />
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/btnDecline"
+        android:layout_width="wrap_content"
+        android:layout_height="32dp"
+        android:layout_marginStart="6dp"
+        android:minWidth="56dp"
+        android:insetTop="0dp"
+        android:insetBottom="0dp"
+        android:paddingStart="14dp"
+        android:paddingEnd="14dp"
+        android:text="حذف"
+        android:textAllCaps="false"
+        android:textColor="#41536b"
+        android:textSize="11.5sp"
+        android:textStyle="bold"
+        app:backgroundTint="#F3F6FB"
+        app:cornerRadius="10dp"
+        app:strokeColor="#E6EDF7"
+        app:strokeWidth="1dp" />
 </LinearLayout>

@@ -39,6 +39,16 @@ class FriendsFragment : Fragment() {
 
     private var currentFilter = FILTER_ALL
 
+    /** شاشة الطلبات كترجع بالتوب اللي تختار (الاقتراحات / أصدقاؤك) */
+    private val requestsLauncher = registerForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult()
+    ) { res ->
+        when (res.data?.getStringExtra("tab")) {
+            "friends" -> selectFilter(FILTER_FRIENDS)
+            "suggestions" -> selectFilter(FILTER_ALL)
+        }
+    }
+
     private var personRows: List<PersonItem> = emptyList()
     private var personMode: PersonMode = PersonMode.SUGGESTION
     private var requestRows: List<FriendRequest> = emptyList()
@@ -362,7 +372,7 @@ class FriendsFragment : Fragment() {
 
     /** كل الطلبات فشاشة بوحدها (ما بقاش تبويب فالسطيح) */
     private fun openAllRequests() {
-        startActivity(Intent(requireContext(), FriendRequestsActivity::class.java))
+        requestsLauncher.launch(Intent(requireContext(), FriendRequestsActivity::class.java))
     }
 
     private fun openProfile(profile: UserProfile) {

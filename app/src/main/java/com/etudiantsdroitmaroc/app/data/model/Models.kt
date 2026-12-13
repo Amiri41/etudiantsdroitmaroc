@@ -166,6 +166,14 @@ data class FriendRequest(
     var timestamp: Long = System.currentTimeMillis()
 )
 
+/** طلب صداقة مرسل مني ومازال ما تجاوبش عليه (من collection group ديال incoming_requests) */
+data class SentRequest(
+    var toUid: String = "",
+    var name: String = "",
+    var photoUrl: String = "",
+    var timestamp: Long = 0L
+)
+
 /** مجموعة/مجتمع فالمنتدى (بحال مجموعات واتساب) */
 data class ForumGroup(
     var id: String = "",
