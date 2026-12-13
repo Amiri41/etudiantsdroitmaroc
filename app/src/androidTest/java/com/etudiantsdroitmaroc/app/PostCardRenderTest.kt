@@ -81,7 +81,8 @@ class PostCardRenderTest {
         val bmp = Bitmap.createBitmap(root.measuredWidth, root.measuredHeight, Bitmap.Config.ARGB_8888)
         root.draw(Canvas(bmp))
 
-        val dir = File(ctx.getExternalFilesDir(null), "shots").apply { mkdirs() }
+        // داخلي: باش نقدر نجبدو بـrun-as من غير ما نحتاجو صلاحية على Android/data
+        val dir = File(ctx.filesDir, "shots").apply { mkdirs() }
         FileOutputStream(File(dir, "$name.png")).use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 
