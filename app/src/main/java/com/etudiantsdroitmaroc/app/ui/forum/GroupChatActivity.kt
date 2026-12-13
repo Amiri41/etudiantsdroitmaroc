@@ -99,6 +99,9 @@ class GroupChatActivity : AppCompatActivity() {
         binding.fabSend.setOnClickListener { sendText() }
         binding.btnAttachImage.setOnClickListener { pickImageLauncher.launch("image/*") }
         binding.btnCancelReply.setOnClickListener { clearReply() }
+        binding.btnGroupEmoji.setOnClickListener {
+            com.etudiantsdroitmaroc.app.ui.chat.EmojiPicker.show(this) { emoji -> insertEmoji(emoji) }
+        }
         binding.btnGroupSearch.setOnClickListener { openSearch() }
         binding.btnCloseGroupSearch.setOnClickListener { closeSearch() }
         binding.etGroupSearch.addTextChangedListener(object : android.text.TextWatcher {
@@ -547,6 +550,23 @@ class GroupChatActivity : AppCompatActivity() {
                 if (searchQuery.isEmpty()) binding.rvMessages.scrollToPosition(maxOf(0, allMessages.size - 1))
             }
         }
+    }
+
+    /** كتزيد الرمز فخانة الكتابة فالموضع ديال المؤشر */
+    private fun insertEmoji(emoji: String) {
+        val et = binding.etMessage
+        val text = et.text
+        if (text == null) {
+            et.setText(emoji)
+            et.setSelection(emoji.length)
+            return
+        }
+        val start = et.selectionStart.coerceAtLeast(0)
+        val end = et.selectionEnd.coerceAtLeast(0)
+        val from = minOf(start, end)
+        val to = maxOf(start, end)
+        text.replace(from, to, emoji)
+        et.setSelection(from + emoji.length)
     }
 
     private fun sendText() {

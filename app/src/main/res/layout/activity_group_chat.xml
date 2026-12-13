@@ -260,6 +260,16 @@
                 android:background="@color/white">
 
                 <ImageView
+                    android:id="@+id/btnGroupEmoji"
+                    android:layout_width="34dp"
+                    android:layout_height="34dp"
+                    android:layout_marginEnd="4dp"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="@string/chat_emoji_title"
+                    android:padding="6dp"
+                    android:src="@drawable/ic_emoji" />
+
+                <ImageView
                     android:id="@+id/btnAttachImage"
                     android:layout_width="36dp"
                     android:layout_height="36dp"
