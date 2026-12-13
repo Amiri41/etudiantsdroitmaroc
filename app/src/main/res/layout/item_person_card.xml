@@ -127,7 +127,7 @@
                 android:textSize="13sp"
                 android:textStyle="bold"
                 android:visibility="gone"
-                app:backgroundTint="#E4E6EB"
+                app:backgroundTint="@color/action_bg"
                 app:cornerRadius="8dp" />
         </LinearLayout>
     </LinearLayout>
