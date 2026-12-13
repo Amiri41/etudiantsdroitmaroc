@@ -74,7 +74,7 @@
     <!-- سطر «متصل دابا» فوق الهيدر: غامق فالنهار باش يتقرا على أبيض، ونفس اللون الليلي بلا تبديل -->
     <color name="online_fg">#1F7A44</color>
     <!-- هيدر الديالوغ فالنهاري: نص غامق، حلقة الإغلاق، ودائرة الأيقونة -->
-    <color name="dialog_sub">#66748C</color>
+    <color name="dialog_sub">#59677F</color>
     <color name="dialog_ring">#E2E8F2</color>
     <color name="dialog_circle">#F0F2F5</color>
 </resources>
