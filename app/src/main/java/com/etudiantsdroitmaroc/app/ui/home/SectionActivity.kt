@@ -125,14 +125,17 @@ class SectionActivity : AppCompatActivity() {
         val items: List<NavItem> = if (cid == null) {
             chaptersRepository.getChaptersForSection(section, source).map { NavItem(it.id, it.name) }
         } else {
-            Firebase.firestore.collection("subjects")
+            val subjects = Firebase.firestore.collection("subjects")
                 .whereEqualTo("chapterId", cid)
                 .get(source).await()
                 .documents
                 .mapNotNull { doc -> doc.toObject(Subject::class.java)?.also { it.id = doc.id } }
                 .filter { it.active && it.section == section && it.id.isNotBlank() }
                 .sortedBy { it.orderIndex }
-                .map { NavItem(it.id, it.name) }
+            val counts = pdfCounts(subjects.map { it.id })
+            subjects.map { subj ->
+                NavItem(subj.id, subj.name, filesLabel(counts[subj.id] ?: 0))
+            }
         }
         if (source == Source.CACHE && items.isEmpty()) return false
         if (items == lastItems) return true
@@ -140,5 +143,36 @@ class SectionActivity : AppCompatActivity() {
         adapter.submitList(items)
         binding.tvEmptySubjects.visibility = if (items.isEmpty()) View.VISIBLE else View.GONE
         return true
+    }
+
+    /** عدد الملفات فكل مادة: قراية وحدة صغيرة لكل مادة، محدودة فـ12 باش ما نكتروش */
+    private suspend fun pdfCounts(ids: List<String>): Map<String, Long> {
+        if (ids.isEmpty()) return emptyMap()
+        return try {
+            kotlinx.coroutines.coroutineScope {
+                ids.take(12).map { id ->
+                    kotlinx.coroutines.async {
+                        val n = try {
+                            Firebase.firestore.collection("subjects").document(id)
+                                .collection("pdfs")
+                                .count()
+                                .get(com.google.firebase.firestore.AggregateSource.SERVER)
+                                .await().count
+                        } catch (e: Exception) { 0L }
+                        id to n
+                    }
+                }.map { it.await() }.toMap()
+            }
+        } catch (e: Exception) {
+            emptyMap()
+        }
+    }
+
+    /** "ملف واحد" / "ملفان" / "5 ملفات" / بلا سطر */
+    private fun filesLabel(count: Long): String = when (count) {
+        0L -> ""
+        1L -> "ملف واحد"
+        2L -> "ملفان"
+        else -> count.toString() + " " + com.etudiantsdroitmaroc.app.utils.Plural.label(count.toInt(), "ملف", "ملفات")
     }
 }

@@ -6,7 +6,7 @@ import android.view.View
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
-import androidx.recyclerview.widget.GridLayoutManager
+import androidx.recyclerview.widget.LinearLayoutManager
 import com.etudiantsdroitmaroc.app.R
 import com.etudiantsdroitmaroc.app.data.model.PdfDocument
 import com.etudiantsdroitmaroc.app.data.model.Subject
@@ -69,8 +69,8 @@ class SubjectDetailActivity : AppCompatActivity() {
             },
             portrait = true
         )
-        // شبكة من عمودين، بطاقات عمودية متوسطة الحجم (4:5)
-        binding.rvPdfs.layoutManager = GridLayoutManager(this, 2)
+        // صفوف رقيقة، صف تحت صف
+        binding.rvPdfs.layoutManager = LinearLayoutManager(this)
         binding.rvPdfs.adapter = adapter
 
         load()
@@ -130,23 +130,25 @@ class SubjectDetailActivity : AppCompatActivity() {
         }
     }
 
-    /** الحجم كيبان فالبطاقة غير للملفات الكبار (5 ميغا وفوق) باش المستخدم يعرف شحال غيتحمل */
-    private fun withSize(p: PdfDocument): String {
-        val mb = p.fileSizeKb / 1024
-        if (mb < 5) return p.description
-        val size = "الحجم: $mb ميغا"
-        return if (p.description.isBlank()) size else p.description + "\n" + size
+    /** الحجم ديال الملف فسطر صغير تحت الاسم */
+    private fun sizeLabel(p: PdfDocument): String {
+        val kb = p.fileSizeKb
+        if (kb <= 0L) return ""
+        return if (kb >= 1024L) String.format(java.util.Locale.US, "%.1f ميغا", kb / 1024.0) else kb.toString() + " كيلو"
     }
+
 
     private fun render() {
         adapter.submitList(pdfs.map { p ->
+            val downloaded = downloadedIds.contains(p.id)
             ContentCard(
                 id = p.id,
                 title = p.title,
-                description = withSize(p),
+                description = p.description,
                 imageUrl = p.coverImageUrl,
                 placeholderRes = R.drawable.ic_pdf,
-                downloaded = downloadedIds.contains(p.id)
+                downloaded = downloaded,
+                meta = sizeLabel(p) + if (downloaded) " · محمل" else ""
             )
         })
     }

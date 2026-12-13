@@ -84,7 +84,8 @@ class VideosListActivity : AppCompatActivity() {
                 description = v.description,
                 imageUrl = v.thumbnailUrl.ifEmpty { "https://img.youtube.com/vi/${v.youtubeId}/hqdefault.jpg" },
                 placeholderRes = R.drawable.ic_play_circle,
-                isVideo = true
+                isVideo = true,
+                meta = "فيديو"
             )
         })
         binding.tvEmpty.visibility = if (list.isEmpty()) View.VISIBLE else View.GONE

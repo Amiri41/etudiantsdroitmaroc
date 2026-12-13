@@ -25,7 +25,9 @@ data class ContentCard(
     val imageUrl: String,
     val placeholderRes: Int,
     val downloaded: Boolean? = null, // null = ما كاينش أيقونة التحميل (فيديو)
-    val isVideo: Boolean = false
+    val isVideo: Boolean = false,
+    /** سطر صغير تحت الوصف: الحجم وحالة التحميل، فارغ = ما كيبانش */
+    val meta: String = ""
 )
 
 class ContentCardAdapter(
@@ -46,11 +48,15 @@ class ContentCardAdapter(
     override fun onBindViewHolder(holder: VH, position: Int) {
         val c = getItem(position)
         val b = holder.b
-        (b.frameCardImage.layoutParams as ConstraintLayout.LayoutParams).dimensionRatio =
-            if (portrait) "4:5" else "16:9"
+        // الصف الجديد ماشي ConstraintLayout: كنبدلو النسبة غير إلا كانت متوفرة
+        (b.frameCardImage.layoutParams as? ConstraintLayout.LayoutParams)?.let { lp ->
+            lp.dimensionRatio = if (portrait) "4:5" else "16:9"
+        }
         b.tvCardTitle.text = c.title
         b.tvCardDesc.text = c.description
         b.tvCardDesc.visibility = if (c.description.isBlank()) View.GONE else View.VISIBLE
+        b.tvCardMeta.text = c.meta
+        b.tvCardMeta.visibility = if (c.meta.isBlank()) View.GONE else View.VISIBLE
         b.ivCardPlay.visibility = if (c.isVideo) View.VISIBLE else View.GONE
 
         val d = c.downloaded
