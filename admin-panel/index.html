@@ -1030,23 +1030,29 @@ async function saveSectionsConfig() {
 
 async function loadSectionsConfig() {
   const layoutDoc = await db.collection("app_config").doc("home_layout").get();
-  let visible;
+  const secDoc = await db.collection("app_config").doc("sections").get();
+  const d = secDoc.exists ? secDoc.data() : {};
+  // ظهور الأقسام كيتقرا من الفلاجات بحال التطبيق بالضبط (فلاج غايب = مفعل)،
+  // وأماكن الإعلانات من الترتيب حيت ما عندهاش فلاج فالتطبيق
+  const sectionOn = {
+    private: d.showPrivate !== false,
+    public: d.showPublic !== false,
+    videos: d.showVideos !== false,
+    research: !(d.showGeneral === false && d.showMaster === false && d.showPhd === false)
+  };
+  let order = [];
   if (layoutDoc.exists && Array.isArray(layoutDoc.data().order)) {
-    // الترتيب القديم فيه master و phd: كيتحولو لـ research وكيتحيدو المتكررين
-    visible = layoutDoc.data().order.map(t => HOME_LEGACY[t] || t).filter(t => HOME_LABELS[t]);
-    visible = visible.filter((t, i) => visible.indexOf(t) === i);
-  } else {
-    const secDoc = await db.collection("app_config").doc("sections").get();
-    const d = secDoc.exists ? secDoc.data() : {};
-    const researchOn = !(d.showGeneral === false && d.showMaster === false && d.showPhd === false);
-    const flags = { videos: d.showVideos, private: d.showPrivate, public: d.showPublic, research: researchOn };
-    visible = HOME_DEFAULT_VISIBLE.filter(t => !(t in flags) || flags[t] !== false);
+    order = layoutDoc.data().order.map(t => HOME_LEGACY[t] || t).filter(t => HOME_LABELS[t]);
+    order = order.filter((t, i) => order.indexOf(t) === i);
   }
+  const visible = order.filter(t => (t in sectionOn) ? sectionOn[t] : true);
+  ["videos", "private", "public", "research"].forEach(t => {
+    if (sectionOn[t] && !visible.includes(t)) visible.push(t);
+  });
   const rest = Object.keys(HOME_LABELS).filter(t => !visible.includes(t));
   homeRows = visible.map(t => ({ token: t, visible: true })).concat(rest.map(t => ({ token: t, visible: false })));
   renderHomeRows();
 }
-
 async function addChapter() {
   const section = document.getElementById("chapterSectionSelect").value;
   const name = document.getElementById("chapterName").value.trim();
