@@ -1,0 +1,68 @@
+<!doctype html>
+<html dir="rtl" lang="ar">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>creative</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{height:100%;background:#0A1F3D;overflow:hidden;font-family:'Noto Sans Arabic',sans-serif}
+  .card{position:relative;width:100%;height:100%;overflow:hidden;background:#0A1F3D}
+  .media{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;
+         animation:kb 9s ease-out both;transform-origin:60% 45%}
+  @keyframes kb{from{transform:scale(1.02)}to{transform:scale(1.16)}}
+  .scrim{position:absolute;inset:0;background:linear-gradient(to top,rgba(10,31,62,.94) 0%,rgba(10,31,62,.5) 46%,rgba(10,31,62,.05) 76%,rgba(10,31,62,.22) 100%)}
+  .content{position:absolute;left:0;right:0;bottom:0;padding:12px 13px 14px}
+  .title{font-size:16px;font-weight:700;color:#fff;line-height:1.45;opacity:0;animation:up .55s .3s ease-out both}
+  .body{font-size:11.5px;color:rgba(255,255,255,.84);line-height:1.6;margin-top:4px;opacity:0;animation:up .55s .55s ease-out both}
+  @keyframes up{from{opacity:0;transform:translateY(9px)}to{opacity:1;transform:none}}
+  .bar{position:absolute;left:0;right:0;bottom:0;height:2.5px;background:rgba(255,255,255,.2)}
+  .bar span{display:block;height:100%;width:0;background:#F5B324;animation:fill 7s linear both}
+  @keyframes fill{to{width:100%}}
+  .paused .media,.paused .bar span,.paused .title,.paused .body{animation-play-state:paused}
+</style>
+</head>
+<body>
+<div class="card" id="card">
+  <video id="vid" class="media" src="{{videoUrl}}" muted playsinline preload="metadata" style="{{videoStyle}}"></video>
+  <img id="img" class="media" src="{{imageUrl}}" alt="" style="{{imgStyle}}">
+  <div class="scrim"></div>
+  <div class="content">
+    <div class="title">{{title}}</div>
+    <div class="body">{{message}}</div>
+  </div>
+  <div class="bar"><span></span></div>
+  <audio id="snd" src="{{audioUrl}}" loop preload="none"></audio>
+</div>
+<script>
+  // واجهة صغيرة كتنادى من Android عبر evaluateJavascript
+  var vid = document.getElementById('vid');
+  var snd = document.getElementById('snd');
+  var card = document.getElementById('card');
+  var hasVid = vid && vid.getAttribute('src');
+  var hasSnd = snd && snd.getAttribute('src');
+  window.__adStart = function () {           // البداية: بلا صوت
+    if (hasVid) { vid.muted = true; vid.play().catch(function () {}); }
+  };
+  window.__adUnmute = function () {          // الضغطة: الصوت كيتشعل
+    if (hasVid) { vid.muted = false; vid.play().catch(function () {}); }
+    if (hasSnd) { snd.muted = false; snd.play().catch(function () {}); }
+    return true;
+  };
+  window.__adMute = function () {
+    if (hasVid) vid.muted = true;
+    if (hasSnd) { snd.muted = true; snd.pause(); }
+  };
+  window.__adPause = function () {           // الكارط خرجات من الشاشة
+    card.classList.add('paused');
+    if (hasVid) vid.pause();
+    if (hasSnd) snd.pause();
+  };
+  window.__adResume = function () {
+    card.classList.remove('paused');
+    if (hasVid) vid.play().catch(function () {});
+    if (hasSnd && !snd.muted) snd.play().catch(function () {});
+  };
+</script>
+</body>
+</html>

@@ -54,6 +54,40 @@
                         android:layout_height="match_parent"
                         android:visibility="gone" />
 
+                    <!-- الإعلان بحال فيديو: قالب HTML5 كيتلعب هنا -->
+                    <WebView
+                        android:id="@+id/adCreativeWeb"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:background="#0A1F3D"
+                        android:visibility="gone" />
+
+                    <View
+                        android:id="@+id/adCreativeTap"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:background="@android:color/transparent"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:visibility="gone" />
+
+                    <TextView
+                        android:id="@+id/tvSoundHint"
+                        android:layout_width="wrap_content"
+                        android:layout_height="26dp"
+                        android:layout_gravity="top|end"
+                        android:layout_marginTop="9dp"
+                        android:layout_marginEnd="9dp"
+                        android:background="@drawable/bg_sound_chip"
+                        android:gravity="center"
+                        android:paddingStart="10dp"
+                        android:paddingEnd="10dp"
+                        android:text="اضغط للصوت"
+                        android:textColor="@color/white"
+                        android:textSize="10sp"
+                        android:textStyle="bold"
+                        android:visibility="gone" />
+
                     <ImageView
                         android:id="@+id/ivPlay"
                         android:layout_width="72dp"

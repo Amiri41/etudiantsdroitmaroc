@@ -16,6 +16,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
 import com.bumptech.glide.Glide
 import com.etudiantsdroitmaroc.app.data.remote.AnnouncementRepository
+import com.etudiantsdroitmaroc.app.utils.AdCreative
 import com.etudiantsdroitmaroc.app.databinding.ActivityAnnouncementFullscreenBinding
 import com.etudiantsdroitmaroc.app.ui.videos.VideoPlayerActivity
 import kotlinx.coroutines.launch
@@ -30,6 +31,10 @@ import kotlinx.coroutines.launch
 class AnnouncementFullscreenActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityAnnouncementFullscreenBinding
+
+    // الإعلان بحال فيديو (قالب HTML5): كتبدا بوحدها بلا صوت، والضغطة كتشعل الصوت
+    private var creativeLoaded = false
+    private var creativeUnmuted = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -51,11 +56,19 @@ class AnnouncementFullscreenActivity : AppCompatActivity() {
         bindNative(title, message, imageUrl, linkUrl, buttonText, videoUrl)
 
         if (hasHtml) {
-            // نخبيو التصميم الجاهز حتى يجي الـ HTML؛ إلا فشل كنرجعو ليه
+            // نخبيو التصميم الجاهز حتى نعرفو واش هاد الإعلان قالب كارط ولا صفحة HTML كاملة
             binding.scrollNative.visibility = View.INVISIBLE
             lifecycleScope.launch {
-                val html = AnnouncementRepository.getCurrentAnnouncement()?.htmlContent.orEmpty()
-                if (html.isNotBlank()) showHtml(html) else binding.scrollNative.visibility = View.VISIBLE
+                val ann = AnnouncementRepository.getCurrentAnnouncement()
+                val html = ann?.htmlContent.orEmpty()
+                if (ann != null && AdCreative.isCreative(ann)) {
+                    binding.scrollNative.visibility = View.VISIBLE
+                    showCreative(ann)
+                } else if (html.isNotBlank()) {
+                    showHtml(html)
+                } else {
+                    binding.scrollNative.visibility = View.VISIBLE
+                }
             }
         }
     }
@@ -105,6 +118,88 @@ class AnnouncementFullscreenActivity : AppCompatActivity() {
             if (label.isNotBlank()) binding.btnAction.text = label
             binding.btnAction.setOnClickListener { openExternal(Uri.parse(targetLink)) }
         }
+    }
+
+    /**
+     * الكارط بحال فيديو: الـ WebView كيلعب القالب بلا صوت، والضغطة كتشعل الصوت.
+     * العلامة "إعلان" والزر الذهبي كيبقاو ديال الشاشة، ماشي داخل الـ HTML.
+     */
+    private fun showCreative(ann: com.etudiantsdroitmaroc.app.data.model.AppAnnouncement) {
+        binding.cardImage.visibility = View.VISIBLE
+        val w = resources.displayMetrics.widthPixels - (56 * resources.displayMetrics.density).toInt()
+        binding.mediaFrame.layoutParams = FrameLayout.LayoutParams(w, w * 9 / 16)
+        binding.ivAnnouncementImage.visibility = View.GONE
+        binding.ivPlay.visibility = View.GONE
+
+        val web = binding.adCreativeWeb
+        web.visibility = View.VISIBLE
+        web.setBackgroundColor(Color.parseColor("#0A1F3D"))
+        web.settings.apply {
+            javaScriptEnabled = true          // غير للقالب ديالنا: باش يشعل الصوت ويتوقف
+            mediaPlaybackRequiresUserGesture = false
+            domStorageEnabled = false
+            allowFileAccess = false
+            allowContentAccess = false
+            cacheMode = WebSettings.LOAD_NO_CACHE
+            mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
+        }
+        web.webViewClient = object : WebViewClient() {
+            override fun onPageFinished(view: WebView, url: String?) {
+                view.evaluateJavascript("window.__adStart&&window.__adStart()", null)
+            }
+
+            override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
+                openExternal(request.url)   // الروابط كتحل برا، الـ WebView ما كيتنقلش
+                return true
+            }
+        }
+
+        binding.adCreativeTap.visibility = View.VISIBLE
+        binding.adCreativeTap.setOnClickListener { unmuteCreative() }
+        binding.tvSoundHint.visibility = View.VISIBLE
+
+        creativeLoaded = true
+        web.loadDataWithBaseURL(
+            "https://amiri41.github.io/",
+            AdCreative.build(this, ann),
+            "text/html",
+            "utf-8",
+            null
+        )
+    }
+
+    private fun unmuteCreative() {
+        if (!creativeLoaded || creativeUnmuted) return
+        creativeUnmuted = true
+        binding.adCreativeWeb.evaluateJavascript("window.__adUnmute&&window.__adUnmute()", null)
+        binding.tvSoundHint.visibility = View.GONE
+    }
+
+    override fun onPause() {
+        super.onPause()
+        if (creativeLoaded) {
+            // الصوت كيتسد ملي كتخرج الشاشة
+            binding.adCreativeWeb.evaluateJavascript("window.__adPause&&window.__adPause()", null)
+            binding.adCreativeWeb.onPause()
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (creativeLoaded) {
+            binding.adCreativeWeb.onResume()
+            binding.adCreativeWeb.evaluateJavascript("window.__adResume&&window.__adResume()", null)
+        }
+    }
+
+    override fun onDestroy() {
+        if (creativeLoaded) {
+            binding.adCreativeWeb.evaluateJavascript("window.__adMute&&window.__adMute()", null)
+            binding.adCreativeWeb.loadUrl("about:blank")
+            binding.adCreativeWeb.destroy()
+            creativeLoaded = false
+        }
+        super.onDestroy()
     }
 
     private fun showMedia(url: String, video: Boolean) {
