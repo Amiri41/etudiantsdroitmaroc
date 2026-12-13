@@ -36,6 +36,10 @@ class GroupChatActivity : AppCompatActivity() {
     private var listenerErrorShown = false
     private var isCreator = false
     private var replyTo: com.etudiantsdroitmaroc.app.data.model.GroupMessage? = null
+    private var groupDocListener: com.google.firebase.firestore.ListenerRegistration? = null
+    private var lastTypingSent = 0L
+    private var typingSnapshot: Map<String, Long> = emptyMap()
+    private var typingNames: Map<String, String> = emptyMap()
 
     private val forumRepository = ForumRepository()
     private lateinit var postsAdapter: ForumFeedAdapter
@@ -89,6 +93,19 @@ class GroupChatActivity : AppCompatActivity() {
         binding.fabSend.setOnClickListener { sendText() }
         binding.btnAttachImage.setOnClickListener { pickImageLauncher.launch("image/*") }
         binding.btnCancelReply.setOnClickListener { clearReply() }
+
+        // "كيكتب..." : كنتسجلو الكتابة كل 3 ثواني، وكنسمعو للي كيكتب
+        binding.etMessage.addTextChangedListener(object : android.text.TextWatcher {
+            override fun afterTextChanged(s: android.text.Editable?) {
+                val now = System.currentTimeMillis()
+                if (!s.isNullOrEmpty() && now - lastTypingSent > 3000L) {
+                    lastTypingSent = now
+                    try { repository.setTyping(groupId) } catch (_: Exception) { }
+                }
+            }
+            override fun beforeTextChanged(s: CharSequence?, st: Int, c: Int, a: Int) {}
+            override fun onTextChanged(s: CharSequence?, st: Int, b: Int, c: Int) {}
+        })
 
         setupTabs()
         setupPosts()
@@ -268,15 +285,63 @@ class GroupChatActivity : AppCompatActivity() {
             }
     }
 
+    /** مين كيكتب شي واحد آخر: سميتو كتبان تحت سميت المجموعة، وكتختفي من بعد 5 ثواني */
+    private fun listenTyping() {
+        if (groupDocListener != null) return
+        groupDocListener = com.google.firebase.firestore.FirebaseFirestore.getInstance()
+            .collection("forum_groups").document(groupId)
+            .addSnapshotListener { doc, error ->
+                if (error != null || doc == null) return@addSnapshotListener
+                @Suppress("UNCHECKED_CAST")
+                val typing = (doc.get("typing") as? Map<String, Any?>).orEmpty()
+                @Suppress("UNCHECKED_CAST")
+                val names = (doc.get("typingNames") as? Map<String, Any?>).orEmpty()
+                typingSnapshot = typing.mapNotNull { (k, value) ->
+                    val ts = (value as? Number)?.toLong() ?: return@mapNotNull null
+                    k to ts
+                }.toMap()
+                typingNames = names.mapNotNull { (k, value) -> (value as? String)?.let { k to it } }.toMap()
+                renderTyping()
+            }
+    }
+
+    private fun renderTyping() {
+        val me = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.uid.orEmpty()
+        val now = System.currentTimeMillis()
+        val who = typingSnapshot.entries
+            .filter { (uid, ts) -> uid != me && now - ts < 5000L }
+            .map { (uid, _) -> typingNames[uid].orEmpty().ifBlank { "شي واحد" } }
+        binding.tvGroupTyping.visibility = if (who.isEmpty()) android.view.View.GONE else android.view.View.VISIBLE
+        binding.tvGroupTyping.text = when {
+            who.isEmpty() -> ""
+            who.size == 1 -> "${who[0]} كيكتب..."
+            else -> "${who.size} كيكتبو..."
+        }
+        if (who.isNotEmpty()) {
+            binding.tvGroupTyping.postDelayed({ renderTyping() }, 5200L)
+        }
+    }
+
     override fun onStart() {
         super.onStart()
         listenMessages()
+        listenTyping()
     }
 
     override fun onStop() {
         messagesListener?.remove()
         messagesListener = null
+        groupDocListener?.remove()
+        groupDocListener = null
         super.onStop()
+    }
+
+    override fun onDestroy() {
+        messagesListener?.remove()
+        messagesListener = null
+        groupDocListener?.remove()
+        groupDocListener = null
+        super.onDestroy()
     }
 
     private fun loadMessages() {

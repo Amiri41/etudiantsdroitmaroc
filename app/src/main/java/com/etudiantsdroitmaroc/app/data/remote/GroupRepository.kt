@@ -170,6 +170,18 @@ class GroupRepository {
         firestore.collection("forum_groups").document(groupId).update(updates).await()
     }
 
+    /** مؤشر "كيكتب..." فالمجموعة: وقت آخر كتابة + الاسم */
+    fun setTyping(groupId: String) {
+        val name = auth.currentUser?.displayName.orEmpty()
+        firestore.collection("forum_groups").document(groupId)
+            .update(
+                mapOf(
+                    "typing.$myUid" to System.currentTimeMillis(),
+                    "typingNames.$myUid" to name
+                )
+            )
+    }
+
     /** ملي كيحل العضو المجموعة: العداد ديالو كيصفر */
     suspend fun markGroupRead(groupId: String) {
         try {

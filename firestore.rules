@@ -291,6 +291,15 @@ service cloud.firestore {
           request.resource.data.memberUids.size() <= resource.data.memberUids.size() + 1
         ) ||
         (
+          // عضو كيكتب: كيحدث غير الدخول ديالو فـ typing/typingNames
+          request.auth.uid in resource.data.memberUids &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['typing', 'typingNames']) &&
+          request.resource.data.get('typing', {}).diff(resource.data.get('typing', {}))
+            .affectedKeys().hasOnly([request.auth.uid]) &&
+          request.resource.data.get('typingNames', {}).diff(resource.data.get('typingNames', {}))
+            .affectedKeys().hasOnly([request.auth.uid])
+        ) ||
+        (
           // عضو كيصيفط رسالة: كيحدث آخر رسالة والعدادات ديال الأعضاء الآخرين
           request.auth.uid in resource.data.memberUids &&
           request.resource.data.diff(resource.data)
