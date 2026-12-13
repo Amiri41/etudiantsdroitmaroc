@@ -317,14 +317,32 @@ class ForumRepository {
         }
     }
 
-    /** كيملّي likesCount من العد الحقيقي. إلا فشل العد، كيبقى الرقم اللي كان. */
+    /** عدد التعليقات الحقيقي: count فوق posts/{postId}/comments */
+    suspend fun countComments(postId: String): Long {
+        return try {
+            firestore.collection("posts").document(postId)
+                .collection("comments")
+                .count()
+                .get(com.google.firebase.firestore.AggregateSource.SERVER)
+                .await()
+                .count
+        } catch (e: Exception) {
+            if (e is kotlinx.coroutines.CancellationException) throw e
+            -1L
+        }
+    }
+
+    /** كيملّي likesCount وcommentsCount من العد الحقيقي.
+     *  إلا فشل شي عد، كيبقى الرقم اللي كان (بلا ما يتكسر شي حاجة). */
     private suspend fun withLikeCounts(posts: List<Post>): List<Post> {
         if (posts.isEmpty()) return posts
         return kotlinx.coroutines.coroutineScope {
             posts.map { post ->
                 kotlinx.coroutines.async {
-                    val n = countLikes(post.id)
-                    if (n >= 0L) post.likesCount = n.toInt()
+                    val likes = countLikes(post.id)
+                    if (likes >= 0L) post.likesCount = likes.toInt()
+                    val comments = countComments(post.id)
+                    if (comments >= 0L) post.commentsCount = comments.toInt()
                     post
                 }
             }.awaitAll()
@@ -417,12 +435,8 @@ class ForumRepository {
             val docRef = firestore.collection("posts").document(postId)
                 .collection("comments").document()
             comment.id = docRef.id
+            // العدد ما كيتكتبش من الكليان: كيتحسب بـcount فوق التعليقات
             docRef.set(comment).await()
-
-            // نزيدو عداد التعليقات فالمنشور الأصلي
-            firestore.collection("posts").document(postId)
-                .update("commentsCount", com.google.firebase.firestore.FieldValue.increment(1))
-                .await()
 
             try {
                 val name = user.displayName?.takeIf { it.isNotBlank() } ?: "شي واحد"
