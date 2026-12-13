@@ -833,8 +833,9 @@ async function loadAdsConfig() {
     setChk("admGroups", x.groupsAdEnabled === true);
     const between = document.getElementById("admBetween");
     if (between) between.value = (typeof x.postsBetweenAds === "number" && x.postsBetweenAds > 0) ? x.postsBetweenAds : 10;
-    document.getElementById("admBannerId").value = x.bannerUnitId || "";
-    document.getElementById("admNativeId").value = x.nativeUnitId || "";
+    // إلا ما كانش محفوظ، كنوريو المعرّفات اللي خدامة دابا فالتطبيق باش يبانو ويقدر يبدلهم
+    document.getElementById("admBannerId").value = x.bannerUnitId || "ca-app-pub-5606142224218961/8284495649";
+    document.getElementById("admNativeId").value = x.nativeUnitId || "ca-app-pub-5606142224218961/5382169555";
     const p = document.getElementById("adsProgressText");
     if (p) p.textContent = "";
   } catch (e) {
