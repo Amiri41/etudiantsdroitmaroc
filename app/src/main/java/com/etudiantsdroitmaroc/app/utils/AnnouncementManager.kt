@@ -120,7 +120,6 @@ object AnnouncementManager : DefaultLifecycleObserver, Application.ActivityLifec
         intent.putExtra("imageUrl", ann.imageUrl)
         intent.putExtra("linkUrl", ann.linkUrl)
         intent.putExtra("buttonText", ann.buttonText)
-        intent.putExtra("rewardText", ann.rewardText)
         intent.putExtra("videoUrl", ann.videoUrl)
         intent.putExtra("updatedAt", ann.updatedAt)
         // الـ HTML ما كنمرروهوش فالـ Intent (حد الحجم)، الشاشة كتجيبو بوحدها

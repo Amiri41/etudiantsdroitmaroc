@@ -39,7 +39,7 @@ import kotlinx.coroutines.launch
  * - الزر الذهبي وعلامة "إعلان" كيبقاو ظاهرين من الأول حتى الآخر.
  * - العد التنازلي 5 ثواني حقيقية، ومن بعد كيبان زر الإغلاق. زر الرجوع كيسد فاي وقت.
  * - إلا ما تحملش الإبداع (فيديو/HTML)، الشاشة كتسد بوحدها والمنتدى كيبقى خدام.
- * - سطر المكافأة: إلا كان فارغ كيبقى "شاهد" بوحدها (عمرها ما كتولي "اربح").
+ * - سطر المكافأة: "شاهد" بوحدها ديما، بلا وعد وبلا "اربح".
  */
 class AnnouncementFullscreenActivity : AppCompatActivity() {
 
@@ -81,7 +81,6 @@ class AnnouncementFullscreenActivity : AppCompatActivity() {
         fallbackImageUrl = intent.getStringExtra("imageUrl") ?: ""
         val linkUrl = intent.getStringExtra("linkUrl") ?: ""
         val buttonText = intent.getStringExtra("buttonText") ?: ""
-        val rewardText = intent.getStringExtra("rewardText") ?: ""
         val videoUrl = intent.getStringExtra("videoUrl") ?: ""
         val hasHtml = intent.getBooleanExtra("hasHtml", false)
         updatedAt = intent.getLongExtra("updatedAt", 0L)
@@ -97,7 +96,7 @@ class AnnouncementFullscreenActivity : AppCompatActivity() {
             override fun handleOnBackPressed() = dismiss()
         })
 
-        bindTexts(title, message, rewardText, linkUrl, buttonText, videoUrl)
+        bindTexts(title, message, linkUrl, buttonText, videoUrl)
         startCountdown()
 
         // الترتيب: فيديو حقيقي أولا، ومن بعد قالب HTML، وإلا صفحة HTML، وإلا الصورة
@@ -111,19 +110,15 @@ class AnnouncementFullscreenActivity : AppCompatActivity() {
     // ---------------------------------------------------------------- النصوص
 
     private fun bindTexts(
-        title: String, message: String, rewardText: String,
-        linkUrl: String, buttonText: String, videoUrl: String
+        title: String, message: String, linkUrl: String, buttonText: String, videoUrl: String
     ) {
         binding.tvTitle.text = title
         binding.tvTitle.visibility = if (title.isBlank()) View.GONE else View.VISIBLE
         binding.tvMessage.text = message
         binding.tvMessage.visibility = if (message.isBlank()) View.GONE else View.VISIBLE
 
-        // سطر المكافأة: فارغ = "شاهد" بوحدها
-        val reward = rewardText.trim()
-        binding.tvReward.text =
-            if (reward.isBlank()) getString(R.string.ad_reward_watch)
-            else getString(R.string.ad_reward_line, reward)
+        // مكافأة: لا. السطر كيقول "شاهد" ديما، وعمره ما كيوعد بشي حاجة
+        binding.tvReward.text = getString(R.string.ad_reward_watch)
 
         // الزر الذهبي: كيبان غير إلا كان شي حاجة تتحل
         val target = linkUrl.trim()

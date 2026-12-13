@@ -571,7 +571,8 @@ label.fld { display:block; font-size:13px; font-weight:bold; color:#12305C; marg
     <img id="annImagePreview" class="hidden" style="max-width:120px;border-radius:8px;margin-bottom:10px;" />
     <input id="annLink" placeholder="رابط (اختياري) - يفتح ملي يضغط المستخدم على البانر">
     <input id="annButton" placeholder="نص الزر (مثلا: تثبيت، اكتشف المزيد). فارغ = اكتشف المزيد">
-    <input id="annReward" placeholder="سطر المكافأة (اختياري): شنو كياخد المستخدم، مثلا: ملخص PDF مجاني. فارغ = «شاهد» بوحدها">
+    <!-- سطر المكافأة مخفي: الإعلان كيقول «شاهد» ديما، بلا وعد -->
+    <input id="annReward" type="hidden" value="">
     <input id="annVideo" dir="ltr" placeholder="رابط فيديو (اختياري): يوتيوب، أو mp4 مباشر https://... .mp4">
     <!-- رفع الفيديو من الجهاز موقوف مؤقتا حتى يتحدد سيرفر الفيديو، والرابط المباشر كافي دابا -->
     <div id="annVideoUploadWrap" style="display:none;">

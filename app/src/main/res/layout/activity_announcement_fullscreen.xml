@@ -155,8 +155,6 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:background="@drawable/bg_ad_reward_chip"
-            android:drawableStart="@drawable/ic_gift"
-            android:drawablePadding="6dp"
             android:gravity="center_vertical"
             android:paddingHorizontal="12dp"
             android:paddingVertical="6dp"
