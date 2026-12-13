@@ -21,8 +21,9 @@ data class PdfCardItem(
     val title: String,
     val meta: String = "",
     val downloaded: Boolean = false,
-    /** غلاف الملف: إلا كان فاضي ولا ما تحملش، الكارط كترجع بلا غلاف */
-    val coverUrl: String = ""
+    /** أغلفة الملف بالترتيب: اليدوي، ومن بعد المشتق. أول واحد كيتحمل كيبان،
+     *  وإلا ما تحملش حتى واحد، الكارط كترجع بلا غلاف */
+    val coverUrls: List<String> = emptyList()
 )
 
 /**
@@ -32,7 +33,7 @@ data class PdfCardItem(
 class PdfCardAdapter(
     private val onClick: (PdfCardItem) -> Unit,
     private val onDownload: (PdfCardItem) -> Unit,
-    /** كيتنادى مرة وحدة ملي الغلاف ما كيتلقاش، باش ما نعاودوش نطلبو */
+    /** كيتنادى مرة وحدة لكل رابط ما تلقاش، باش ما نعاودوش نطلبوه */
     private val onCoverMissing: (String) -> Unit = {}
 ) : ListAdapter<PdfCardItem, PdfCardAdapter.VH>(Diff) {
 
@@ -62,13 +63,15 @@ class PdfCardAdapter(
         b.btnDownloadCover.setOnClickListener { onDownload(item) }
     }
 
-    /** الغلاف: كيبان إلا تحمل، وإلا الكارط كتبقى بلا غلاف (بحال قبل) */
-    private fun bindCover(b: ItemPdfCardBinding, item: PdfCardItem) {
-        val url = item.coverUrl.trim()
-        if (url.isEmpty()) {
+    /** الغلاف: كيجرب الروابط بالترتيب (اليدوي، من بعد المشتق)، وأول واحد كيتحمل كيبان.
+     *  إلا فشل واحد كيتسجل باش ما نعاودوش نطلبوه، وكننتقلو لللي من بعدو. */
+    private fun bindCover(b: ItemPdfCardBinding, item: PdfCardItem, index: Int = 0) {
+        val urls = item.coverUrls.filter { it.isNotBlank() }
+        if (index >= urls.size) {
             showPlain(b)
             return
         }
+        val url = urls[index]
         Glide.with(b.ivPdfCover)
             .load(url)
             .centerCrop()
@@ -76,8 +79,8 @@ class PdfCardAdapter(
                 override fun onLoadFailed(
                     e: GlideException?, model: Any?, target: Target<Drawable>, isFirstResource: Boolean
                 ): Boolean {
-                    showPlain(b)
-                    onCoverMissing(item.id)
+                    onCoverMissing(url)
+                    bindCover(b, item, index + 1)
                     return false
                 }
 

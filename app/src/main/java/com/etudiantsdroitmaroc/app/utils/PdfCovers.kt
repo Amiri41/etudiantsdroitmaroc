@@ -48,25 +48,25 @@ object PdfCovers {
         }
     }
 
-    /** واش جربنا هاد الغلاف قبل وما لقيناهش */
-    fun isMissing(context: Context, pdfId: String): Boolean =
-        prefs(context).getStringSet(KEY_MISSING, emptySet())?.contains(pdfId) == true
+    /** واش جربنا هاد الرابط قبل وما لقيناهش (كنسجلو الرابط، ماشي المعرّف) */
+    fun isMissing(context: Context, url: String): Boolean =
+        url.isNotBlank() && prefs(context).getStringSet(KEY_MISSING, emptySet())?.contains(url) == true
 
-    fun markMissing(context: Context, pdfId: String) {
-        if (pdfId.isBlank()) return
+    fun markMissing(context: Context, url: String) {
+        if (url.isBlank()) return
         try {
             val p = prefs(context)
             val set = HashSet(p.getStringSet(KEY_MISSING, emptySet()) ?: emptySet())
-            if (set.add(pdfId)) p.edit().putStringSet(KEY_MISSING, set).apply()
+            if (set.add(url)) p.edit().putStringSet(KEY_MISSING, set).apply()
         } catch (e: Exception) {
         }
     }
 
-    fun forgetMissing(context: Context, pdfId: String) {
+    fun forgetMissing(context: Context, url: String) {
         try {
             val p = prefs(context)
             val set = HashSet(p.getStringSet(KEY_MISSING, emptySet()) ?: emptySet())
-            if (set.remove(pdfId)) p.edit().putStringSet(KEY_MISSING, set).apply()
+            if (set.remove(url)) p.edit().putStringSet(KEY_MISSING, set).apply()
         } catch (e: Exception) {
         }
     }

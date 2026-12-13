@@ -67,8 +67,8 @@ class SubjectDetailActivity : AppCompatActivity() {
                     if (downloadedIds.contains(it.id)) openPdf(it) else downloadPdf(it)
                 }
             },
-            onCoverMissing = { id ->
-                com.etudiantsdroitmaroc.app.utils.PdfCovers.markMissing(this, id)
+            onCoverMissing = { url ->
+                com.etudiantsdroitmaroc.app.utils.PdfCovers.markMissing(this, url)
             }
         )
         // كارطات كحلين، جوج فالصف. فالسطوح الضيقة بزاف (أقل من 340dp) كنرجعو لواحد
@@ -143,13 +143,17 @@ class SubjectDetailActivity : AppCompatActivity() {
 
 
     /**
-     * غلاف الملف: إلا حط الأدمين غلاف بيدو كنستعملوه، وإلا كنشتقو الرابط من معرّف الملف.
-     * إلا جربناه قبل وما لقيناهش، ما كنعاودوش نطلبوه.
+     * أغلفة الملف بالترتيب: اليدوي (coverImageUrl)، ومن بعد المشتق من معرّف الملف فـR2.
+     * كل رابط جربناه وما لقيناهش كيتسجل، فما كنعاودوش نطلبوه.
      */
-    private fun coverUrlFor(p: PdfDocument): String {
-        if (p.coverImageUrl.isNotBlank()) return p.coverImageUrl
-        if (com.etudiantsdroitmaroc.app.utils.PdfCovers.isMissing(this, p.id)) return ""
-        return com.etudiantsdroitmaroc.app.utils.PdfCovers.derivedUrl(this, p.id)
+    private fun coverUrlsFor(p: PdfDocument): List<String> {
+        val covers = com.etudiantsdroitmaroc.app.utils.PdfCovers
+        val list = ArrayList<String>(2)
+        val manual = p.coverImageUrl.trim()
+        if (manual.isNotEmpty() && !covers.isMissing(this, manual)) list.add(manual)
+        val derived = covers.derivedUrl(this, p.id)
+        if (derived.isNotBlank() && !covers.isMissing(this, derived)) list.add(derived)
+        return list
     }
 
     private fun render() {
@@ -160,7 +164,7 @@ class SubjectDetailActivity : AppCompatActivity() {
                 title = p.title,
                 meta = sizeLabel(p) + if (downloaded) " · محمل" else "",
                 downloaded = downloaded,
-                coverUrl = coverUrlFor(p)
+                coverUrls = coverUrlsFor(p)
             )
         })
     }
