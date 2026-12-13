@@ -188,6 +188,14 @@ input.sw:checked { background:#2E9E5B; }
 input.sw:checked::after { transform:translateX(-22px); }
 label.fld { display:block; font-size:13px; font-weight:bold; color:#12305C; margin:14px 0 4px; }
 
+/* أسطر الصفحة الرئيسية (ترتيب الأقسام والإعلانات) */
+#homeRows .qa.app-row { min-height:58px; }
+#homeRows .qa.app-row.off { opacity:.62; }
+.app-row button.mini { width:auto; min-width:40px; height:36px; margin:0; padding:0 8px; border-radius:12px;
+  border:1px solid rgba(255,255,255,.28); background:rgba(255,255,255,.10); color:#fff; font-size:13px; font-weight:bold; }
+.app-row button.mini:hover { background:rgba(255,255,255,.20); }
+.app-row button.mini:disabled { opacity:.3; }
+
 .card, .panel, .hero, .kpi { border-radius:var(--row-r); }
 .kpi .ico { border-radius:12px; border:2.5px solid rgba(18,58,112,.14); }
 
@@ -963,15 +971,29 @@ const HOME_LABELS = {
 const HOME_DEFAULT_VISIBLE = ["ad1", "videos", "private", "public", "master", "phd"];
 let homeRows = [];
 
+// لون الحلقة لكل سطر، بحال ألوان الأقسام فالتطبيق
+const HOME_RING = {
+  videos: "#2B6CDF", private: "#8138DF", public: "#30B284", master: "#0F9AA8", phd: "#0F9AA8",
+  ad1: "#F5B324", ad2: "#F5B324", ad3: "#F5B324", ad4: "#F5B324", ad5: "#F5B324", ad6: "#F5B324", ad7: "#F5B324"
+};
+
 function renderHomeRows() {
   const box = document.getElementById("homeRows");
-  box.innerHTML = homeRows.map((r, i) => `
-    <div style="display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid #eee;">
-      <input type="checkbox" ${r.visible ? "checked" : ""} onchange="toggleHomeRow(${i})" style="width:auto;margin:0;">
-      <span style="flex:1;font-size:14px;${r.visible ? "" : "opacity:.45;"}">${HOME_LABELS[r.token]}</span>
-      <button style="width:auto;padding:4px 10px;" onclick="moveHomeRow(${i},-1)" ${i === 0 ? "disabled" : ""}>▲</button>
-      <button style="width:auto;padding:4px 10px;" onclick="moveHomeRow(${i},1)" ${i === homeRows.length - 1 ? "disabled" : ""}>▼</button>
-    </div>`).join("");
+  box.innerHTML = homeRows.map((r, i) => {
+    const full = HOME_LABELS[r.token] || r.token;
+    const sp = full.indexOf(" ");
+    const ico = sp > 0 ? full.slice(0, sp) : "•";
+    const name = sp > 0 ? full.slice(sp + 1) : full;
+    const ring = HOME_RING[r.token] || "#5B7FB9";
+    return `
+    <div class="qa app-row act home-row${r.visible ? "" : " off"}" style="margin-bottom:10px;">
+      <span class="ring" style="--c:${ring}">${ico}</span>
+      <span class="rlabel">${name}</span>
+      <input type="checkbox" class="sw" ${r.visible ? "checked" : ""} onchange="toggleHomeRow(${i})" aria-label="${name}">
+      <button class="mini" onclick="moveHomeRow(${i},-1)" ${i === 0 ? "disabled" : ""} aria-label="طلع">▲</button>
+      <button class="mini" onclick="moveHomeRow(${i},1)" ${i === homeRows.length - 1 ? "disabled" : ""} aria-label="نزل">▼</button>
+    </div>`;
+  }).join("");
 }
 
 function toggleHomeRow(i) {
