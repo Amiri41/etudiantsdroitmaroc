@@ -441,7 +441,7 @@ label.fld { display:block; font-size:13px; font-weight:bold; color:#12305C; marg
   <div class="card">
     <h2>🎛️ ترتيب الصفحة الرئيسية والإعلانات</h2>
     <p style="font-size:12px;color:#666;line-height:1.7;">
-      كل سطر هو قسم ولا مكان إعلان (7 أماكن). فعّل ✔ باش يبان، ورتّب بالأسهم.
+      كل سطر هو قسم ولا مكان إعلان (3 أماكن). فعّل ✔ باش يبان، ورتّب بالأسهم.
       القسم المخفي كيتحيد والباقي كيتزحلق فبلاصتو. الإعلانات المتتالية كيبان غير الأول فيهم.
     </p>
     <div id="homeRows"></div>
@@ -965,8 +965,7 @@ async function saveAnnouncement() {
 const HOME_LABELS = {
   videos: "🎬 الفيديوهات", private: "⚖️ القانون الخاص", public: "🏛️ القانون العام",
   research: "🎓 بحوث ومقالات",
-  ad1: "📢 مكان إعلان 1", ad2: "📢 مكان إعلان 2", ad3: "📢 مكان إعلان 3", ad4: "📢 مكان إعلان 4",
-  ad5: "📢 مكان إعلان 5", ad6: "📢 مكان إعلان 6", ad7: "📢 مكان إعلان 7"
+  ad1: "📢 مكان إعلان 1", ad2: "📢 مكان إعلان 2", ad3: "📢 مكان إعلان 3"
 };
 // بحوث ومقالات ولى قسم واحد فالتطبيق: master و phd القدام كيتجمعو فـ research
 const HOME_LEGACY = { master: "research", phd: "research", general: "research" };
@@ -976,7 +975,7 @@ let homeRows = [];
 // لون الحلقة لكل سطر، بحال ألوان الأقسام فالتطبيق
 const HOME_RING = {
   videos: "#2B6CDF", private: "#8138DF", public: "#30B284", research: "#0F9AA8",
-  ad1: "#F5B324", ad2: "#F5B324", ad3: "#F5B324", ad4: "#F5B324", ad5: "#F5B324", ad6: "#F5B324", ad7: "#F5B324"
+  ad1: "#F5B324", ad2: "#F5B324", ad3: "#F5B324"
 };
 
 function renderHomeRows() {
