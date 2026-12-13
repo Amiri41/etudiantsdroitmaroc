@@ -150,6 +150,7 @@ data class AppAnnouncement(
     var intervalMinutes: Int = 0, // 0 = مرة وحدة بس، >0 = يتكرر كل X دقيقة مادام التطبيق نشيط
     var updatedAt: Long = 0,
     var buttonText: String = "",   // نص الزر (فارغ = "اكتشف المزيد")
+    var rewardText: String = "",   // سطر المكافأة فالإعلان (فارغ = "شاهد" بوحدها، وعمرها ما كتولي "اربح")
     var htmlContent: String = "",  // كود HTML+CSS اختياري (بلا JavaScript): إلا كان موجود كيعوض التصميم الجاهز
     var videoUrl: String = "",     // رابط فيديو: يوتيوب (مشغل التطبيق) أو mp4 مباشر (داخل الإعلان)؛ غير ذلك كيتحل كرابط
     var minGapMinutes: Int = 15,   // الفاصل بين ظهورين (الحد الأدنى 5 فالتطبيق)

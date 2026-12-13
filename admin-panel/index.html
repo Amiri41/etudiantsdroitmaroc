@@ -571,13 +571,18 @@ label.fld { display:block; font-size:13px; font-weight:bold; color:#12305C; marg
     <img id="annImagePreview" class="hidden" style="max-width:120px;border-radius:8px;margin-bottom:10px;" />
     <input id="annLink" placeholder="رابط (اختياري) - يفتح ملي يضغط المستخدم على البانر">
     <input id="annButton" placeholder="نص الزر (مثلا: تثبيت، اكتشف المزيد). فارغ = اكتشف المزيد">
+    <input id="annReward" placeholder="سطر المكافأة (اختياري): شنو كياخد المستخدم، مثلا: ملخص PDF مجاني. فارغ = «شاهد» بوحدها">
     <input id="annVideo" dir="ltr" placeholder="رابط فيديو (اختياري): يوتيوب، أو mp4 مباشر https://... .mp4">
+    <!-- رفع الفيديو من الجهاز موقوف مؤقتا حتى يتحدد سيرفر الفيديو، والرابط المباشر كافي دابا -->
+    <div id="annVideoUploadWrap" style="display:none;">
     <label class="fld" for="annVideoFile">أو حمّل الفيديو من الجهاز (الأفضل)</label>
     <input id="annVideoFile" type="file" accept="video/mp4">
     <p id="annVideoStatus" style="font-size:12px;color:#6B7280;margin:0 0 10px;line-height:1.7;">
-      MP4 فقط · من 10 إلى 20 ثانية · أقل من 10 ميغا. الفيديو كيتلعب فالكارط بوحدو بلا صوت، والضغطة كتشعل الصوت.
+      MP4 فقط · من 10 إلى 20 ثانية · أقل من 10 ميغا. الفيديو كيتلعب بشاشة كاملة بوحدو بلا صوت، والضغطة كتشعل الصوت،
+      والزر الذهبي وعلامة «إعلان» كيبقاو ظاهرين. زر الإغلاق كيبان من بعد 5 ثواني.
       إلا حمّلتي ملف، كياخد بلاصة الرابط اللي فوق.
     </p>
+    </div>
     <label style="font-size:12px;color:#666;">يوتيوب كيتشغل فمشغل التطبيق، وmp4 مباشر كيتشغل داخل الإعلان. فيسبوك/إنستغرام: كيتحلو برا عبر الزر.</label>
     <label style="font-size:12px;color:#666;">كود HTML + CSS (اختياري، بلا JavaScript). إلا عمرتيه كيعوض التصميم الجاهز، وتقدر تستعمل القالب:</label>
     <button type="button" class="btn-secondary" onclick="insertAdTemplate()">📄 إدراج قالب جاهز</button>
@@ -1175,6 +1180,7 @@ async function loadAnnouncement() {
   document.getElementById("annMessage").value = d.message || "";
   document.getElementById("annLink").value = d.linkUrl || "";
   document.getElementById("annButton").value = d.buttonText || "";
+  document.getElementById("annReward").value = d.rewardText || "";
   document.getElementById("annVideo").value = d.videoUrl || "";
   document.getElementById("annHtml").value = d.htmlContent || "";
   previewAnnHtml();
@@ -1250,6 +1256,7 @@ async function saveAnnouncement() {
     imageUrl,
     linkUrl: document.getElementById("annLink").value.trim(),
     buttonText: document.getElementById("annButton").value.trim(),
+    rewardText: document.getElementById("annReward").value.trim(),
     videoUrl: videoUrl,
     htmlContent,
     intervalMinutes: parseInt(document.getElementById("annInterval").value) || 0,

@@ -1,172 +1,207 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+  الإعلان بحال إعلان مكافأة (rewarded): الإبداع (فيديو/قالب HTML/صورة) كيعمّر الشاشة،
+  سكريم فوقو، والسطر الفوقي فيه علامة "إعلان" والعد التنازلي (ومن بعد زر الإغلاق)،
+  والكتلة السفلية فيها سطر المكافأة والعنوان ونص واحد والزر الذهبي.
+  الزر الذهبي وعلامة "إعلان" كيبقاو ظاهرين من الأول حتى الآخر.
+-->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/white">
+    android:background="@color/navy_dark">
 
-    <ScrollView
-        android:id="@+id/scrollNative"
+    <!-- 1) الإبداع: كيعمّر الشاشة كاملة -->
+    <FrameLayout
+        android:id="@+id/creativeLayer"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent">
+
+        <ImageView
+            android:id="@+id/ivCreative"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:contentDescription="@null"
+            android:scaleType="centerCrop" />
+
+        <VideoView
+            android:id="@+id/videoView"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:visibility="gone" />
+
+        <!-- قالب HTML5 (بحال فيديو) -->
+        <WebView
+            android:id="@+id/adCreativeWeb"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:background="@color/navy_dark"
+            android:visibility="gone" />
+
+        <!-- صفحة HTML كاملة من لوحة الأدمن -->
+        <WebView
+            android:id="@+id/webView"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:visibility="gone" />
+    </FrameLayout>
+
+    <!-- 2) السكريم: باش النصوص والزر يتقراو فوق أي صورة -->
+    <View
+        android:id="@+id/scrim"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:fillViewport="true">
+        android:background="@drawable/bg_ad_scrim" />
 
-        <LinearLayout
-            android:layout_width="match_parent"
+    <!-- 3) الضغطة على الإبداع كتشعل الصوت -->
+    <View
+        android:id="@+id/adCreativeTap"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@android:color/transparent"
+        android:clickable="true"
+        android:focusable="true" />
+
+    <!-- 4) السطر الفوقي: علامة إعلان (يمين) + العد التنازلي ولا زر الإغلاق (يسار) -->
+    <LinearLayout
+        android:id="@+id/topBar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="top"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingHorizontal="16dp"
+        android:paddingTop="16dp"
+        android:paddingBottom="8dp">
+
+        <TextView
+            android:id="@+id/tvBadge"
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_gravity="center"
-            android:gravity="center_horizontal"
-            android:orientation="vertical"
-            android:paddingHorizontal="28dp"
-            android:paddingTop="88dp"
-            android:paddingBottom="40dp">
+            android:background="@drawable/bg_ad_tag"
+            android:paddingHorizontal="14dp"
+            android:paddingVertical="5dp"
+            android:text="@string/ad_tag"
+            android:textColor="@color/white"
+            android:textSize="13sp"
+            android:textStyle="bold" />
 
-            <com.google.android.material.card.MaterialCardView
-                android:id="@+id/cardImage"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:visibility="gone"
-                app:cardBackgroundColor="#F1F3F4"
-                app:cardCornerRadius="32dp"
-                app:cardElevation="0dp"
-                app:strokeWidth="0dp">
+        <Space
+            android:layout_width="0dp"
+            android:layout_height="1dp"
+            android:layout_weight="1" />
 
-                <FrameLayout
-                    android:id="@+id/mediaFrame"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content">
-
-                    <ImageView
-                        android:id="@+id/ivAnnouncementImage"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:adjustViewBounds="true"
-                        android:maxWidth="300dp"
-                        android:maxHeight="280dp"
-                        android:minWidth="140dp"
-                        android:minHeight="140dp"
-                        android:scaleType="centerCrop"
-                        android:contentDescription="@null" />
-
-                    <VideoView
-                        android:id="@+id/videoView"
-                        android:layout_width="match_parent"
-                        android:layout_height="match_parent"
-                        android:visibility="gone" />
-
-                    <!-- الإعلان بحال فيديو: قالب HTML5 كيتلعب هنا -->
-                    <WebView
-                        android:id="@+id/adCreativeWeb"
-                        android:layout_width="match_parent"
-                        android:layout_height="match_parent"
-                        android:background="#0A1F3D"
-                        android:visibility="gone" />
-
-                    <View
-                        android:id="@+id/adCreativeTap"
-                        android:layout_width="match_parent"
-                        android:layout_height="match_parent"
-                        android:background="@android:color/transparent"
-                        android:clickable="true"
-                        android:focusable="true"
-                        android:visibility="gone" />
-
-                    <TextView
-                        android:id="@+id/tvSoundHint"
-                        android:layout_width="wrap_content"
-                        android:layout_height="26dp"
-                        android:layout_gravity="top|end"
-                        android:layout_marginTop="9dp"
-                        android:layout_marginEnd="9dp"
-                        android:background="@drawable/bg_sound_chip"
-                        android:gravity="center"
-                        android:paddingStart="10dp"
-                        android:paddingEnd="10dp"
-                        android:text="اضغط للصوت"
-                        android:textColor="@color/white"
-                        android:textSize="10sp"
-                        android:textStyle="bold"
-                        android:visibility="gone" />
-
-                    <ImageView
-                        android:id="@+id/ivPlay"
-                        android:layout_width="72dp"
-                        android:layout_height="72dp"
-                        android:layout_gravity="center"
-                        android:src="@drawable/ic_play_circle"
-                        android:visibility="gone"
-                        android:contentDescription="تشغيل الفيديو" />
-                </FrameLayout>
-            </com.google.android.material.card.MaterialCardView>
+        <FrameLayout
+            android:id="@+id/topEnd"
+            android:layout_width="wrap_content"
+            android:layout_height="44dp">
 
             <TextView
-                android:id="@+id/tvTitle"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="28dp"
+                android:id="@+id/tvCountdown"
+                android:layout_width="wrap_content"
+                android:layout_height="34dp"
+                android:layout_gravity="center_vertical|end"
+                android:background="@drawable/bg_ad_pill"
                 android:gravity="center"
-                android:textColor="#1F1F1F"
-                android:textSize="26sp"
+                android:minWidth="96dp"
+                android:paddingHorizontal="12dp"
+                android:textColor="@color/white"
+                android:textSize="12sp"
                 android:textStyle="bold" />
 
-            <TextView
-                android:id="@+id/tvMessage"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                android:gravity="center"
-                android:lineSpacingExtra="5dp"
-                android:textColor="#5F6368"
-                android:textSize="17sp" />
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnAction"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="32dp"
-                android:background="@drawable/bg_button_blue"
-                android:paddingVertical="15dp"
-                android:text="اكتشف المزيد"
-                android:textAllCaps="false"
-                android:textColor="@color/white"
-                android:textSize="17sp"
-                android:textStyle="bold"
+            <ImageView
+                android:id="@+id/btnClose"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:layout_gravity="center_vertical|end"
+                android:background="@drawable/bg_ad_close"
+                android:contentDescription="@string/ad_close"
+                android:padding="10dp"
+                android:src="@drawable/ic_close"
                 android:visibility="gone"
-                app:backgroundTint="@null"
-                app:cornerRadius="32dp" />
-        </LinearLayout>
-    </ScrollView>
+                app:tint="@color/white" />
+        </FrameLayout>
+    </LinearLayout>
 
-    <WebView
-        android:id="@+id/webView"
+    <!-- 5) الكتلة السفلية: المكافأة، العنوان، نص واحد، الزر الذهبي -->
+    <LinearLayout
+        android:id="@+id/bottomBlock"
         android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:visibility="gone" />
-
-    <TextView
-        android:id="@+id/tvBadge"
-        android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_gravity="top|end"
-        android:layout_margin="18dp"
-        android:background="@drawable/bg_ad_tag"
-        android:paddingHorizontal="14dp"
-        android:paddingVertical="5dp"
-        android:text="إعلان"
-        android:textColor="@color/white"
-        android:textSize="13sp"
-        android:textStyle="bold" />
+        android:layout_gravity="bottom"
+        android:gravity="center_horizontal"
+        android:orientation="vertical"
+        android:paddingHorizontal="18dp"
+        android:paddingTop="16dp"
+        android:paddingBottom="22dp">
 
-    <ImageView
-        android:id="@+id/btnClose"
-        android:layout_width="44dp"
-        android:layout_height="44dp"
-        android:layout_gravity="top|start"
-        android:layout_margin="14dp"
-        android:background="@drawable/bg_circle_light"
-        android:contentDescription="إغلاق"
-        android:padding="11dp"
-        android:src="@drawable/ic_close"
-        app:tint="#3C4043" />
+        <TextView
+            android:id="@+id/tvSoundHint"
+            android:layout_width="wrap_content"
+            android:layout_height="26dp"
+            android:layout_marginBottom="10dp"
+            android:background="@drawable/bg_sound_chip"
+            android:gravity="center"
+            android:paddingHorizontal="10dp"
+            android:text="@string/ad_sound_hint"
+            android:textColor="@color/white"
+            android:textSize="10sp"
+            android:textStyle="bold"
+            android:visibility="gone" />
 
+        <TextView
+            android:id="@+id/tvReward"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:background="@drawable/bg_ad_reward_chip"
+            android:drawableStart="@drawable/ic_gift"
+            android:drawablePadding="6dp"
+            android:gravity="center_vertical"
+            android:paddingHorizontal="12dp"
+            android:paddingVertical="6dp"
+            android:text="@string/ad_reward_watch"
+            android:textColor="@color/gold_brand"
+            android:textSize="12sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/tvTitle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:ellipsize="end"
+            android:gravity="center"
+            android:lineSpacingExtra="2dp"
+            android:maxLines="2"
+            android:textColor="@color/white"
+            android:textSize="22sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/tvMessage"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:ellipsize="end"
+            android:gravity="center"
+            android:maxLines="1"
+            android:textColor="#D7E0EE"
+            android:textSize="14sp" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnAction"
+            android:layout_width="match_parent"
+            android:layout_height="52dp"
+            android:layout_marginTop="18dp"
+            android:background="@drawable/bg_ad_cta"
+            android:text="@string/ad_cta_default"
+            android:textAllCaps="false"
+            android:textColor="@color/navy_dark"
+            android:textSize="16sp"
+            android:textStyle="bold"
+            android:visibility="gone"
+            app:backgroundTint="@null"
+            app:cornerRadius="26dp" />
+    </LinearLayout>
 </FrameLayout>

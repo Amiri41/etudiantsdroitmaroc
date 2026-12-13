@@ -83,4 +83,13 @@
     <string name="post_cat_summary">ملخص</string>
     <string name="post_cat_discuss">نقاش</string>
     <string name="post_blocked_word">فيه كلمة ماشي مناسبة: «%1$s». بدلها باش تنشر</string>
+
+    <!-- الإعلان بحال إعلان مكافأة -->
+    <string name="ad_tag">إعلان</string>
+    <string name="ad_closes_in">يُغلق بعد %1$d</string>
+    <string name="ad_reward_watch">شاهد</string>
+    <string name="ad_reward_line">مكافأتك: %1$s</string>
+    <string name="ad_cta_default">اكتشف المزيد</string>
+    <string name="ad_sound_hint">اضغط للصوت</string>
+    <string name="ad_close">إغلاق</string>
 </resources>

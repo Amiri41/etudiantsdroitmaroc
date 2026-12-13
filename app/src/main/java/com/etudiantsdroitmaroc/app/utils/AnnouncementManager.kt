@@ -44,6 +44,14 @@ object AnnouncementManager : DefaultLifecycleObserver, Application.ActivityLifec
     private var currentActivity: Activity? = null
     private var pendingKind: String? = null   // "pdf" ولا "video": شنو سد المستخدم
 
+    // الإعلانات اللي تسدو فهاد الجلسة (من وقت ما تحل التطبيق): ما كيبانوش مرة أخرى حتى إلا كان التكرار
+    private val dismissedThisSession = mutableSetOf<Long>()
+
+    /** كتنادى من شاشة الإعلان ملي يتسد (زر الإغلاق ولا زر الرجوع): مرة وحدة لكل إعلان فالجلسة */
+    fun markDismissed(updatedAt: Long) {
+        if (updatedAt > 0L) dismissedThisSession.add(updatedAt)
+    }
+
     fun init(application: Application) {
         application.registerActivityLifecycleCallbacks(this)
     }
@@ -76,6 +84,8 @@ object AnnouncementManager : DefaultLifecycleObserver, Application.ActivityLifec
     private suspend fun maybeShowAd(activity: Activity, kind: String) {
         val ann = AnnouncementRepository.getCurrentAnnouncement() ?: return
         if (!ann.active || ann.type == "update") return
+        // تسد فهاد الجلسة => ما كيبانش مرة أخرى فحال ما كانت الجلسة
+        if (ann.updatedAt in dismissedThisSession) return
         // الأدمن كيختار فين يبان
         if (kind == "pdf" && !ann.showAfterPdf) return
         if (kind == "video" && !ann.showAfterVideo) return
@@ -110,7 +120,9 @@ object AnnouncementManager : DefaultLifecycleObserver, Application.ActivityLifec
         intent.putExtra("imageUrl", ann.imageUrl)
         intent.putExtra("linkUrl", ann.linkUrl)
         intent.putExtra("buttonText", ann.buttonText)
+        intent.putExtra("rewardText", ann.rewardText)
         intent.putExtra("videoUrl", ann.videoUrl)
+        intent.putExtra("updatedAt", ann.updatedAt)
         // الـ HTML ما كنمرروهوش فالـ Intent (حد الحجم)، الشاشة كتجيبو بوحدها
         intent.putExtra("hasHtml", ann.htmlContent.isNotBlank())
         activity.startActivity(intent)
