@@ -8,3 +8,7 @@
 .externalNativeBuild
 .cxx
 local.properties
+
+# patch backup/reject files (design-agent patches leave these)
+*.orig
+*.rej
