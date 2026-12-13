@@ -17,6 +17,9 @@ object ConsentManager {
     private val adsStarted = AtomicBoolean(false)
     private val gatherStarted = AtomicBoolean(false)
 
+    /** وقت أقصى للانتظار ديال callback ديال الموافقة */
+    private const val CONSENT_TIMEOUT_MS = 3000L
+
     /** واش سالا الـcallback ديال الموافقة (بأي نتيجة) */
     @Volatile
     private var settled = false
@@ -61,7 +64,15 @@ object ConsentManager {
         val app = activity.applicationContext
         val info = UserMessagingPlatform.getConsentInformation(app)
         val done = AtomicBoolean(false)
+        val handler = android.os.Handler(android.os.Looper.getMainLooper())
+        val timeout = Runnable {
+            if (settled) return@Runnable
+            AdDiag.log(app, "consent_timeout", "no_callback_in_3s", info.consentStatus, "timeout")
+            settled = true
+            flushPending()
+        }
         val finish = {
+            handler.removeCallbacks(timeout)
             AdDiag.log(app, "consent_state", if (info.canRequestAds()) "can_request" else "cannot_request", info.consentStatus)
             if (info.canRequestAds()) startAds(app)
             settled = true
@@ -71,6 +82,10 @@ object ConsentManager {
 
         // موافقة محفوظة من قبل: نبداو الإعلانات دغيا بلا ما نتسناو الشبكة
         if (info.canRequestAds()) startAds(app)
+
+        // وقت أقصى 3 ثواني: إلا ما جاش الـcallback، كنقفلو الـgate وكنكملو.
+        // البلاصات ديال الإعلانات كتطوى، والتطبيق ما كيتحبسش.
+        handler.postDelayed(timeout, CONSENT_TIMEOUT_MS)
 
         try {
             val params = ConsentRequestParameters.Builder().build()

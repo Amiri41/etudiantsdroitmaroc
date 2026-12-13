@@ -66,8 +66,13 @@ class OnboardingActivity : AppCompatActivity() {
         binding.viewPager.registerOnPageChangeCallback(object : ViewPager2.OnPageChangeCallback() {
             override fun onPageSelected(position: Int) {
                 updateDots(position)
-                binding.btnNext.text =
-                    if (position == pages.size - 1) "الدخول بحساب Google" else "التالي"
+                if (position == pages.size - 1) {
+                    binding.btnNext.text = "الدخول بحساب Google"
+                    styleGoogleButton()
+                } else {
+                    binding.btnNext.text = "التالي"
+                    stylePrimaryButton()
+                }
             }
         })
 
@@ -102,6 +107,29 @@ class OnboardingActivity : AppCompatActivity() {
     private fun updateDots(activeIndex: Int) {
         dots.forEachIndexed { index, dot ->
             dot.alpha = if (index == activeIndex) 1f else 0.25f
+        }
+    }
+
+    /** آخر صفحة: نفس زر Google ديال صفحة الدخول (أبيض، بإطار، وأيقونة Google) */
+    private fun styleGoogleButton() {
+        binding.btnNext.apply {
+            setBackgroundResource(R.drawable.bg_login_button)
+            backgroundTintList = null
+            setTextColor(androidx.core.content.ContextCompat.getColor(context, R.color.login_button_text))
+            icon = androidx.core.content.ContextCompat.getDrawable(context, R.drawable.ic_google)
+            iconGravity = com.google.android.material.button.MaterialButton.ICON_GRAVITY_TEXT_START
+            iconPadding = (10 * resources.displayMetrics.density).toInt()
+        }
+    }
+
+    /** باقي الصفحات: الزر الأزرق العادي */
+    private fun stylePrimaryButton() {
+        binding.btnNext.apply {
+            setBackgroundResource(R.drawable.bg_btn_blue_solid)
+            backgroundTintList = null
+            setTextColor(androidx.core.content.ContextCompat.getColor(context, R.color.white))
+            icon = null
+            iconPadding = 0
         }
     }
 
