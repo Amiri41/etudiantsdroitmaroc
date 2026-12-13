@@ -166,6 +166,7 @@ html, body { overflow-x:hidden; }
       <a class="nav-item" data-page="pages" onclick="showPage('pages')"><span class="ico">📄</span><span>الصفحات</span></a>
       <a class="nav-item" data-page="home" onclick="showPage('home')"><span class="ico">🎛️</span><span>الصفحة الرئيسية</span></a>
       <a class="nav-item" data-page="notify" onclick="showPage('notify')"><span class="ico">📢</span><span>الإشعارات والبانر</span></a>
+      <a class="nav-item" data-page="community" onclick="showPage('community')"><span class="ico">📌</span><span>منشورات المنتدى</span></a>
       <a class="nav-item" data-page="reports" onclick="showPage('reports')"><span class="ico">🚨</span><span>الإبلاغات</span><span class="nav-badge zero" id="navReportsBadge">0</span></a>
     </nav>
     <div class="side-status">آخر تحديث للأرقام<b id="dashUpdated">—</b></div>
@@ -450,6 +451,34 @@ html, body { overflow-x:hidden; }
     <p id="annProgressText"></p>
   </div>
 </section>
+      <section class="page" id="page-community">
+  <div class="card">
+    <h2>📌 منشور الإعلان المثبت فالمنتدى</h2>
+    <p style="font-size:12px;color:#666;margin-bottom:8px;">
+      المنشور المثبت كيبقى فوق جميع المنشورات. إلا حطيتي رابط: كيبان زر لتحت المنشور، والضغط على صورة المنشور كيحل نفس الرابط.
+      والرابط اللي كيتكتب فالنص كيتفتح أوتوماتيكيا حتى هو.
+    </p>
+    <label style="font-size:12px;color:#666;">نص المنشور (السطر الأول هو العنوان)</label>
+    <textarea id="postContent" rows="7" placeholder="مرحبا بكم فمجتمع طلبة القانون"></textarea>
+    <label style="font-size:12px;color:#666;">رابط صورة المنشور (اختياري)</label>
+    <input id="postImageUrl" dir="ltr" placeholder="https://...">
+    <label style="font-size:12px;color:#666;">الرابط اللي كيتفتح من الزر ومن صورة المنشور</label>
+    <input id="postLinkUrl" dir="ltr" value="https://play.google.com/store/apps/details?id=com.etudiantsdroitmaroc.app">
+    <label style="font-size:12px;color:#666;">نص الزر (فارغ = قيّم التطبيق إلا كان رابط Play، وإلا فتح الرابط)</label>
+    <input id="postLinkLabel" placeholder="قيّم التطبيق">
+    <label style="display:flex;align-items:center;gap:8px;font-size:13px;">
+      <input type="checkbox" id="postPinned" checked style="width:auto;margin:0;"> منشور مثبت (كيبقى فوق الجميع)
+    </label>
+    <button onclick="publishAnnouncementPost()">🚀 نشر فالمنتدى</button>
+    <p id="postProgressText"></p>
+  </div>
+
+  <div class="card">
+    <h2>📋 آخر المنشورات</h2>
+    <div id="postsAdminList">جاري التحميل…</div>
+  </div>
+</section>
+
       <section class="page" id="page-reports">
   <div class="card">
     <h2>🚨 الإبلاغات (Reports)</h2>
@@ -1853,12 +1882,111 @@ async function deleteReport(reportId) {
 
 const _PAGE_TITLES = {
   dashboard: "لوحة التحكم", content: "المواد والملفات", videos: "الفيديوهات",
-  pages: "الصفحات", home: "الصفحة الرئيسية", notify: "الإشعارات والبانر", reports: "الإبلاغات"
+  pages: "الصفحات", home: "الصفحة الرئيسية", notify: "الإشعارات والبانر",
+  community: "منشورات المنتدى", reports: "الإبلاغات"
 };
 
 function toggleSidebar(open) {
   document.getElementById("sidebar").classList.toggle("open", open);
   document.getElementById("sidebarOverlay").classList.toggle("open", open);
+}
+
+/* ======================= منشورات المنتدى (الإعلان المثبت + الروابط) ======================= */
+
+async function publishAnnouncementPost() {
+  const out = document.getElementById("postProgressText");
+  const content = document.getElementById("postContent").value.trim();
+  if (!content) return alert("كتب نص المنشور");
+  const user = auth.currentUser;
+  if (!user) return alert("خاصك تسجل الدخول");
+  out.textContent = "كنشرو فالمنتدى...";
+  try {
+    await db.collection("posts").add({
+      authorUid: user.uid,
+      authorName: user.displayName || "Étudiants en Droit Maroc",
+      authorPhotoUrl: user.photoURL || "",
+      content: content,
+      imageUrl: document.getElementById("postImageUrl").value.trim(),
+      likesCount: 0,
+      commentsCount: 0,
+      createdAt: Date.now(),
+      category: "إعلان",
+      groupId: "",
+      linkUrl: document.getElementById("postLinkUrl").value.trim(),
+      linkLabel: document.getElementById("postLinkLabel").value.trim(),
+      announcement: document.getElementById("postPinned").checked
+    });
+    out.textContent = "تنشر ✅";
+    loadPostsAdmin();
+  } catch (e) {
+    out.textContent = "";
+    alert("ما قدرناش ننشرو: " + e.message);
+  }
+}
+
+async function loadPostsAdmin() {
+  const box = document.getElementById("postsAdminList");
+  if (!box) return;
+  box.textContent = "جاري التحميل…";
+  try {
+    const snap = await db.collection("posts").orderBy("createdAt", "desc").limit(12).get();
+    if (snap.empty) { box.textContent = "ماكاين حتى منشور."; return; }
+    box.innerHTML = "";
+    snap.forEach(doc => {
+      const d = doc.data();
+      const row = document.createElement("div");
+      row.className = "pdf-row";
+      row.style.gap = "8px";
+      const info = document.createElement("div");
+      info.style.flex = "1";
+      info.style.minWidth = "0";
+      const title = document.createElement("div");
+      title.style.cssText = "font-weight:bold;font-size:13px;";
+      title.textContent = (d.announcement ? "📌 " : "") + (d.content || "").split("\n")[0].slice(0, 70);
+      const sub = document.createElement("div");
+      sub.style.cssText = "font-size:11px;color:#6B7280;direction:ltr;text-align:right;word-break:break-all;";
+      sub.textContent = d.linkUrl || "بلا رابط";
+      info.appendChild(title);
+      info.appendChild(sub);
+      row.appendChild(info);
+
+      const pinBtn = document.createElement("button");
+      pinBtn.textContent = d.announcement ? "إلغاء التثبيت" : "تثبيت";
+      pinBtn.style.cssText = "width:auto;margin:0 0 0 6px;padding:6px 10px;font-size:11px;background:#EEF2FA;color:#12305C;";
+      pinBtn.onclick = () => setPostPinned(doc.id, !d.announcement);
+      row.appendChild(pinBtn);
+
+      const delBtn = document.createElement("button");
+      delBtn.textContent = "حذف";
+      delBtn.className = "danger";
+      delBtn.style.cssText = "width:auto;margin:0;padding:6px 10px;font-size:11px;";
+      delBtn.onclick = () => deletePostAdmin(doc.id);
+      row.appendChild(delBtn);
+
+      box.appendChild(row);
+    });
+  } catch (e) {
+    box.textContent = "ما قدرناش نقراو المنشورات: " + e.message;
+  }
+}
+
+async function setPostPinned(id, pinned) {
+  try {
+    await db.collection("posts").doc(id).update({ announcement: pinned });
+    loadPostsAdmin();
+  } catch (e) {
+    alert("ما قدرناش نبدلو: " + e.message);
+  }
+}
+
+async function deletePostAdmin(id) {
+  if (!confirm("متأكد باغي تحذف هاد المنشور؟")) return;
+  try {
+    await db.collection("posts").doc(id).delete();
+    loadPostsAdmin();
+  } catch (e) {
+    alert("ما قدرناش نحذفو: " + e.message);
+  }
 }
 
 function showPage(name, anchorId) {
@@ -1877,6 +2005,7 @@ function showPage(name, anchorId) {
     window.scrollTo({ top: 0 });
   }
   if (name === "dashboard" || name === "reports") refreshReportBadge();
+  if (name === "community") loadPostsAdmin();
 }
 
 function goTo(page, anchorId) { showPage(page, anchorId); }

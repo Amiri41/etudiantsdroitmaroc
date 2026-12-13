@@ -20,8 +20,10 @@ class ForumRepository {
             .orderBy("createdAt", Query.Direction.DESCENDING)
             .limit(limit)
             .getFast()
-        // منشورات المجموعات ما كتبانش فالمنشورات العامة
-        return snapshot.toObjects<Post>().filter { it.groupId.isEmpty() }
+        // منشورات المجموعات ما كتبانش فالمنشورات العامة، والمنشور المثبت (إعلان الترحيب) كيبقى فوق الجميع
+        return snapshot.toObjects<Post>()
+            .filter { it.groupId.isEmpty() }
+            .sortedByDescending { it.announcement }
     }
 
     /** منشورات مجموعة معينة (مرتبة من الجديد للقديم) */
@@ -32,7 +34,15 @@ class ForumRepository {
         return snapshot.toObjects<Post>().sortedByDescending { it.createdAt }
     }
 
-    suspend fun createPost(content: String, imageUrl: String = "", category: String = "سؤال", groupId: String = ""): Result<Unit> {
+    suspend fun createPost(
+        content: String,
+        imageUrl: String = "",
+        category: String = "سؤال",
+        groupId: String = "",
+        linkUrl: String = "",
+        linkLabel: String = "",
+        announcement: Boolean = false
+    ): Result<Unit> {
         val user = auth.currentUser ?: return Result.failure(Exception("خاصك تسجل الدخول"))
         return try {
             val post = Post(
@@ -42,7 +52,10 @@ class ForumRepository {
                 content = content,
                 imageUrl = imageUrl,
                 category = category,
-                groupId = groupId
+                groupId = groupId,
+                linkUrl = linkUrl,
+                linkLabel = linkLabel,
+                announcement = announcement
             )
             val docRef = firestore.collection("posts").document()
             post.id = docRef.id

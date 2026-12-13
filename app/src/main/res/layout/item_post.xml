@@ -42,6 +42,23 @@
                 android:textSize="9.5sp"
                 android:textStyle="bold" />
 
+            <!-- شريحة "مثبت": كتبان غير فالمنشور المثبت (إعلان الترحيب) -->
+            <TextView
+                android:id="@+id/tvPinned"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="4dp"
+                android:background="@drawable/bg_pinned_pill"
+                android:paddingStart="6dp"
+                android:paddingTop="2dp"
+                android:paddingEnd="6dp"
+                android:paddingBottom="2dp"
+                android:text="مثبت"
+                android:textColor="#8A5B00"
+                android:textSize="9sp"
+                android:textStyle="bold"
+                android:visibility="gone" />
+
             <de.hdodenhof.circleimageview.CircleImageView
                 android:id="@+id/ivAuthorPhoto"
                 android:layout_width="19dp"
@@ -147,6 +164,20 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="9dp"
             android:orientation="horizontal"
+            android:visibility="gone" />
+
+        <!-- زر الإجراء: كيبان غير فالمنشورات اللي فيها رابط (مثلا: إعلان الترحيب → قيّم التطبيق) -->
+        <TextView
+            android:id="@+id/btnPostAction"
+            android:layout_width="match_parent"
+            android:layout_height="38dp"
+            android:layout_marginTop="9dp"
+            android:background="@drawable/bg_post_cta"
+            android:gravity="center"
+            android:text="قيّم التطبيق"
+            android:textColor="#0A1F3D"
+            android:textSize="13sp"
+            android:textStyle="bold"
             android:visibility="gone" />
 
         <!-- أزرار التفاعل بالأعداد -->

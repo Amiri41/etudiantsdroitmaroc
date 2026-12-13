@@ -67,7 +67,10 @@ data class Post(
     var commentsCount: Int = 0,
     var createdAt: Long = System.currentTimeMillis(),
     var category: String = "سؤال", // سؤال / ملخص / نقاش (الإعلانات كتجي من الحساب الرسمي)
-    var groupId: String = "" // فارغ = المنشورات العامة، وإلا منشور داخل مجموعة
+    var groupId: String = "", // فارغ = المنشورات العامة، وإلا منشور داخل مجموعة
+    var linkUrl: String = "", // رابط المنشور: كيبان زر لتحت المنشور، والضغط على الصورة كيحل نفس الرابط
+    var linkLabel: String = "", // نص الزر. فارغ = كيتحدد أوتوماتيكيا (قيّم التطبيق / فتح الرابط)
+    var announcement: Boolean = false // منشور مثبت (إعلان الترحيب): كيبقى فوق الجميع
 )
 
 data class Comment(

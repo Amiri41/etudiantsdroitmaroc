@@ -110,25 +110,46 @@ class ForumFeedAdapter(
         checkLiked(post, binding)
         binding.ivVerified.visibility =
             if (OfficialAccounts.isOfficial(post.authorUid)) android.view.View.VISIBLE else android.view.View.GONE
+        // شريحة "مثبت" غير فالمنشور المثبت (إعلان الترحيب)
+        binding.tvPinned.visibility =
+            if (post.announcement) android.view.View.VISIBLE else android.view.View.GONE
         bindContentAndTags(binding, post.content)
         if (post.authorPhotoUrl.isNotEmpty()) {
             com.etudiantsdroitmaroc.app.utils.ImageLoader.load(binding.ivAuthorPhoto, post.authorPhotoUrl)
         }
 
+        // رابط المنشور: إلا كان رابط (ولا منشور مثبت) الصورة كتحل الرابط، وإلا كتحل بالكامل كيف كان
+        val postLink = com.etudiantsdroitmaroc.app.utils.LinkOpener.targetFor(post)
         if (post.imageUrl.isNotEmpty()) {
             binding.imageCard.visibility = android.view.View.VISIBLE
             com.etudiantsdroitmaroc.app.utils.ImageLoader.load(binding.ivPostImage, post.imageUrl)
             binding.imageCard.setOnClickListener {
-                val viewer = android.content.Intent(
-                    context,
-                    com.etudiantsdroitmaroc.app.ui.common.ImageFullscreenActivity::class.java
-                )
-                viewer.putExtra("url", post.imageUrl)
-                context.startActivity(viewer)
+                if (postLink.isNotEmpty()) {
+                    com.etudiantsdroitmaroc.app.utils.LinkOpener.open(context, postLink)
+                } else {
+                    val viewer = android.content.Intent(
+                        context,
+                        com.etudiantsdroitmaroc.app.ui.common.ImageFullscreenActivity::class.java
+                    )
+                    viewer.putExtra("url", post.imageUrl)
+                    context.startActivity(viewer)
+                }
             }
         } else {
             binding.imageCard.visibility = android.view.View.GONE
             binding.imageCard.setOnClickListener(null)
+        }
+
+        // زر الإجراء (مثلا: قيّم التطبيق) كيبان غير فالمنشورات اللي فيها رابط
+        if (postLink.isNotEmpty()) {
+            binding.btnPostAction.visibility = android.view.View.VISIBLE
+            binding.btnPostAction.text = com.etudiantsdroitmaroc.app.utils.LinkOpener.buttonLabel(post)
+            binding.btnPostAction.setOnClickListener {
+                com.etudiantsdroitmaroc.app.utils.LinkOpener.open(context, postLink)
+            }
+        } else {
+            binding.btnPostAction.visibility = android.view.View.GONE
+            binding.btnPostAction.setOnClickListener(null)
         }
         val openAuthorProfile = android.view.View.OnClickListener {
             val intent = android.content.Intent(context, com.etudiantsdroitmaroc.app.ui.userprofile.UserProfileActivity::class.java)
@@ -282,7 +303,7 @@ class ForumFeedAdapter(
         val cut = body.indexOf('\n')
         val title = (if (cut > 0) body.substring(0, cut) else body).trim()
         val rest = if (cut > 0) body.substring(cut + 1).trim() else ""
-        binding.tvTitle.text = title
+        com.etudiantsdroitmaroc.app.utils.LinkifyHelper.setText(binding.tvTitle, title)
         if (rest.isEmpty()) {
             binding.tvContent.text = ""
             binding.tvContent.visibility = android.view.View.GONE
