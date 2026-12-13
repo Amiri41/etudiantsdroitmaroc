@@ -32,6 +32,8 @@ class GroupChatActivity : AppCompatActivity() {
     private lateinit var adapter: GroupMessageAdapter
     private lateinit var groupId: String
     private var isAdmin = false
+    private var messagesListener: com.google.firebase.firestore.ListenerRegistration? = null
+    private var listenerErrorShown = false
     private var isCreator = false
     private var replyTo: com.etudiantsdroitmaroc.app.data.model.GroupMessage? = null
 
@@ -232,6 +234,49 @@ class GroupChatActivity : AppCompatActivity() {
             }
             .setNegativeButton("إلغاء", null)
             .show()
+    }
+
+    /**
+     * استماع مباشر لرسائل المجموعة: الرسائل كتوصل فحال ما تصيفطو، بلا ما يخرج المستخدم ويعاود يدخل.
+     * كيتشد فـ onStart وكيتفك فـ onStop (بحال الدردشة الفردية) باش ما نبقاوش كنقراو والسكريين مسدود.
+     */
+    private fun listenMessages() {
+        if (messagesListener != null) return
+        messagesListener = com.google.firebase.firestore.FirebaseFirestore.getInstance()
+            .collection("forum_groups").document(groupId)
+            .collection("messages")
+            .orderBy("sentAt", com.google.firebase.firestore.Query.Direction.ASCENDING)
+            .addSnapshotListener { snapshot, error ->
+                if (error != null) {
+                    if (!listenerErrorShown) {
+                        listenerErrorShown = true
+                        Toast.makeText(
+                            this@GroupChatActivity,
+                            com.etudiantsdroitmaroc.app.utils.ErrorUtils.friendly(error),
+                            Toast.LENGTH_LONG
+                        ).show()
+                    }
+                    return@addSnapshotListener
+                }
+                val docs = snapshot ?: return@addSnapshotListener
+                val messages = docs.documents.mapNotNull { d ->
+                    d.toObject(com.etudiantsdroitmaroc.app.data.model.GroupMessage::class.java)?.apply { id = d.id }
+                }.sortedBy { it.sentAt }
+                val grew = messages.size > adapter.itemCount
+                adapter.updateData(messages)
+                if (grew && messages.isNotEmpty()) binding.rvMessages.scrollToPosition(messages.size - 1)
+            }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        listenMessages()
+    }
+
+    override fun onStop() {
+        messagesListener?.remove()
+        messagesListener = null
+        super.onStop()
     }
 
     private fun loadMessages() {
