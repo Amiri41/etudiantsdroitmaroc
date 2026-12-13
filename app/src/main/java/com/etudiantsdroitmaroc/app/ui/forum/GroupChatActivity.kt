@@ -42,6 +42,7 @@ class GroupChatActivity : AppCompatActivity() {
     private var searchQuery = ""
     private var pageSize = 80L   // شحال من رسالة كنقراو فالدورة
     private var hiddenIds: MutableSet<String> = mutableSetOf()   // حذف عندي (محلي)
+    private var blockedUids: Set<String> = emptySet()            // المحظورين: رسائلهم ما كتبانش
     private var allMessages: List<com.etudiantsdroitmaroc.app.data.model.GroupMessage> = emptyList()
     private var groupDocListener: com.google.firebase.firestore.ListenerRegistration? = null
     private var lastTypingSent = 0L
@@ -76,6 +77,15 @@ class GroupChatActivity : AppCompatActivity() {
 
         groupId = intent.getStringExtra("groupId") ?: return
         hiddenIds = com.etudiantsdroitmaroc.app.ui.chat.HiddenMessages.ids(this, groupId)
+        lifecycleScope.launch {
+            blockedUids = try {
+                com.etudiantsdroitmaroc.app.data.remote.ChatRepository().getBlockedUids()
+            } catch (e: Exception) {
+                if (e is kotlinx.coroutines.CancellationException) throw e
+                emptySet()
+            }
+            applyMessages()
+        }
         val groupName = intent.getStringExtra("groupName") ?: ""
         val groupIcon = intent.getStringExtra("groupIcon") ?: ""
         isAdmin = intent.getBooleanExtra("isAdmin", false)
@@ -474,7 +484,7 @@ class GroupChatActivity : AppCompatActivity() {
                 val messages = docs.documents.mapNotNull { d ->
                     d.toObject(com.etudiantsdroitmaroc.app.data.model.GroupMessage::class.java)?.apply { id = d.id }
                 }.sortedBy { it.sentAt }   // الاستعلام نازل، كنرجعوهم طالعين
-                allMessages = messages.filter { it.sentAt > clearedAt && !hiddenIds.contains(it.id) }
+                allMessages = messages.filter { it.sentAt > clearedAt && !hiddenIds.contains(it.id) && !blockedUids.contains(it.senderUid) }
                 val grew = allMessages.size > adapter.itemCount
                 applyMessages()
                 if (grew && searchQuery.isEmpty() && allMessages.isNotEmpty()) {
@@ -577,7 +587,7 @@ class GroupChatActivity : AppCompatActivity() {
                 Toast.makeText(this@GroupChatActivity, com.etudiantsdroitmaroc.app.utils.ErrorUtils.friendly(e), Toast.LENGTH_SHORT).show()
             }) {
                 allMessages = repository.getGroupMessages(groupId, pageSize)
-                    .filter { it.sentAt > clearedAt && !hiddenIds.contains(it.id) }
+                    .filter { it.sentAt > clearedAt && !hiddenIds.contains(it.id) && !blockedUids.contains(it.senderUid) }
                 applyMessages()
                 if (searchQuery.isEmpty()) binding.rvMessages.scrollToPosition(maxOf(0, allMessages.size - 1))
             }
