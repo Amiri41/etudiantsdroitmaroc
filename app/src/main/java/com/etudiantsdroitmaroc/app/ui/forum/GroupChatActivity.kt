@@ -142,7 +142,7 @@ class GroupChatActivity : AppCompatActivity() {
     private fun sendImage(uri: Uri) {
         lifecycleScope.launch {
             Toast.makeText(this@GroupChatActivity, "كنرفعو الصورة...", Toast.LENGTH_SHORT).show()
-            val result = ImageUploader.uploadImage(this@GroupChatActivity, uri, ImageUploader.FOLDER_CHAT)
+            val result = ImageUploader.uploadImage(this@GroupChatActivity, uri)
             val url = result.getOrNull()
             if (url.isNullOrEmpty()) {
                 Toast.makeText(this@GroupChatActivity, "فشل رفع الصورة", Toast.LENGTH_SHORT).show()
@@ -281,7 +281,7 @@ class GroupChatActivity : AppCompatActivity() {
                 var imageUrl = ""
                 val uri = groupPostImageUri
                 if (uri != null) {
-                    imageUrl = ImageUploader.uploadImage(this@GroupChatActivity, uri, ImageUploader.FOLDER_POSTS).getOrNull().orEmpty()
+                    imageUrl = ImageUploader.uploadImage(this@GroupChatActivity, uri).getOrNull().orEmpty()
                 }
                 val result = forumRepository.createPost(content, imageUrl, category, groupId)
                 if (result.isSuccess) {

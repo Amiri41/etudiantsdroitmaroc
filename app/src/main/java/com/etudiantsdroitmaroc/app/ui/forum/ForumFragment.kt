@@ -419,7 +419,7 @@ class ForumFragment : Fragment() {
                 var imageUrl = ""
                 val imageUri = pickedPostImageUri
                 if (imageUri != null) {
-                    val uploadResult = ImageUploader.uploadImage(requireContext(), imageUri, ImageUploader.FOLDER_POSTS)
+                    val uploadResult = ImageUploader.uploadImage(requireContext(), imageUri)
                     imageUrl = uploadResult.getOrNull() ?: ""
                 }
                 val result = repository.createPost(content, imageUrl, newCategory)
@@ -585,7 +585,7 @@ class ForumFragment : Fragment() {
                 var iconUrl = ""
                 val iconUri = pickedGroupIconUri
                 if (iconUri != null) {
-                    val result = ImageUploader.uploadImage(requireContext(), iconUri, ImageUploader.FOLDER_GROUPS)
+                    val result = ImageUploader.uploadImage(requireContext(), iconUri)
                     iconUrl = result.getOrNull() ?: ""
                 }
                 try {

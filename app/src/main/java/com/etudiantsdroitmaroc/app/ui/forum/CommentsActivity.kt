@@ -133,7 +133,7 @@ class CommentsActivity : AppCompatActivity() {
     private fun sendImageComment(uri: Uri) {
         lifecycleScope.launch {
             Toast.makeText(this@CommentsActivity, "كنرفعو الصورة...", Toast.LENGTH_SHORT).show()
-            val result = ImageUploader.uploadImage(this@CommentsActivity, uri, ImageUploader.FOLDER_COMMENTS)
+            val result = ImageUploader.uploadImage(this@CommentsActivity, uri)
             val imageUrl = result.getOrNull()
             if (imageUrl.isNullOrEmpty()) {
                 Toast.makeText(this@CommentsActivity, "فشل رفع الصورة", Toast.LENGTH_SHORT).show()

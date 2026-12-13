@@ -84,7 +84,7 @@ class EditProfileActivity : AppCompatActivity() {
                 var photoUrl: String? = null
 
                 if (pickedImageUri != null) {
-                    val result = ImageUploader.uploadImage(this@EditProfileActivity, pickedImageUri!!, ImageUploader.FOLDER_AVATARS)
+                    val result = ImageUploader.uploadImage(this@EditProfileActivity, pickedImageUri!!)
                     if (result.isSuccess) {
                         photoUrl = result.getOrNull()
                     } else {

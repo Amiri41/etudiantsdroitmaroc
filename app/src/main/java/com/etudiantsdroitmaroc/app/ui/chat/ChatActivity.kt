@@ -332,7 +332,7 @@ class ChatActivity : AppCompatActivity() {
     private fun sendImage(uri: android.net.Uri) {
         Toast.makeText(this, "جاري رفع الصورة…", Toast.LENGTH_SHORT).show()
         lifecycleScope.launch {
-            val result = ImageUploader.uploadImage(this@ChatActivity, uri, ImageUploader.FOLDER_CHAT)
+            val result = ImageUploader.uploadImage(this@ChatActivity, uri)
             if (result.isSuccess) {
                 repository.sendImageMessage(threadId, result.getOrNull() ?: "")
             } else {
