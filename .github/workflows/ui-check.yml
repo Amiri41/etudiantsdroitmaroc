@@ -3,6 +3,10 @@ name: UI check (manual, emulator)
 # فحص بصري يدوي فقط: كيشغل التطبيق فالـemulator وكياخد صور فالجوج ديال الأوضاع.
 # ماشي فمسار البناء ولا النشر: غير workflow_dispatch، وما كيمسش لا build.yml لا release.
 on:
+  # مسار احتياطي: تعديل هاد الملف بوحدو كيشغل الفحص (workflow_dispatch كيخدم من بعد ما يتسجل)
+  push:
+    paths:
+      - '.github/workflows/ui-check.yml'
   workflow_dispatch:
     inputs:
       api_level:
