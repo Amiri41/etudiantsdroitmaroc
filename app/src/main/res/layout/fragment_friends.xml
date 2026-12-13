@@ -91,21 +91,6 @@
             android:textSize="13sp"
             android:textStyle="bold" />
 
-        <TextView
-            android:id="@+id/chipRequests"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="8dp"
-            android:layout_weight="1"
-            android:background="@drawable/bg_friend_tab"
-            android:gravity="center"
-            android:paddingTop="9dp"
-            android:paddingBottom="9dp"
-            android:singleLine="true"
-            android:text="طلبات الصداقة"
-            android:textColor="@color/text_primary"
-            android:textSize="13sp"
-            android:textStyle="bold" />
     </LinearLayout>
 
     <TextView

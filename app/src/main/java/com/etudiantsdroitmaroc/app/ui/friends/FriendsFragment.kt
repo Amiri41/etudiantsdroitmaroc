@@ -90,7 +90,7 @@ class FriendsFragment : Fragment() {
             onPrimaryAction = { item -> if (personMode == PersonMode.SUGGESTION) sendRequest(item) },
             onSecondaryAction = { item -> removeFriend(item) },
             onMessage = { item -> openChat(item.profile) },
-            onShowAllRequests = { selectFilter(FILTER_REQUESTS) },
+            onShowAllRequests = { openAllRequests() },
             lastPostOf = { uid -> lastPostCache[uid] },
             onNeedLastPost = { uid -> loadLastPost(uid) },
             onNeedMutual = { uid -> loadMutual(uid) },
@@ -102,7 +102,6 @@ class FriendsFragment : Fragment() {
 
         binding.chipAll.setOnClickListener { selectFilter(FILTER_ALL) }
         binding.chipFriends.setOnClickListener { selectFilter(FILTER_FRIENDS) }
-        binding.chipRequests.setOnClickListener { selectFilter(FILTER_REQUESTS) }
         styleFilterTabs()
 
         binding.etSearch.addTextChangedListener(object : android.text.TextWatcher {
@@ -131,16 +130,14 @@ class FriendsFragment : Fragment() {
 
     private fun loadCurrentFilter(append: Boolean = false, forceServer: Boolean = false) {
         when (currentFilter) {
-            FILTER_ALL -> loadSuggestions(append, forceServer)
             FILTER_FRIENDS -> loadFriends(append, forceServer)
-            FILTER_REQUESTS -> loadRequests()
+            else -> loadSuggestions(append, forceServer)
         }
     }
 
     private fun styleFilterTabs() {
         styleTab(binding.chipAll, currentFilter == FILTER_ALL)
         styleTab(binding.chipFriends, currentFilter == FILTER_FRIENDS)
-        styleTab(binding.chipRequests, currentFilter == FILTER_REQUESTS)
     }
 
     /** حبوب رمادية، واللي مختار بالكحلي ديال التطبيق */
@@ -169,13 +166,6 @@ class FriendsFragment : Fragment() {
         fun matches(name: String) = query.isEmpty() || name.contains(query, ignoreCase = true)
         val rows = ArrayList<FriendsRow>()
 
-        if (currentFilter == FILTER_REQUESTS) {
-            val reqs = requestRows.filter { matches(it.fromName) }
-            rows += FriendsRow.Header("طلبات الصداقة (${reqs.size})", showLink = false)
-            reqs.forEach { rows += FriendsRow.Request(it, requestSubtitles[it.fromUid].orEmpty()) }
-            return rows
-        }
-
         if (currentFilter == FILTER_ALL && requestRows.isNotEmpty()) {
             rows += FriendsRow.Header("طلبات الصداقة (${requestRows.size})", showLink = true)
             requestRows.filter { matches(it.fromName) }
@@ -191,7 +181,7 @@ class FriendsFragment : Fragment() {
 
     private fun updateLoadMorePeople() {
         val b = _binding ?: return
-        val show = hasMorePeople && currentFilter != FILTER_REQUESTS && personRows.isNotEmpty()
+        val show = hasMorePeople && personRows.isNotEmpty()
         b.btnLoadMorePeople.visibility = if (show) View.VISIBLE else View.GONE
         b.btnLoadMorePeople.isEnabled = !loadingPeople
         b.btnLoadMorePeople.text = if (loadingPeople) "كنحملو..." else "شوف المزيد"
@@ -370,6 +360,11 @@ class FriendsFragment : Fragment() {
 
     // ---------- الأفعال ----------
 
+    /** كل الطلبات فشاشة بوحدها (ما بقاش تبويب فالسطيح) */
+    private fun openAllRequests() {
+        startActivity(Intent(requireContext(), FriendRequestsActivity::class.java))
+    }
+
     private fun openProfile(profile: UserProfile) {
         val intent = Intent(requireContext(), UserProfileActivity::class.java)
         intent.putExtra("uid", profile.uid)
@@ -453,6 +448,5 @@ class FriendsFragment : Fragment() {
     companion object {
         private const val FILTER_ALL = 0
         private const val FILTER_FRIENDS = 1
-        private const val FILTER_REQUESTS = 2
     }
 }
