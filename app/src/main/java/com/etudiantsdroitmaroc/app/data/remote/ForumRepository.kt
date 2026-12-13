@@ -83,6 +83,14 @@ class ForumRepository {
         return getPostsPage(null, Source.SERVER)
     }
 
+    /** منشور واحد (لصفحة التفاصيل): كاش أولا، وإلا السيرفر */
+    suspend fun getPost(postId: String, forceServer: Boolean = false): Post? {
+        val ref = firestore.collection("posts").document(postId)
+        val doc = if (forceServer) ref.get(Source.SERVER).await() else ref.getFast()
+        if (!doc.exists()) return null
+        return doc.toObject(Post::class.java)?.also { it.id = doc.id }
+    }
+
     /** منشورات مجموعة معينة (مرتبة من الجديد للقديم) */
     suspend fun getGroupPosts(groupId: String): List<Post> {
         val snapshot = firestore.collection("posts")

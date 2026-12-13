@@ -5,14 +5,14 @@
     android:layout_height="match_parent"
     android:background="#0B0E14">
 
-    <ImageView
+    <!-- الصورة: pinch للتكبير، سحب ملي تكون مكبّرة، وضغط مزدوج -->
+    <com.etudiantsdroitmaroc.app.ui.common.ZoomableImageView
         android:id="@+id/ivFullImage"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:layout_marginTop="52dp"
         android:layout_marginBottom="8dp"
-        android:contentDescription="@string/app_name"
-        android:scaleType="fitCenter" />
+        android:contentDescription="@string/app_name" />
 
     <ImageView
         android:id="@+id/btnClose"
@@ -22,8 +22,19 @@
         android:layout_marginTop="14dp"
         android:layout_marginEnd="14dp"
         android:background="@drawable/bg_close_circle"
-        android:contentDescription="@string/app_name"
+        android:contentDescription="إغلاق"
         android:padding="9dp"
         android:src="@drawable/ic_close"
         app:tint="#FFFFFF" />
+
+    <TextView
+        android:id="@+id/tvZoomHint"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="top|start"
+        android:layout_marginTop="22dp"
+        android:layout_marginStart="16dp"
+        android:text="كبّر بأصبعين · سد بالسحب للأسفل"
+        android:textColor="#B9C6DA"
+        android:textSize="11sp" />
 </FrameLayout>

@@ -166,6 +166,11 @@ class ForumFeedAdapter(
         }
         binding.btnComments.setOnClickListener(openComments)
         binding.btnOpenPost.setOnClickListener(openComments)
+        // بحال فيسبوك: العنوان والنص وعدادات الإعجاب والتعليقات كيحلو تفاصيل المنشور
+        binding.tvTitle.setOnClickListener(openComments)
+        binding.tvContent.setOnClickListener(openComments)
+        binding.tvLikesCount.setOnClickListener(openComments)
+        binding.tvCommentsCount.setOnClickListener(openComments)
         binding.tvLikesCount.text = post.likesCount.toString()
         binding.btnShare.setOnClickListener { sharePost(post) }
         // ضغطة طويلة على "إعجاب": اختيار تفاعل (بحال فيسبوك)
