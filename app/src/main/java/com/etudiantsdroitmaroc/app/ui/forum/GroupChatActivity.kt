@@ -36,6 +36,9 @@ class GroupChatActivity : AppCompatActivity() {
     private var listenerErrorShown = false
     private var isCreator = false
     private var replyTo: com.etudiantsdroitmaroc.app.data.model.GroupMessage? = null
+    private val settingsRepo = com.etudiantsdroitmaroc.app.data.remote.ChatSettingsRepository()
+    private var chatSettings = com.etudiantsdroitmaroc.app.data.remote.ChatSettings()
+    private var clearedAt = 0L
     private var groupDocListener: com.google.firebase.firestore.ListenerRegistration? = null
     private var lastTypingSent = 0L
     private var typingSnapshot: Map<String, Long> = emptyMap()
@@ -112,6 +115,13 @@ class GroupChatActivity : AppCompatActivity() {
         setupPosts()
         loadMessages()
 
+        // إعدادات المجموعة عندي أنا: الكتم ووقت المسح (تحت users/{uid}/chat_settings/{groupId})
+        lifecycleScope.launch {
+            chatSettings = settingsRepo.get(groupId)
+            clearedAt = chatSettings.clearedAt
+            loadMessages()
+        }
+
         // الأدمين كيتحسب من المجموعة نفسها: المنشئ ولا واحد مرفّع، ماشي من اللي جاب الشاشة
         lifecycleScope.launch {
             val group = repository.getGroup(groupId)
@@ -181,6 +191,47 @@ class GroupChatActivity : AppCompatActivity() {
         binding.replyBar.visibility = android.view.View.GONE
     }
 
+    /** كتم إشعارات المجموعة: الـ Worker كيشوفها قبل ما يصيفط أي إشعار */
+    private fun toggleMute() {
+        val next = !chatSettings.muted
+        chatSettings = chatSettings.copy(muted = next)
+        lifecycleScope.launch {
+            try {
+                settingsRepo.setMuted(groupId, next)
+            } catch (e: Exception) {
+                if (e is kotlinx.coroutines.CancellationException) throw e
+            }
+            Toast.makeText(
+                this@GroupChatActivity,
+                if (next) "تم كتم إشعارات المجموعة" else "رجعت الإشعارات ديال المجموعة",
+                Toast.LENGTH_SHORT
+            ).show()
+        }
+    }
+
+    /** مسح المحادثة عندي أنا وحدي: الرسائل اللي قبل دابا ما بقاتش كتبان ليا */
+    private fun confirmClearChat() {
+        com.etudiantsdroitmaroc.app.ui.common.AppDialog.Builder(this)
+            .setTitle("مسح المحادثة")
+            .setMessage("غادي يتمسح محتوى المحادثة عندك أنت وحدك، الأعضاء الآخرين ما كيتأثروش. متأكد؟")
+            .setPositiveButton("مسح") { _, _ ->
+                lifecycleScope.launch {
+                    try {
+                        settingsRepo.setClearedAt(groupId, System.currentTimeMillis())
+                    } catch (e: Exception) {
+                        if (e is kotlinx.coroutines.CancellationException) throw e
+                        Toast.makeText(this@GroupChatActivity, "ما قدرناش نمسحو المحادثة", Toast.LENGTH_SHORT).show()
+                        return@launch
+                    }
+                    clearedAt = System.currentTimeMillis()
+                    loadMessages()
+                    Toast.makeText(this@GroupChatActivity, "تمسح محتوى المحادثة عندك", Toast.LENGTH_SHORT).show()
+                }
+            }
+            .setNegativeButton("إلغاء", null)
+            .show()
+    }
+
     private fun openGroupSettings() {
         val intent = android.content.Intent(this, GroupSettingsActivity::class.java)
         intent.putExtra("groupId", groupId)
@@ -190,11 +241,15 @@ class GroupChatActivity : AppCompatActivity() {
     private fun showGroupMenu(anchor: android.view.View) {
         val popup = android.widget.PopupMenu(this, anchor)
         popup.menu.add("الأعضاء")
+        popup.menu.add(if (chatSettings.muted) "إلغاء كتم الإشعارات" else "كتم الإشعارات")
+        popup.menu.add("مسح المحادثة عندي")
         if (isAdmin) popup.menu.add("إعدادات المجموعة")
         if (isCreator) popup.menu.add("حذف المجموعة") else popup.menu.add("مغادرة المجموعة")
         popup.setOnMenuItemClickListener { item ->
             when (item.title) {
                 "الأعضاء" -> GroupMembersSheet.show(this, groupId)
+                "كتم الإشعارات", "إلغاء كتم الإشعارات" -> toggleMute()
+                "مسح المحادثة عندي" -> confirmClearChat()
                 "إعدادات المجموعة" -> openGroupSettings()
                 "حذف المجموعة" -> confirmDeleteGroup()
                 "مغادرة المجموعة" -> confirmLeaveGroup()
@@ -280,9 +335,10 @@ class GroupChatActivity : AppCompatActivity() {
                 val messages = docs.documents.mapNotNull { d ->
                     d.toObject(com.etudiantsdroitmaroc.app.data.model.GroupMessage::class.java)?.apply { id = d.id }
                 }.sortedBy { it.sentAt }
-                val grew = messages.size > adapter.itemCount
-                adapter.updateData(messages)
-                if (grew && messages.isNotEmpty()) binding.rvMessages.scrollToPosition(messages.size - 1)
+                val visible = messages.filter { it.sentAt > clearedAt }
+                val grew = visible.size > adapter.itemCount
+                adapter.updateData(visible)
+                if (grew && visible.isNotEmpty()) binding.rvMessages.scrollToPosition(visible.size - 1)
             }
     }
 
@@ -379,7 +435,7 @@ class GroupChatActivity : AppCompatActivity() {
             com.etudiantsdroitmaroc.app.utils.cacheThenServer(onError = { e ->
                 Toast.makeText(this@GroupChatActivity, com.etudiantsdroitmaroc.app.utils.ErrorUtils.friendly(e), Toast.LENGTH_SHORT).show()
             }) {
-                val messages = repository.getGroupMessages(groupId)
+                val messages = repository.getGroupMessages(groupId).filter { it.sentAt > clearedAt }
                 adapter.updateData(messages)
                 binding.rvMessages.scrollToPosition(maxOf(0, messages.size - 1))
             }
