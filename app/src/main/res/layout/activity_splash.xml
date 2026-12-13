@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- شاشة البداية: نفس لغة صفحة الدخول والأونبوردينغ — الخلفية المغربية الغامقة،
      الشعار فدايرة بإطار ذهبي، والاسم بالبيض. المنطق ما تبدلش: 1.5 ثانية وكنمشيو.
-     الدايرة 250dp باش تبان مزيان، وكتغطي الميزان الطباعي اللي فالصورة. -->
+     الدايرة 180dp: مقروءة بلا ما تكون ضخمة، وكتغطي الميزان الطباعي اللي فالصورة. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/splashRoot"
     android:layout_width="match_parent"
@@ -21,11 +21,11 @@
 
         <ImageView
             android:id="@+id/ivLogo"
-            android:layout_width="250dp"
-            android:layout_height="250dp"
+            android:layout_width="180dp"
+            android:layout_height="180dp"
             android:background="@drawable/bg_logo_circle"
             android:elevation="10dp"
-            android:padding="34dp"
+            android:padding="28dp"
             android:scaleType="fitCenter"
             android:src="@drawable/logo_emblem"
             android:contentDescription="@string/app_name"
