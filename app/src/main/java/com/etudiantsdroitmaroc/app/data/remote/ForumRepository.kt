@@ -12,6 +12,9 @@ import com.google.firebase.firestore.ktx.toObjects
 import com.google.firebase.ktx.Firebase
 import com.etudiantsdroitmaroc.app.utils.getFast
 import kotlinx.coroutines.tasks.await
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 
 class ForumRepository {
 
@@ -336,9 +339,9 @@ class ForumRepository {
      *  إلا فشل شي عد، كيبقى الرقم اللي كان (بلا ما يتكسر شي حاجة). */
     private suspend fun withLikeCounts(posts: List<Post>): List<Post> {
         if (posts.isEmpty()) return posts
-        return kotlinx.coroutines.coroutineScope {
+        return coroutineScope {
             posts.map { post ->
-                kotlinx.coroutines.async {
+                async {
                     val likes = countLikes(post.id)
                     if (likes >= 0L) post.likesCount = likes.toInt()
                     val comments = countComments(post.id)
@@ -401,18 +404,43 @@ class ForumRepository {
             .collection("comments").document(commentId)
         val likeRef = commentRef.collection("likes").document(uid)
         val already = likeRef.get().await().exists()
+        // العدد ما كيتكتبش من الكليان: كيتحسب بـcount فاش كتحل شاشة التعليقات
         if (already) {
-            firestore.runBatch { batch ->
-                batch.delete(likeRef)
-                batch.update(commentRef, "likesCount", FieldValue.increment(-1))
-            }.await()
+            likeRef.delete().await()
             return false
         }
-        firestore.runBatch { batch ->
-            batch.set(likeRef, mapOf("at" to System.currentTimeMillis()))
-            batch.update(commentRef, "likesCount", FieldValue.increment(1))
-        }.await()
+        likeRef.set(mapOf("at" to System.currentTimeMillis())).await()
         return true
+    }
+
+    /** عدد الإعجابات ديال تعليق واحد */
+    suspend fun countCommentLikes(postId: String, commentId: String): Long {
+        return try {
+            firestore.collection("posts").document(postId)
+                .collection("comments").document(commentId)
+                .collection("likes")
+                .count()
+                .get(com.google.firebase.firestore.AggregateSource.SERVER)
+                .await()
+                .count
+        } catch (e: Exception) {
+            if (e is kotlinx.coroutines.CancellationException) throw e
+            -1L
+        }
+    }
+
+    /** كيملّي likesCount ديال التعليقات المعروضة. إلا فشل عد، كيبقى الرقم اللي كان. */
+    suspend fun fillCommentCounts(postId: String, comments: List<Comment>): List<Comment> {
+        if (comments.isEmpty()) return comments
+        return coroutineScope {
+            comments.map { c ->
+                async {
+                    val n = countCommentLikes(postId, c.id)
+                    if (n >= 0L) c.likesCount = n
+                    c
+                }
+            }.awaitAll()
+        }
     }
 
     suspend fun addComment(

@@ -237,7 +237,7 @@ class GroupRepository {
             firestore.collection("forum_groups").document(groupId).getFast()
                 .toObject(ForumGroup::class.java)
         } catch (e: Exception) {
-            if (e is kotlinx.cancellation.CancellationException) throw e
+            if (e is kotlinx.coroutines.CancellationException) throw e
             null
         }
     }

@@ -103,6 +103,7 @@ class CommentsActivity : AppCompatActivity() {
 
         loadPost()
         loadComments()
+        refreshCommentCount()
     }
 
     // ---------- التصفح: 20 تعليق فالصفحة، و"شوف المزيد" كتجيب اللي قدم منهم ----------
@@ -285,6 +286,17 @@ class CommentsActivity : AppCompatActivity() {
      * [append] = الصفحة اللي قدم (كتتزاد فوق).
      * بلا [append]: الكاش أولا بلا قراءات، وإلا السيرفر.
      */
+    /** عدد التعليقات الحقيقي ديال المنشور: عد واحد ملي كتحل الشاشة */
+    private fun refreshCommentCount() {
+        lifecycleScope.launch {
+            val n = repository.countComments(postId)
+            if (n < 0L) return@launch
+            currentPost?.commentsCount = n.toInt()
+            binding.tvPostComments.text = n.toString()
+            binding.tvCommentsTitle.text = "التعليقات (" + n + ")"
+        }
+    }
+
     private fun loadComments(append: Boolean = false, forceServer: Boolean = false) {
         if (loadingComments) return
         loadingComments = true
@@ -296,10 +308,12 @@ class CommentsActivity : AppCompatActivity() {
                 } else {
                     repository.getFirstCommentsPage(postId, forceServer)
                 }
+                // الأعداد الحقيقية للتعليقات المعروضة: عد لكل تعليق فالصفحة (ماشي فكل سكرول)
+                val withCounts = repository.fillCommentCounts(postId, page.comments)
                 loadedComments = if (append) {
-                    (page.comments + loadedComments).distinctBy { it.id }
+                    (withCounts + loadedComments).distinctBy { it.id }
                 } else {
-                    page.comments
+                    withCounts
                 }
                 commentCursor = page.cursor
                 hasMoreComments = page.hasMore
