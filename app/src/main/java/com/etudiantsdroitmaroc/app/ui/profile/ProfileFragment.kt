@@ -136,7 +136,7 @@ class ProfileFragment : Fragment() {
             updatePresenceButton()
             android.widget.Toast.makeText(
                 ctx,
-                if (now) "تخباو حالة الاتصال وآخر ظهور" else "حالة الاتصال كتبان لأصدقائك",
+                if (now) "تم إخفاء حالة الاتصال وآخر ظهور" else "حالة الاتصال ظاهرة لأصدقائك",
                 android.widget.Toast.LENGTH_SHORT
             ).show()
         }
@@ -150,7 +150,7 @@ class ProfileFragment : Fragment() {
 
     private fun updatePresenceButton() {
         val on = com.etudiantsdroitmaroc.app.utils.PresenceManager.isVisible(requireContext())
-        binding.tvPresenceState.text = if (on) "كتبان للأصدقاء" else "مخبية"
+        binding.tvPresenceState.text = if (on) "ظاهرة للأصدقاء" else "مخفية"
     }
 
     private fun updateIntroSoundButton() {

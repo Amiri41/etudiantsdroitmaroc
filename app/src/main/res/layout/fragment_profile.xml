@@ -18,9 +18,11 @@
         android:clipToPadding="false">
 
         <LinearLayout
+            android:clipChildren="false"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
+            android:clipToPadding="false"
             android:paddingStart="17dp"
             android:paddingEnd="17dp"
             android:paddingTop="10dp"
@@ -222,9 +224,12 @@
                 android:orientation="horizontal"
                 android:gravity="center_vertical"
                 android:background="@drawable/bg_profile_tile"
+                android:elevation="@dimen/profile_tile_z"
+                android:outlineProvider="background"
+                android:stateListAnimator="@animator/tile_press"
                 android:clickable="true"
                 android:focusable="true"
-                android:foreground="?attr/selectableItemBackground"
+                android:foreground="@drawable/bg_tile_ripple"
                 android:paddingStart="10dp"
                 android:paddingEnd="10dp">
 
@@ -273,6 +278,7 @@
                     android:importantForAccessibility="no" />
             </LinearLayout>
             <LinearLayout
+                android:clipChildren="false"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
@@ -288,9 +294,12 @@
                 android:orientation="horizontal"
                 android:gravity="center_vertical"
                 android:background="@drawable/bg_profile_tile"
+                android:elevation="@dimen/profile_tile_z"
+                android:outlineProvider="background"
+                android:stateListAnimator="@animator/tile_press"
                 android:clickable="true"
                 android:focusable="true"
-                android:foreground="?attr/selectableItemBackground"
+                android:foreground="@drawable/bg_tile_ripple"
                 android:paddingStart="10dp"
                 android:paddingEnd="10dp">
 
@@ -344,9 +353,12 @@
                 android:orientation="horizontal"
                 android:gravity="center_vertical"
                 android:background="@drawable/bg_profile_tile"
+                android:elevation="@dimen/profile_tile_z"
+                android:outlineProvider="background"
+                android:stateListAnimator="@animator/tile_press"
                 android:clickable="true"
                 android:focusable="true"
-                android:foreground="?attr/selectableItemBackground"
+                android:foreground="@drawable/bg_tile_ripple"
                 android:paddingStart="10dp"
                 android:paddingEnd="10dp">
 
@@ -427,6 +439,7 @@
                 android:textStyle="bold" />
 
             <LinearLayout
+                android:clipChildren="false"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
@@ -442,9 +455,12 @@
                 android:orientation="horizontal"
                 android:gravity="center_vertical"
                 android:background="@drawable/bg_profile_tile"
+                android:elevation="@dimen/profile_tile_z"
+                android:outlineProvider="background"
+                android:stateListAnimator="@animator/tile_press"
                 android:clickable="true"
                 android:focusable="true"
-                android:foreground="?attr/selectableItemBackground"
+                android:foreground="@drawable/bg_tile_ripple"
                 android:paddingStart="10dp"
                 android:paddingEnd="10dp">
 
@@ -490,9 +506,12 @@
                 android:orientation="horizontal"
                 android:gravity="center_vertical"
                 android:background="@drawable/bg_profile_tile"
+                android:elevation="@dimen/profile_tile_z"
+                android:outlineProvider="background"
+                android:stateListAnimator="@animator/tile_press"
                 android:clickable="true"
                 android:focusable="true"
-                android:foreground="?attr/selectableItemBackground"
+                android:foreground="@drawable/bg_tile_ripple"
                 android:paddingStart="10dp"
                 android:paddingEnd="10dp">
 
@@ -538,6 +557,7 @@
                 android:textStyle="bold" />
 
             <LinearLayout
+                android:clipChildren="false"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
@@ -553,9 +573,12 @@
                 android:orientation="horizontal"
                 android:gravity="center_vertical"
                 android:background="@drawable/bg_profile_tile"
+                android:elevation="@dimen/profile_tile_z"
+                android:outlineProvider="background"
+                android:stateListAnimator="@animator/tile_press"
                 android:clickable="true"
                 android:focusable="true"
-                android:foreground="?attr/selectableItemBackground"
+                android:foreground="@drawable/bg_tile_ripple"
                 android:paddingStart="10dp"
                 android:paddingEnd="10dp">
 
@@ -601,9 +624,12 @@
                 android:orientation="horizontal"
                 android:gravity="center_vertical"
                 android:background="@drawable/bg_profile_tile"
+                android:elevation="@dimen/profile_tile_z"
+                android:outlineProvider="background"
+                android:stateListAnimator="@animator/tile_press"
                 android:clickable="true"
                 android:focusable="true"
-                android:foreground="?attr/selectableItemBackground"
+                android:foreground="@drawable/bg_tile_ripple"
                 android:paddingStart="10dp"
                 android:paddingEnd="10dp">
 
@@ -647,6 +673,7 @@
             </LinearLayout>
 
             <LinearLayout
+                android:clipChildren="false"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
@@ -662,9 +689,12 @@
                 android:orientation="horizontal"
                 android:gravity="center_vertical"
                 android:background="@drawable/bg_profile_tile"
+                android:elevation="@dimen/profile_tile_z"
+                android:outlineProvider="background"
+                android:stateListAnimator="@animator/tile_press"
                 android:clickable="true"
                 android:focusable="true"
-                android:foreground="?attr/selectableItemBackground"
+                android:foreground="@drawable/bg_tile_ripple"
                 android:paddingStart="10dp"
                 android:paddingEnd="10dp">
 
@@ -710,9 +740,12 @@
                 android:orientation="horizontal"
                 android:gravity="center_vertical"
                 android:background="@drawable/bg_profile_tile"
+                android:elevation="@dimen/profile_tile_z"
+                android:outlineProvider="background"
+                android:stateListAnimator="@animator/tile_press"
                 android:clickable="true"
                 android:focusable="true"
-                android:foreground="?attr/selectableItemBackground"
+                android:foreground="@drawable/bg_tile_ripple"
                 android:paddingStart="10dp"
                 android:paddingEnd="10dp">
 
@@ -756,9 +789,12 @@
                 android:orientation="horizontal"
                 android:gravity="center_vertical"
                 android:background="@drawable/bg_profile_tile"
+                android:elevation="@dimen/profile_tile_z"
+                android:outlineProvider="background"
+                android:stateListAnimator="@animator/tile_press"
                 android:clickable="true"
                 android:focusable="true"
-                android:foreground="?attr/selectableItemBackground"
+                android:foreground="@drawable/bg_tile_ripple"
                 android:paddingStart="12dp"
                 android:paddingEnd="12dp">
 
@@ -810,9 +846,12 @@
                 android:orientation="horizontal"
                 android:gravity="center_vertical"
                 android:background="@drawable/bg_profile_tile"
+                android:elevation="@dimen/profile_tile_z"
+                android:outlineProvider="background"
+                android:stateListAnimator="@animator/tile_press"
                 android:clickable="true"
                 android:focusable="true"
-                android:foreground="?attr/selectableItemBackground"
+                android:foreground="@drawable/bg_tile_ripple"
                 android:paddingStart="12dp"
                 android:paddingEnd="12dp">
 
@@ -859,6 +898,8 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
                 android:background="@drawable/bg_profile_tile"
+                android:elevation="@dimen/profile_tile_z"
+                android:clipToOutline="true"
                 android:orientation="vertical">
 
                 <LinearLayout
@@ -870,7 +911,7 @@
                     android:gravity="center_vertical"
                     android:clickable="true"
                     android:focusable="true"
-                    android:foreground="?attr/selectableItemBackground"
+                    android:foreground="@drawable/bg_tile_ripple"
                     android:paddingStart="12dp"
                     android:paddingEnd="12dp">
 
@@ -910,7 +951,7 @@
                     android:gravity="center_vertical"
                     android:clickable="true"
                     android:focusable="true"
-                    android:foreground="?attr/selectableItemBackground"
+                    android:foreground="@drawable/bg_tile_ripple"
                     android:paddingStart="12dp"
                     android:paddingEnd="12dp">
 
