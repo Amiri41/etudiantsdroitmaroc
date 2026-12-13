@@ -59,6 +59,16 @@ class NotificationService : FirebaseMessagingService() {
             return
         }
 
+        if (message.data["kind"] == "group_chat") {
+            showGroupChatNotification(
+                groupId = message.data["groupId"] ?: "",
+                groupName = message.data["groupName"] ?: title,
+                senderName = title,
+                body = body
+            )
+            return
+        }
+
         if (message.data["kind"] == "post_activity") {
             showPostActivityNotification(title, body, message.data["postId"].orEmpty())
             return
@@ -191,6 +201,47 @@ class NotificationService : FirebaseMessagingService() {
 
         val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         manager.notify(threadId.hashCode(), notification)
+    }
+
+    /** إشعار رسالة فمجموعة: كيفتح المجموعة مباشرة، وما كيبانش إلا كنتي فالمجموعة نفسها */
+    private fun showGroupChatNotification(groupId: String, groupName: String, senderName: String, body: String) {
+        if (groupId.isEmpty()) return
+        if (com.etudiantsdroitmaroc.app.utils.ActiveGroup.id == groupId) return
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val m = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+            if (m.getNotificationChannel(CHAT_CHANNEL_ID) == null) {
+                m.createNotificationChannel(
+                    NotificationChannel(CHAT_CHANNEL_ID, "الرسائل", NotificationManager.IMPORTANCE_HIGH)
+                )
+            }
+        }
+
+        val groupIntent = Intent(this, com.etudiantsdroitmaroc.app.ui.forum.GroupChatActivity::class.java).apply {
+            putExtra("groupId", groupId)
+            putExtra("groupName", groupName)
+        }
+        val pendingIntent = androidx.core.app.TaskStackBuilder.create(this)
+            .addNextIntent(Intent(this, MainActivity::class.java))
+            .addNextIntent(groupIntent)
+            .getPendingIntent(
+                groupId.hashCode(),
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+
+        val text = if (senderName.isBlank()) body else "$senderName: $body"
+        val notification = NotificationCompat.Builder(this, CHAT_CHANNEL_ID)
+            .setSmallIcon(R.mipmap.ic_launcher)
+            .setContentTitle(groupName)
+            .setContentText(text)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(text))
+            .setCategory(NotificationCompat.CATEGORY_MESSAGE)
+            .setAutoCancel(true)
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setContentIntent(pendingIntent)
+            .build()
+
+        val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        manager.notify(groupId.hashCode(), notification)
     }
 
     private fun createChannelIfNeeded() {

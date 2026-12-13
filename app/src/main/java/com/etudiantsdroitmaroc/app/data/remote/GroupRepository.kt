@@ -9,6 +9,7 @@ import com.google.firebase.firestore.Query
 import com.google.firebase.firestore.ktx.firestore
 import com.google.firebase.firestore.ktx.toObjects
 import com.google.firebase.ktx.Firebase
+import com.etudiantsdroitmaroc.app.utils.PushNotifier
 import com.etudiantsdroitmaroc.app.utils.getFast
 import kotlinx.coroutines.tasks.await
 
@@ -117,6 +118,7 @@ class GroupRepository {
             type = "text"
         )
         docRef.set(message).await()
+        notifyGroup(groupId, text)
     }
 
     suspend fun sendGroupImageMessage(groupId: String, imageUrl: String) {
@@ -132,6 +134,17 @@ class GroupRepository {
             imageUrl = imageUrl
         )
         docRef.set(message).await()
+        notifyGroup(groupId, "📷 صورة")
+    }
+
+    /** إشعار للأعضاء الآخرين: كيتصيفط للـ Worker اللي كيتأكد من العضوية وكيجيب التوكنات */
+    private suspend fun notifyGroup(groupId: String, preview: String) {
+        try {
+            PushNotifier.sendGroup(groupId, auth.currentUser?.displayName ?: "", preview)
+        } catch (e: Exception) {
+            if (e is kotlinx.coroutines.CancellationException) throw e
+            // الإشعار ماشي ضروري: ما كنكسرش الإرسال
+        }
     }
 
     suspend fun deleteGroupMessage(groupId: String, messageId: String) {

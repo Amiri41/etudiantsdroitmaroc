@@ -267,6 +267,37 @@ async function handleChat(body, caller, idToken, sa) {
   return sendFcm(sa, { token, data, android: { priority: "high" } });
 }
 
+// إشعار رسالة فمجموعة: كيتأكد بلي المرسل عضو فالمجموعة، وكيصيفط لبقية الأعضاء اللي عندهم توكن
+async function handleGroupChat(body, caller, idToken, sa) {
+  const { groupId, title, message } = body;
+  if (!ID_RE.test(String(groupId || ""))) throw new HttpError(400, "bad_groupId");
+  const group = await fsGet(sa.project_id, `forum_groups/${groupId}`, idToken);
+  if (!group) throw new HttpError(403, "forbidden");
+  const members = listField(group, "memberUids");
+  if (!members.includes(caller.uid)) throw new HttpError(403, "forbidden");
+
+  const groupName = clip(strField(group, "name") || title, 60);
+  const senderName = clip(title, 60);
+  const preview = clip(message, 200);
+  const targets = members.filter((u) => u && u !== caller.uid).slice(0, 60);
+  let sent = 0;
+  for (const uid of targets) {
+    const userDoc = await fsGet(sa.project_id, `users/${uid}`, idToken);
+    const token = strField(userDoc, "fcmToken");
+    if (!token) continue;
+    const data = {
+      title: groupName,
+      body: senderName ? `${senderName}: ${preview}` : preview,
+      kind: "group_chat",
+      groupId,
+      groupName
+    };
+    const r = await sendFcm(sa, { token, data, android: { priority: "high" } });
+    if (r && r.status === 200) sent++;
+  }
+  return { status: 200, json: { sent } };
+}
+
 // إشعار إعجاب/تعليق على منشور: كيتأكد بلي الإعجاب/التعليق كاين فعلا وديال المرسل، والمستقبل هو كاتب المنشور
 async function handlePostActivity(body, caller, idToken, sa) {
   const { postId, action, commentId, title, message } = body;
@@ -427,6 +458,7 @@ export default {
         if (body.kind === "chat") result = await handleChat(body, caller, idToken, sa);
         else if (body.kind === "post_activity") result = await handlePostActivity(body, caller, idToken, sa);
         else if (body.kind === "friend_request") result = await handleFriendRequest(body, caller, idToken, sa);
+        else if (body.kind === "group_chat") result = await handleGroupChat(body, caller, idToken, sa);
         else if (body.topic) result = await handleTopic(body, caller, adminUid, sa);
         else throw new HttpError(400, "unknown_kind");
       } else {

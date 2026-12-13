@@ -69,13 +69,10 @@ class GroupChatActivity : AppCompatActivity() {
         }
         binding.toolbar.setNavigationOnClickListener { finish() }
 
-        if (isAdmin) {
-            binding.btnGroupSettings.visibility = android.view.View.VISIBLE
-            binding.btnGroupSettings.setOnClickListener {
-                val intent = android.content.Intent(this, GroupSettingsActivity::class.java)
-                intent.putExtra("groupId", groupId)
-                startActivity(intent)
-            }
+        binding.btnGroupSettings.setOnClickListener {
+            val intent = android.content.Intent(this, GroupSettingsActivity::class.java)
+            intent.putExtra("groupId", groupId)
+            startActivity(intent)
         }
 
         adapter = GroupMessageAdapter(
@@ -111,6 +108,25 @@ class GroupChatActivity : AppCompatActivity() {
         setupTabs()
         setupPosts()
         loadMessages()
+
+        // الأدمين كيتحسب من المجموعة نفسها: المنشئ ولا واحد مرفّع، ماشي من اللي جاب الشاشة
+        lifecycleScope.launch {
+            val group = repository.getGroup(groupId)
+            val admin = group != null && repository.isGroupAdmin(group)
+            isAdmin = admin
+            binding.btnGroupSettings.visibility = if (admin) android.view.View.VISIBLE else android.view.View.GONE
+            adapter.setAdmin(admin)
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        com.etudiantsdroitmaroc.app.utils.ActiveGroup.id = groupId
+    }
+
+    override fun onPause() {
+        super.onPause()
+        com.etudiantsdroitmaroc.app.utils.ActiveGroup.id = null
     }
 
     private fun loadMessages() {

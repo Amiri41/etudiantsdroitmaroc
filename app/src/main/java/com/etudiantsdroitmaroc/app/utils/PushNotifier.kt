@@ -35,6 +35,16 @@ object PushNotifier {
         })
     }
 
+    /** إشعار رسالة فمجموعة: الـ Worker كيتأكد بلي المرسل عضو، وكيصيفط لبقية الأعضاء */
+    suspend fun sendGroup(groupId: String, senderName: String, message: String) {
+        post(JSONObject().apply {
+            put("kind", "group_chat")
+            put("groupId", groupId)
+            put("title", senderName)
+            put("message", message)
+        })
+    }
+
     /** إشعار لكاتب المنشور: إعجاب ولا تعليق جديد (الـ Worker كيتأكد بلي الإعجاب/التعليق كاين) */
     suspend fun sendPostActivity(postId: String, action: String, title: String, message: String, commentId: String = "") {
         post(JSONObject().apply {

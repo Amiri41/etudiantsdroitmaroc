@@ -13,7 +13,7 @@ import com.google.firebase.auth.FirebaseAuth
 
 class GroupMessageAdapter(
     private var messages: List<GroupMessage>,
-    private val isAdmin: Boolean,
+    private var isAdmin: Boolean,
     private val onLongPressDelete: (GroupMessage) -> Unit,
     private val onClickAvatar: (GroupMessage) -> Unit,
     private val onReportClick: (GroupMessage) -> Unit = {}
@@ -75,6 +75,14 @@ class GroupMessageAdapter(
     }
 
     override fun getItemCount() = messages.size
+
+    /** الأدمين كيتحسب من المجموعة نفسها (منشئ ولا مرفّع)، ماشي من اللي مررنا فالشاشة */
+    fun setAdmin(value: Boolean) {
+        if (isAdmin != value) {
+            isAdmin = value
+            notifyDataSetChanged()
+        }
+    }
 
     fun updateData(newMessages: List<GroupMessage>) {
         messages = newMessages
