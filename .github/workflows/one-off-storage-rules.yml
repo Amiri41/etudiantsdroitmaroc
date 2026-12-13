@@ -1,0 +1,21 @@
+name: One-off deploy storage rules
+
+on:
+  push:
+    branches: [ one-off-storage-rules ]
+  workflow_dispatch:
+
+jobs:
+  deploy-storage:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Write service account key
+        run: echo '${{ secrets.FIREBASE_SERVICE_ACCOUNT }}' > "$RUNNER_TEMP/firebase-key.json"
+      - name: Deploy Storage rules
+        env:
+          GOOGLE_APPLICATION_CREDENTIALS: ${{ runner.temp }}/firebase-key.json
+        run: npx --yes firebase-tools deploy --only storage --project etudiants-droit-maroc --non-interactive
