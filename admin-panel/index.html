@@ -1029,9 +1029,13 @@ async function saveSectionsConfig() {
 }
 
 async function loadSectionsConfig() {
-  const layoutDoc = await db.collection("app_config").doc("home_layout").get();
-  const secDoc = await db.collection("app_config").doc("sections").get();
-  const d = secDoc.exists ? secDoc.data() : {};
+  // القراية عندها وقت محدد: إلا تعطلت الشبكة ما نخليوش الشاشة خاوية
+  const withTimeout = (pr, ms, fallback) => Promise.race([pr, new Promise(r => setTimeout(() => r(fallback), ms))]);
+  const [layoutDoc, secDoc] = await withTimeout(Promise.all([
+    db.collection("app_config").doc("home_layout").get().catch(() => null),
+    db.collection("app_config").doc("sections").get().catch(() => null)
+  ]), 8000, [null, null]);
+  const d = (secDoc && secDoc.exists) ? secDoc.data() : {};
   // ظهور الأقسام كيتقرا من الفلاجات بحال التطبيق بالضبط (فلاج غايب = مفعل)،
   // وأماكن الإعلانات من الترتيب حيت ما عندهاش فلاج فالتطبيق
   const sectionOn = {
@@ -1041,7 +1045,7 @@ async function loadSectionsConfig() {
     research: !(d.showGeneral === false && d.showMaster === false && d.showPhd === false)
   };
   let order = [];
-  if (layoutDoc.exists && Array.isArray(layoutDoc.data().order)) {
+  if (layoutDoc && layoutDoc.exists && Array.isArray(layoutDoc.data().order)) {
     order = layoutDoc.data().order.map(t => HOME_LEGACY[t] || t).filter(t => HOME_LABELS[t]);
     order = order.filter((t, i) => order.indexOf(t) === i);
   }
@@ -1052,6 +1056,11 @@ async function loadSectionsConfig() {
   const rest = Object.keys(HOME_LABELS).filter(t => !visible.includes(t));
   homeRows = visible.map(t => ({ token: t, visible: true })).concat(rest.map(t => ({ token: t, visible: false })));
   renderHomeRows();
+  const note = document.getElementById("cfgProgressText");
+  if (note && (!layoutDoc || !secDoc)) {
+    note.style.color = "#B7791F";
+    note.textContent = "تعذر قراية الإعدادات من السيرفر دابا، هادو القيم الافتراضية. عاود حمّل الصفحة قبل ما تحفظ.";
+  }
 }
 async function addChapter() {
   const section = document.getElementById("chapterSectionSelect").value;
