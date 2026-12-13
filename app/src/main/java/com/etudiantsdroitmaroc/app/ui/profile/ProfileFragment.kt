@@ -98,6 +98,9 @@ class ProfileFragment : Fragment() {
                 startActivity(intent)
             }
         }
+        // كارط الصورة والسمية: كتحل البروفايل الكامل (غلاف، تفاصيل، عدادات، منشورات)
+        binding.profileHeadCard.setOnClickListener { openMyProfile() }
+        binding.btnMyPosts.setOnClickListener { openMyProfile() }
 
         binding.btnPromoteService.setOnClickListener {
             startActivity(Intent(requireContext(), PromoteServiceActivity::class.java))
@@ -320,20 +323,23 @@ class ProfileFragment : Fragment() {
     /** الأرقام ديال البروفايل: عدد المنشورات وعدد الأصدقاء */
     private fun loadProfileStats(uid: String) {
         viewLifecycleOwner.lifecycleScope.launch {
-            val posts = ForumRepository().countPostsByAuthor(uid) ?: 0L
-            val friends = try {
-                com.google.firebase.firestore.FirebaseFirestore.getInstance()
-                    .collection("users").document(uid).collection("friends")
-                    .count().get(com.google.firebase.firestore.AggregateSource.SERVER).await().count
-            } catch (e: Exception) { 0L }
-            val p = posts.toInt()
-            val f = friends.toInt()
-            binding.tvPostsStat.text = com.etudiantsdroitmaroc.app.utils.Plural
-                .stats(p, "منشور", "منشوران", "منشورات", "منشورا")
-            binding.tvFriendsStat.text = com.etudiantsdroitmaroc.app.utils.Plural
-                .stats(f, "صديق", "صديقان", "أصدقاء", "صديقا")
-            binding.tvPostsCount.text = binding.tvPostsStat.text
-            binding.tvFriendsCount.text = binding.tvFriendsStat.text
+            val repo = ForumRepository()
+            val statsText = com.etudiantsdroitmaroc.app.utils.StatsText
+            // حالة «كنحسبو» قبل ما نوصلو للنتيجة
+            binding.tvPostsStat.text = statsText.LOADING
+            binding.tvFriendsStat.text = statsText.LOADING
+            binding.tvPostsCount.text = statsText.LOADING
+            binding.tvFriendsCount.text = statsText.LOADING
+            val posts = repo.countPostsByAuthor(uid)
+            val friends = repo.countFriends(uid)
+            val postsText = statsText
+                .format(requireContext(), statsText.key("posts", uid), posts, "منشور", "منشوران", "منشورات", "منشورا")
+            val friendsText = statsText
+                .format(requireContext(), statsText.key("friends", uid), friends, "صديق", "صديقان", "أصدقاء", "صديقا")
+            binding.tvPostsStat.text = postsText
+            binding.tvFriendsStat.text = friendsText
+            binding.tvPostsCount.text = postsText
+            binding.tvFriendsCount.text = friendsText
         }
     }
 
@@ -352,6 +358,8 @@ class ProfileFragment : Fragment() {
 
     /** منشوراتي: كل المنشورات، باش العدد اللي فوق يطابق اللي كتشوف بزاف */
     private fun loadMyPosts() {
+        // الفيد الداخلي تحيد من حسابي (المنشورات ولّاو فالبروفايل الكامل)
+        if (binding.rvMyPosts.visibility != View.VISIBLE) return
         val uid = FirebaseAuth.getInstance().currentUser?.uid ?: return
         viewLifecycleOwner.lifecycleScope.launch {
             val posts = forumRepository.getPostsByUser(uid)

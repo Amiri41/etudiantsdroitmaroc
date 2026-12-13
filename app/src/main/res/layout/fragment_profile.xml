@@ -37,6 +37,7 @@
             <!-- الغلاف: من حرف لحرف، مدوّر غير من التحت. كتكليكي عليه وكتبدلو -->
             <com.google.android.material.card.MaterialCardView
                 android:id="@+id/coverBox"
+                android:visibility="gone"
                 android:layout_width="match_parent"
                 android:layout_height="112dp"
                 android:layout_marginStart="-17dp"
@@ -81,7 +82,11 @@
             <com.google.android.material.card.MaterialCardView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="-34dp"
+                android:id="@+id/profileHeadCard"
+                android:layout_marginTop="2dp"
+                android:clickable="true"
+                android:focusable="true"
+                android:foreground="?attr/selectableItemBackground"
                 app:cardBackgroundColor="@color/card_bg"
                 app:cardCornerRadius="22dp"
                 app:cardElevation="3dp"
@@ -101,13 +106,13 @@
                         android:gravity="center_vertical">
 
                         <FrameLayout
-                            android:layout_width="83dp"
-                            android:layout_height="83dp">
+                            android:layout_width="58dp"
+                            android:layout_height="58dp">
 
                             <de.hdodenhof.circleimageview.CircleImageView
                                 android:id="@+id/ivProfilePhoto"
-                                android:layout_width="80dp"
-                                android:layout_height="80dp"
+                                android:layout_width="56dp"
+                                android:layout_height="56dp"
                                 android:layout_gravity="center"
                                 android:src="@drawable/ic_profile"
                                 app:civ_border_width="3dp"
@@ -115,6 +120,7 @@
 
                             <ImageView
                                 android:id="@+id/ivCameraBadge"
+                                android:visibility="gone"
                                 android:layout_width="26dp"
                                 android:layout_height="26dp"
                                 android:layout_gravity="bottom|start"
@@ -166,6 +172,7 @@
                     </LinearLayout>
 
                     <LinearLayout
+                        android:visibility="gone"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="10dp"
@@ -190,6 +197,7 @@
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/btnEditProfile"
+                        android:visibility="gone"
                         android:layout_width="match_parent"
                         android:layout_height="44dp"
                         android:layout_marginTop="14dp"
@@ -208,6 +216,7 @@
             </com.google.android.material.card.MaterialCardView>
 
                         <TextView
+                android:visibility="gone"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="14dp"
@@ -219,6 +228,7 @@
 
             <LinearLayout
                 android:id="@+id/btnRowInfo"
+                android:visibility="gone"
                 android:layout_width="match_parent"
                 android:layout_height="56dp"
                 android:layoutDirection="rtl"
@@ -288,6 +298,7 @@
 
             <LinearLayout
                 android:id="@+id/btnRowFriends"
+                android:visibility="gone"
                 android:layout_width="0dp"
                 android:layout_height="54dp"
                 android:layout_weight="1"
@@ -347,6 +358,7 @@
 
             <LinearLayout
                 android:id="@+id/btnMyPosts"
+                android:visibility="gone"
                 android:layout_width="0dp"
                 android:layout_height="54dp"
                 android:layout_weight="1"
@@ -403,6 +415,7 @@
             </LinearLayout>
 
             <TextView
+                android:visibility="gone"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="14dp"
@@ -414,6 +427,7 @@
 
             <androidx.recyclerview.widget.RecyclerView
                 android:id="@+id/rvMyPosts"
+                android:visibility="gone"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"

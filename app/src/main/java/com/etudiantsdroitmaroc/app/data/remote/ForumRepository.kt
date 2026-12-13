@@ -203,19 +203,44 @@ class ForumRepository {
         }
     }
 
+    /**
+     * نتيجة عدّ: يا من السيرفر (رقم مؤكد)، يا ما توصلناش.
+     * ما كنقراوش من الكاش: الكاش كيقدر يكون ناقص ولا قديم، و«آخر تحديث» خاصو يجي
+     * من عدّ سيرفر ناجح محتفظ بيه فـStatsText، ماشي من الكاش.
+     */
+    sealed class CountResult {
+        data class Server(val value: Long) : CountResult()
+        object Failed : CountResult()
+    }
+
+    private fun countErrorLabel(e: Throwable): String =
+        (e as? com.google.firebase.firestore.FirebaseFirestoreException)?.code?.name
+            ?: e.javaClass.simpleName
+
     /** عدد منشورات عضو واحد (عداد فقط، بلا ما نقراو المنشورات) */
-    suspend fun countPostsByAuthor(uid: String): Long? {
-        return try {
-            firestore.collection("posts")
-                .whereEqualTo("authorUid", uid)
-                .count()
-                .get(com.google.firebase.firestore.AggregateSource.SERVER)
-                .await()
-                .count
-        } catch (e: Exception) {
-            if (e is kotlinx.coroutines.CancellationException) throw e
-            null
-        }
+    suspend fun countPostsByAuthor(uid: String): CountResult {
+        val query = firestore.collection("posts").whereEqualTo("authorUid", uid).count()
+        return aggregateServerOnly(query, "post count")
+    }
+
+    /** عدد أصدقاء عضو واحد */
+    suspend fun countFriends(uid: String): CountResult {
+        val query = firestore.collection("users").document(uid).collection("friends").count()
+        return aggregateServerOnly(query, "friend count")
+    }
+
+    private suspend fun aggregateServerOnly(
+        query: com.google.firebase.firestore.AggregateQuery,
+        label: String
+    ): CountResult = try {
+        CountResult.Server(
+            query.get(com.google.firebase.firestore.AggregateSource.SERVER).await().count
+        )
+    } catch (e: Exception) {
+        if (e is kotlinx.coroutines.CancellationException) throw e
+        // غير نوع الخطأ: بلا رسالة وبلا معرف، باش ما يتسجلش معطى خاص
+        android.util.Log.w("EDM", "$label failed (${countErrorLabel(e)})")
+        CountResult.Failed
     }
 
     suspend fun countPostsByAuthors(uids: Set<String>): Long? {

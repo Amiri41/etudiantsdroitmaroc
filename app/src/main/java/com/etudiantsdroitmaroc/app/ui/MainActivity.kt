@@ -102,7 +102,10 @@ class MainActivity : AppCompatActivity() {
     override fun onNewIntent(intent: android.content.Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        if (intent.getStringExtra("tab") == "forum") bottomNav.selectedItemId = R.id.forumFragment
+        when (intent.getStringExtra("tab")) {
+            "forum" -> bottomNav.selectedItemId = R.id.forumFragment
+            "friends" -> bottomNav.selectedItemId = R.id.friendsFragment
+        }
     }
 
     override fun onSaveInstanceState(outState: Bundle) {

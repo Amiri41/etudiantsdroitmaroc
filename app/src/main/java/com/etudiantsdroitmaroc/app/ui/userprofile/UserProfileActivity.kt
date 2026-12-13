@@ -21,6 +21,11 @@ import kotlinx.coroutines.launch
 
 class UserProfileActivity : AppCompatActivity() {
 
+    // الغلاف: كيتبدل من هنا (البروفايل الكامل ديال صاحبو)، ماشي من تاب «حسابي»
+    private val pickCoverLauncher = registerForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.GetContent()
+    ) { uri -> uri?.let { uploadCover(it) } }
+
     private lateinit var binding: ActivityUserProfileBinding
     private val repository = ChatRepository()
     private val forumRepository = ForumRepository()
@@ -53,6 +58,22 @@ class UserProfileActivity : AppCompatActivity() {
             binding.ivCameraBadge.setOnClickListener {
                 startActivity(Intent(this, com.etudiantsdroitmaroc.app.ui.profile.EditProfileActivity::class.java))
             }
+            // الغلاف كيتبدل بالكليك عليه (غير فحسابك)
+            binding.coverBox.setOnClickListener { pickCoverLauncher.launch("image/*") }
+            // صف الأصدقاء: كيحل لائحة الأصدقاء ديالك فالرئيسية
+            binding.btnRowFriends.setOnClickListener {
+                startActivity(
+                    Intent(this, com.etudiantsdroitmaroc.app.ui.MainActivity::class.java)
+                        .putExtra("tab", "friends")
+                        .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                )
+                finish()
+            }
+            // زر واضح لتعديل البروفايل — التعديل بقى هنا، ماشي فتاب حسابي
+            binding.btnEditProfileOwner.visibility = View.VISIBLE
+            binding.btnEditProfileOwner.setOnClickListener {
+                startActivity(Intent(this, com.etudiantsdroitmaroc.app.ui.profile.EditProfileActivity::class.java))
+            }
             binding.tvNoPostsHint.visibility = View.VISIBLE
             binding.btnCreatePost.visibility = View.VISIBLE
             binding.btnCreatePost.setOnClickListener {
@@ -65,6 +86,8 @@ class UserProfileActivity : AppCompatActivity() {
                 finish()
             }
         } else {
+            // ما كايناش لائحة أصدقاء لشخص آخر فالتطبيق: كنخبيو الصف باش ما يبانش زر ميت
+            binding.btnRowFriends.visibility = View.GONE
             binding.header.btnHeaderMenu.visibility = View.VISIBLE
             binding.header.btnHeaderMenu.setOnClickListener { anchor ->
                 val popup = android.widget.PopupMenu(this, anchor)
@@ -117,6 +140,29 @@ class UserProfileActivity : AppCompatActivity() {
         }
         binding.btnAddFriend.setOnClickListener { addFriend() }
         binding.btnMessage.setOnClickListener { openChat() }
+    }
+
+    /** الغلاف: نفس مسار رفع صور المنشورات (ImageUploader -> Worker -> imgbb) */
+    private fun uploadCover(uri: android.net.Uri) {
+        val user = FirebaseAuth.getInstance().currentUser ?: return
+        lifecycleScope.launch {
+            Toast.makeText(this@UserProfileActivity, "كنرفعو الغلاف...", Toast.LENGTH_SHORT).show()
+            com.etudiantsdroitmaroc.app.utils.ImageUploader.uploadImage(this@UserProfileActivity, uri)
+                .onSuccess { url ->
+                    try {
+                        com.google.firebase.firestore.FirebaseFirestore.getInstance()
+                            .collection("users").document(user.uid)
+                            .update("coverUrl", url).await()
+                        Glide.with(this@UserProfileActivity).load(url).into(binding.ivCover)
+                        Toast.makeText(this@UserProfileActivity, "تبدل الغلاف", Toast.LENGTH_SHORT).show()
+                    } catch (e: Exception) {
+                        Toast.makeText(this@UserProfileActivity, "ماقدرناش نسجلو الغلاف", Toast.LENGTH_LONG).show()
+                    }
+                }
+                .onFailure {
+                    Toast.makeText(this@UserProfileActivity, "ماقدرناش نرفعو الصورة", Toast.LENGTH_LONG).show()
+                }
+        }
     }
 
     private fun loadUserPosts() {
@@ -259,20 +305,22 @@ class UserProfileActivity : AppCompatActivity() {
     /** الأرقام ديال البروفايل: عدد المنشورات وعدد الأصدقاء */
     private fun loadProfileStats(uid: String) {
         lifecycleScope.launch {
-            val posts = ForumRepository().countPostsByAuthor(uid) ?: 0L
-            val friends = try {
-                com.google.firebase.firestore.FirebaseFirestore.getInstance()
-                    .collection("users").document(uid).collection("friends")
-                    .count().get(com.google.firebase.firestore.AggregateSource.SERVER).await().count
-            } catch (e: Exception) { 0L }
-            val p = posts.toInt()
-            val f = friends.toInt()
-            binding.tvPostsStat.text = p.toString() + " " +
-                com.etudiantsdroitmaroc.app.utils.Plural.stats(p, "منشور", "منشوران", "منشورات", "منشورا")
-            binding.tvFriendsStat.text = f.toString() + " " +
-                com.etudiantsdroitmaroc.app.utils.Plural.stats(f, "صديق", "صديقان", "أصدقاء", "صديقا")
-            binding.tvPostsCount.text = binding.tvPostsStat.text
-            binding.tvFriendsCount.text = binding.tvFriendsStat.text
+            val repo = ForumRepository()
+            val statsText = com.etudiantsdroitmaroc.app.utils.StatsText
+            binding.tvPostsStat.text = statsText.LOADING
+            binding.tvFriendsStat.text = statsText.LOADING
+            binding.tvPostsCount.text = statsText.LOADING
+            binding.tvFriendsCount.text = statsText.LOADING
+            val posts = repo.countPostsByAuthor(uid)
+            val friends = repo.countFriends(uid)
+            val postsText = statsText
+                .format(this@UserProfileActivity, statsText.key("posts", uid), posts, "منشور", "منشوران", "منشورات", "منشورا")
+            val friendsText = statsText
+                .format(this@UserProfileActivity, statsText.key("friends", uid), friends, "صديق", "صديقان", "أصدقاء", "صديقا")
+            binding.tvPostsStat.text = postsText
+            binding.tvFriendsStat.text = friendsText
+            binding.tvPostsCount.text = postsText
+            binding.tvFriendsCount.text = friendsText
             // الأصدقاء المشتركون: تقاطع اللائحتين
             val mutual = try {
                 val db = com.google.firebase.firestore.FirebaseFirestore.getInstance()
