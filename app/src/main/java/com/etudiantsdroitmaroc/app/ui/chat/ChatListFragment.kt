@@ -41,14 +41,7 @@ class ChatListFragment : Fragment() {
                 }
                 val profiles = repository.getProfiles(uids, null)
                 if (profiles.isEmpty()) return@launch
-                val names = profiles.map { it.name }.toTypedArray()
-                android.app.AlertDialog.Builder(requireContext())
-                    .setTitle("محادثة جديدة")
-                    .setItems(names) { _, which ->
-                        val p = profiles[which]
-                        openChatWith(p)
-                    }
-                    .show()
+                showFriendsPicker(profiles)
             } catch (e: Exception) {
                 if (e is kotlinx.coroutines.CancellationException) throw e
                 android.widget.Toast.makeText(
@@ -56,6 +49,33 @@ class ChatListFragment : Fragment() {
                 ).show()
             }
         }
+    }
+
+    /** نافذة «محادثة جديدة» بستيل التطبيق: لائحة الأصدقاء بصورهم، والضغط كيحل المحادثة */
+    private fun showFriendsPicker(profiles: List<UserProfile>) {
+        val ctx = context ?: return
+        val b = com.etudiantsdroitmaroc.app.databinding.DialogNewChatBinding.inflate(layoutInflater)
+        val dialog = androidx.appcompat.app.AlertDialog.Builder(ctx).setView(b.root).create()
+        val d = resources.displayMetrics.density
+        profiles.forEach { p ->
+            val row = com.etudiantsdroitmaroc.app.databinding.ItemPickUserBinding
+                .inflate(layoutInflater, b.llFriends, false)
+            row.tvPickName.text = p.name
+            if (p.photoUrl.isNotEmpty()) {
+                com.etudiantsdroitmaroc.app.utils.ImageLoader.load(row.ivPickPhoto, p.photoUrl)
+            }
+            row.root.setOnClickListener {
+                dialog.dismiss()
+                openChatWith(p)
+            }
+            b.llFriends.addView(row.root)
+        }
+        // إلا كانو بزاف، اللائحة كتسد حوالي 6 صفوف وكتصير قابلة للتمرير
+        val maxRows = 6
+        if (profiles.size > maxRows) {
+            b.svFriends.layoutParams.height = (54 * d).toInt() * maxRows
+        }
+        com.etudiantsdroitmaroc.app.ui.common.AppDialog.styleWindow(ctx, dialog)
     }
 
     private fun openChatWith(profile: UserProfile) {

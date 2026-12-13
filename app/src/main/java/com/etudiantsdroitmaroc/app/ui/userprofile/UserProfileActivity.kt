@@ -86,8 +86,11 @@ class UserProfileActivity : AppCompatActivity() {
                 finish()
             }
         } else {
-            // ما كايناش لائحة أصدقاء لشخص آخر فالتطبيق: كنخبيو الصف باش ما يبانش زر ميت
+            // بروفيل شخص آخر: ما كايناش لائحة أصدقاء فالتطبيق، فكنخبيو الصف باش ما يبانش زر ميت،
+            // وحالة خاوية محايدة بلا زر «إنشاء منشور»
             binding.btnRowFriends.visibility = View.GONE
+            binding.tvNoPostsHint.text = "لم ينشر هذا الحساب أي منشور بعد"
+            binding.btnCreatePost.visibility = View.GONE
             binding.header.btnHeaderMenu.visibility = View.VISIBLE
             binding.header.btnHeaderMenu.setOnClickListener { anchor ->
                 val popup = android.widget.PopupMenu(this, anchor)

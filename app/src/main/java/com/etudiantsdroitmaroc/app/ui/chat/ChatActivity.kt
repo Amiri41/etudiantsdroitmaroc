@@ -635,6 +635,7 @@ class ChatActivity : AppCompatActivity() {
     private fun confirmClearChat() {
         AppDialog.Builder(this)
             .setTitle("مسح محتوى الدردشة")
+            .setNavyHeader(true)
             .setIcon(R.drawable.ic_trash)
             .setMessage("غادي يتمسح محتوى المحادثة عندك أنت وحدك، الطرف الآخر ما كيتأثرش. متأكد؟")
             .setPositiveButton("مسح") { _, _ ->

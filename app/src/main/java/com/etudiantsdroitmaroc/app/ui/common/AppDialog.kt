@@ -25,6 +25,7 @@ object AppDialog {
         private var message: CharSequence = ""
         private var iconRes: Int? = null
         private var danger: Boolean? = null
+        private var navyHeader = false
         private var positiveText: CharSequence? = null
         private var negativeText: CharSequence? = null
         private var positive: ((DialogInterface, Int) -> Unit)? = null
@@ -34,6 +35,9 @@ object AppDialog {
         fun setMessage(m: CharSequence) = apply { message = m }
         fun setIcon(@DrawableRes res: Int) = apply { iconRes = res }
         fun setDanger(value: Boolean) = apply { danger = value }
+
+        /** هيدر كحلي بلا الأزرق الفاقع (كيستعملو غير فين كيتطلب الستيل الجديد) */
+        fun setNavyHeader(value: Boolean) = apply { navyHeader = value }
 
         fun setPositiveButton(text: CharSequence, listener: ((DialogInterface, Int) -> Unit)? = null) = apply {
             positiveText = text
@@ -50,6 +54,7 @@ object AppDialog {
             val dialog = AlertDialog.Builder(context).setView(b.root).create()
 
             val isDanger = danger ?: DANGER_WORDS.any { positiveText?.contains(it) == true }
+            if (navyHeader) b.dialogHeader.setBackgroundResource(R.drawable.bg_dialog_header_navy)
             b.tvDialogTitle.text = title
             b.tvDialogMessage.text = message
             b.tvDialogMessage.visibility = if (message.isEmpty()) android.view.View.GONE else android.view.View.VISIBLE

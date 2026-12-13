@@ -42,6 +42,12 @@
                     android:layout_width="match_parent"
                     android:layout_height="match_parent">
 
+                    <!-- خلفية الغلاف إلا ماكاينش صورة: تدرج كحلي بحال هيدر التطبيق -->
+                    <View
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:background="@drawable/bg_cover_navy" />
+
                     <ImageView
                         android:id="@+id/ivCover"
                         android:layout_width="match_parent"
@@ -53,6 +59,13 @@
                         android:layout_width="match_parent"
                         android:layout_height="match_parent"
                         android:background="@drawable/bg_cover_fade" />
+
+                    <!-- خط ذهبي رقيق على حرف الغلاف -->
+                    <View
+                        android:layout_width="match_parent"
+                        android:layout_height="2.5dp"
+                        android:layout_gravity="bottom"
+                        android:background="@drawable/bg_cover_gold_line" />
                 </FrameLayout>
             </com.google.android.material.card.MaterialCardView>
 
@@ -231,7 +244,7 @@
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
-            <!-- صفوف رقيقة -->
+            <!-- صفوف رقيقة: أيقونة فمربع صغير، العنوان، العدد، وسهم -->
             <com.google.android.material.card.MaterialCardView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -249,16 +262,31 @@
                     <LinearLayout
                         android:id="@+id/btnRowInfo"
                         android:layout_width="match_parent"
-                        android:layout_height="52dp"
+                        android:layout_height="54dp"
                         android:layoutDirection="rtl"
                         android:orientation="horizontal"
                         android:gravity="center_vertical"
                         android:paddingStart="14dp"
                         android:paddingEnd="14dp">
 
+                        <FrameLayout
+                            android:layout_width="29dp"
+                            android:layout_height="29dp"
+                            android:background="@drawable/bg_row_icon">
+
+                            <ImageView
+                                android:layout_width="16dp"
+                                android:layout_height="16dp"
+                                android:layout_gravity="center"
+                                android:importantForAccessibility="no"
+                                android:src="@drawable/ic_info"
+                                app:tint="@color/text_secondary" />
+                        </FrameLayout>
+
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
+                            android:layout_marginStart="11dp"
                             android:text="معلومات"
                             android:textColor="@color/text_primary"
                             android:textSize="13.5sp"
@@ -275,6 +303,7 @@
                             android:gravity="end"
                             android:textColor="@color/text_secondary"
                             android:textSize="11.5sp" />
+
                     </LinearLayout>
 
                     <View
@@ -287,16 +316,31 @@
                     <LinearLayout
                         android:id="@+id/btnRowFriends"
                         android:layout_width="match_parent"
-                        android:layout_height="52dp"
+                        android:layout_height="54dp"
                         android:layoutDirection="rtl"
                         android:orientation="horizontal"
                         android:gravity="center_vertical"
                         android:paddingStart="14dp"
                         android:paddingEnd="14dp">
 
+                        <FrameLayout
+                            android:layout_width="29dp"
+                            android:layout_height="29dp"
+                            android:background="@drawable/bg_row_icon">
+
+                            <ImageView
+                                android:layout_width="16dp"
+                                android:layout_height="16dp"
+                                android:layout_gravity="center"
+                                android:importantForAccessibility="no"
+                                android:src="@drawable/ic_friends"
+                                app:tint="@color/text_secondary" />
+                        </FrameLayout>
+
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
+                            android:layout_marginStart="11dp"
                             android:text="الأصدقاء"
                             android:textColor="@color/text_primary"
                             android:textSize="13.5sp"
@@ -313,6 +357,16 @@
                             android:gravity="end"
                             android:textColor="@color/text_secondary"
                             android:textSize="11.5sp" />
+
+                        <!-- سهم صغير: صف الأصدقاء كيحل لائحة الأصدقاء ديالك (غير فحسابك) -->
+                        <ImageView
+                            android:layout_width="16dp"
+                            android:layout_height="16dp"
+                            android:layout_marginStart="6dp"
+                            android:src="@drawable/ic_chevron_left"
+                            app:tint="@color/icon_muted"
+                            android:importantForAccessibility="no" />
+
                     </LinearLayout>
 
                     <View
@@ -325,16 +379,31 @@
                     <LinearLayout
                         android:id="@+id/btnRowMutual"
                         android:layout_width="match_parent"
-                        android:layout_height="52dp"
+                        android:layout_height="54dp"
                         android:layoutDirection="rtl"
                         android:orientation="horizontal"
                         android:gravity="center_vertical"
                         android:paddingStart="14dp"
                         android:paddingEnd="14dp">
 
+                        <FrameLayout
+                            android:layout_width="29dp"
+                            android:layout_height="29dp"
+                            android:background="@drawable/bg_row_icon">
+
+                            <ImageView
+                                android:layout_width="16dp"
+                                android:layout_height="16dp"
+                                android:layout_gravity="center"
+                                android:importantForAccessibility="no"
+                                android:src="@drawable/ic_group"
+                                app:tint="@color/text_secondary" />
+                        </FrameLayout>
+
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
+                            android:layout_marginStart="11dp"
                             android:text="الأصدقاء المشتركون"
                             android:textColor="@color/text_primary"
                             android:textSize="13.5sp"
@@ -351,6 +420,7 @@
                             android:gravity="end"
                             android:textColor="@color/text_secondary"
                             android:textSize="11.5sp" />
+
                     </LinearLayout>
 
                     <View
@@ -363,7 +433,7 @@
                     <LinearLayout
                         android:id="@+id/btnRowPosts"
                         android:layout_width="match_parent"
-                        android:layout_height="52dp"
+                        android:layout_height="54dp"
                         android:layoutDirection="rtl"
                         android:orientation="horizontal"
                         android:gravity="center_vertical"
@@ -373,9 +443,24 @@
                         android:paddingStart="14dp"
                         android:paddingEnd="14dp">
 
+                        <FrameLayout
+                            android:layout_width="29dp"
+                            android:layout_height="29dp"
+                            android:background="@drawable/bg_row_icon">
+
+                            <ImageView
+                                android:layout_width="16dp"
+                                android:layout_height="16dp"
+                                android:layout_gravity="center"
+                                android:importantForAccessibility="no"
+                                android:src="@drawable/ic_description"
+                                app:tint="@color/text_secondary" />
+                        </FrameLayout>
+
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
+                            android:layout_marginStart="11dp"
                             android:text="المنشورات"
                             android:textColor="@color/text_primary"
                             android:textSize="13.5sp"
@@ -396,6 +481,7 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
+                            android:layout_marginStart="8dp"
                             android:text="عرض الكل"
                             android:textColor="@color/tab_selected_text"
                             android:textSize="11.5sp"
