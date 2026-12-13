@@ -12,10 +12,12 @@ import android.widget.Toast
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
+import com.etudiantsdroitmaroc.app.R
 import com.etudiantsdroitmaroc.app.data.model.FriendRequest
 import com.etudiantsdroitmaroc.app.data.model.UserProfile
 import com.etudiantsdroitmaroc.app.data.remote.ChatRepository
 import com.etudiantsdroitmaroc.app.databinding.FragmentFriendsBinding
+import com.etudiantsdroitmaroc.app.ui.chat.ChatActivity
 import com.etudiantsdroitmaroc.app.ui.userprofile.UserProfileActivity
 import kotlinx.coroutines.launch
 
@@ -49,6 +51,9 @@ class FriendsFragment : Fragment() {
 
         binding.header.tvHeaderTitle.text = "الأصدقاء"
         binding.header.btnHeaderSearch.setOnClickListener { binding.etSearch.requestFocus() }
+        // زر ذهبي "زيد صديق": كيرجعك لتبويب الكل فين كاينين الاقتراحات
+        binding.header.btnHeaderAddFriend.visibility = View.VISIBLE
+        binding.header.btnHeaderAddFriend.setOnClickListener { selectFilter(FILTER_ALL) }
 
         var wasOffline = false
         com.etudiantsdroitmaroc.app.utils.NetworkStatus.online.observe(viewLifecycleOwner) { on ->
@@ -80,7 +85,7 @@ class FriendsFragment : Fragment() {
         if (isRequestsTab) {
             val filtered = if (query.isBlank()) currentRequests
                 else currentRequests.filter { it.fromName.contains(query, ignoreCase = true) }
-            val adapter = FriendRequestAdapter(filtered, ::acceptRequest, ::declineRequest)
+            val adapter = FriendRequestAdapter(filtered, ::acceptRequest, ::declineRequest, requestSubtitles)
             binding.btnLoadMorePeople.visibility = View.GONE
             binding.rvPeople.adapter = adapter
             binding.tvEmpty.visibility = if (filtered.isEmpty()) View.VISIBLE else View.GONE
@@ -132,20 +137,55 @@ class FriendsFragment : Fragment() {
         styleTab(binding.chipRequests, currentFilter == FILTER_REQUESTS)
     }
 
+    /** نفس شرائح المنتدى: أبيض بإطار، واللي مختار كحلي */
     private fun styleTab(tab: android.widget.TextView, selected: Boolean) {
-        tab.setBackgroundResource(if (selected) com.etudiantsdroitmaroc.app.R.drawable.bg_btn_blue_solid else 0)
+        tab.setBackgroundResource(if (selected) R.drawable.bg_chip_on else R.drawable.bg_chip)
         val color = androidx.core.content.ContextCompat.getColor(
             requireContext(),
-            if (selected) com.etudiantsdroitmaroc.app.R.color.white else com.etudiantsdroitmaroc.app.R.color.text_primary
+            if (selected) R.color.white else R.color.text_primary
         )
         tab.setTextColor(color)
-        androidx.core.widget.TextViewCompat.setCompoundDrawableTintList(tab, android.content.res.ColorStateList.valueOf(color))
+        tab.setTypeface(null, if (selected) android.graphics.Typeface.BOLD else android.graphics.Typeface.NORMAL)
     }
 
     companion object {
         private const val FILTER_ALL = 0
         private const val FILTER_FRIENDS = 1
         private const val FILTER_REQUESTS = 2
+    }
+
+    // ---------- آخر منشور ديال كل صديق + زر الرسالة ----------
+    private val forumRepository = com.etudiantsdroitmaroc.app.data.remote.ForumRepository()
+    private val lastPostCache = mutableMapOf<String, String?>()
+    private val lastPostAsked = mutableSetOf<String>()
+    private var peopleAdapter: PeopleAdapter? = null
+    private var requestSubtitles: Map<String, String> = emptyMap()
+
+    /** قراءة وحدة لكل شخص كيبان فالشاشة (ومرة وحدة فالجلسة) */
+    private fun loadLastPost(uid: String) {
+        if (!lastPostAsked.add(uid)) return
+        viewLifecycleOwner.lifecycleScope.launch {
+            val text = forumRepository.getLatestPostTitle(uid)
+            lastPostCache[uid] = text
+            peopleAdapter?.setLastPost(uid, text)
+        }
+    }
+
+    /** الدردشة ديما متاحة بحال واتساب، حتى مع اللي مازال ماشي صديق */
+    private fun openChat(profile: UserProfile) {
+        viewLifecycleOwner.lifecycleScope.launch {
+            try {
+                val threadId = repository.getOrCreateThread(profile.uid, profile.name)
+                val intent = Intent(requireContext(), ChatActivity::class.java)
+                intent.putExtra("threadId", threadId)
+                intent.putExtra("otherName", profile.name)
+                intent.putExtra("otherUid", profile.uid)
+                startActivity(intent)
+            } catch (e: Exception) {
+                if (e is kotlinx.coroutines.CancellationException) throw e
+                Toast.makeText(context, com.etudiantsdroitmaroc.app.utils.ErrorUtils.friendly(e), Toast.LENGTH_SHORT).show()
+            }
+        }
     }
 
     private fun openProfile(profile: UserProfile) {
@@ -264,8 +304,12 @@ class FriendsFragment : Fragment() {
             onPrimaryAction = { item ->
                 if (mode == PersonMode.SUGGESTION) sendRequest(item)
                 else removeFriend(item)
-            }
+            },
+            onMessage = { item -> openChat(item.profile) },
+            lastPostOf = { uid -> lastPostCache[uid] },
+            onNeedLastPost = { uid -> loadLastPost(uid) }
         )
+        peopleAdapter = adapter
         binding.rvPeople.adapter = adapter
         binding.tvEmpty.visibility = if (items.isEmpty()) View.VISIBLE else View.GONE
     }
@@ -302,6 +346,21 @@ class FriendsFragment : Fragment() {
                 android.widget.Toast.makeText(context, com.etudiantsdroitmaroc.app.utils.ErrorUtils.friendly(e), android.widget.Toast.LENGTH_SHORT).show()
             }) {
                 val requests = repository.getIncomingRequests()
+                // الجامعة والمستوى: قراءة وحدة لكل طلب (الطلبات قلال)
+                requestSubtitles = try {
+                    repository.getProfiles(
+                        requests.map { it.fromUid },
+                        com.google.firebase.firestore.Source.SERVER
+                    ).associate { p ->
+                        p.uid to listOfNotNull(
+                            p.university.takeIf { it.isNotEmpty() },
+                            p.level.takeIf { it.isNotEmpty() }
+                        ).joinToString(" · ")
+                    }
+                } catch (e: Exception) {
+                    if (e is kotlinx.coroutines.CancellationException) throw e
+                    emptyMap()
+                }
                 isRequestsTab = true
                 currentRequests = requests
                 val query = binding.etSearch.text?.toString().orEmpty()
@@ -310,7 +369,8 @@ class FriendsFragment : Fragment() {
                 val adapter = FriendRequestAdapter(
                     filtered,
                     onAccept = { acceptRequest(it) },
-                    onDecline = { declineRequest(it) }
+                    onDecline = { declineRequest(it) },
+                    subtitles = requestSubtitles
                 )
                 binding.rvPeople.adapter = adapter
                 binding.tvEmpty.visibility = if (filtered.isEmpty()) View.VISIBLE else View.GONE

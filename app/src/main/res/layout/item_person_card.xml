@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- كارت الصديق: نفس لغة كروت المنتدى (صورة بخاتم ذهبي، الاسم، الجامعة والمستوى، آخر منشور، وأزرار) -->
 <com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
@@ -8,7 +9,7 @@
     android:layout_marginTop="5dp"
     android:layout_marginBottom="5dp"
     app:cardBackgroundColor="@color/card_bg"
-    app:cardCornerRadius="20dp"
+    app:cardCornerRadius="18dp"
     app:cardElevation="2dp"
     app:strokeWidth="0dp">
 
@@ -17,81 +18,140 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layoutDirection="rtl"
-        android:orientation="horizontal"
-        android:gravity="center_vertical"
+        android:orientation="vertical"
         android:clickable="true"
         android:focusable="true"
         android:foreground="?attr/selectableItemBackground"
         android:paddingStart="12dp"
+        android:paddingTop="11dp"
         android:paddingEnd="12dp"
-        android:paddingTop="12dp"
-        android:paddingBottom="12dp">
-
-        <de.hdodenhof.circleimageview.CircleImageView
-            android:id="@+id/ivAvatar"
-            android:layout_width="63dp"
-            android:layout_height="63dp"
-            android:src="@drawable/ic_profile"
-            app:civ_border_width="3dp"
-            app:civ_border_color="#7DB8FF" />
+        android:paddingBottom="11dp">
 
         <LinearLayout
-            android:layout_width="0dp"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:layout_marginStart="12dp"
-            android:orientation="vertical">
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
 
-            <TextView
-                android:id="@+id/tvName"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:singleLine="true"
-                android:ellipsize="end"
-                android:textStyle="bold"
-                android:textSize="15sp"
-                android:textColor="@color/text_primary" />
+            <de.hdodenhof.circleimageview.CircleImageView
+                android:id="@+id/ivAvatar"
+                android:layout_width="44dp"
+                android:layout_height="44dp"
+                android:padding="2dp"
+                android:src="@drawable/ic_profile"
+                app:civ_border_width="2dp"
+                app:civ_border_color="@color/gold_brand" />
 
-            <TextView
-                android:id="@+id/tvSubtitle"
-                android:layout_width="match_parent"
+            <LinearLayout
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:layout_marginStart="10dp"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/tvName"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:singleLine="true"
+                    android:textColor="@color/text_primary"
+                    android:textSize="13.5sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tvSubtitle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:textColor="@color/text_secondary"
+                    android:textSize="10sp" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <!-- آخر منشور: كيبان غير عند الأصدقاء -->
+        <LinearLayout
+            android:id="@+id/rowLastPost"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="9dp"
+            android:gravity="top"
+            android:orientation="horizontal"
+            android:visibility="gone">
+
+            <ImageView
+                android:layout_width="12dp"
+                android:layout_height="12dp"
                 android:layout_marginTop="2dp"
-                android:maxLines="1"
+                android:importantForAccessibility="no"
+                android:src="@drawable/ic_comment_outline"
+                app:tint="#A3B1C4" />
+
+            <TextView
+                android:id="@+id/tvLastPost"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="6dp"
+                android:layout_weight="1"
                 android:ellipsize="end"
+                android:maxLines="1"
+                android:textColor="@color/text_secondary"
+                android:textSize="10.5sp" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="9dp"
+            android:orientation="horizontal">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnMessage"
+                android:layout_width="0dp"
+                android:layout_height="36dp"
+                android:layout_weight="1"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:minWidth="0dp"
+                android:minHeight="0dp"
+                android:text="رسالة"
+                android:textAllCaps="false"
+                android:textColor="@color/navy"
                 android:textSize="11sp"
-                android:textColor="@color/text_secondary" />
+                android:textStyle="bold"
+                android:visibility="gone"
+                app:backgroundTint="@color/input_fill"
+                app:cornerRadius="10dp"
+                app:icon="@drawable/ic_chat_outline"
+                app:iconGravity="textStart"
+                app:iconPadding="5dp"
+                app:iconSize="14dp"
+                app:iconTint="@color/navy" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnPrimaryAction"
                 android:layout_width="wrap_content"
-                android:layout_height="34dp"
-                android:layout_marginTop="7dp"
+                android:layout_height="36dp"
+                android:layout_marginStart="7dp"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
                 android:minWidth="0dp"
                 android:minHeight="0dp"
-                android:paddingStart="15dp"
-                android:paddingEnd="15dp"
+                android:paddingStart="14dp"
+                android:paddingEnd="14dp"
                 android:textAllCaps="false"
-                android:textSize="12sp"
-                android:textStyle="bold"
                 android:textColor="@color/white"
+                android:textSize="11sp"
+                android:textStyle="bold"
                 app:backgroundTint="@color/navy_dark"
-                app:cornerRadius="17dp"
+                app:cornerRadius="10dp"
                 app:icon="@drawable/ic_person_add"
-                app:iconSize="15dp"
-                app:iconTint="@color/white"
+                app:iconGravity="textStart"
                 app:iconPadding="5dp"
-                app:iconGravity="textStart" />
+                app:iconSize="14dp"
+                app:iconTint="@color/white" />
         </LinearLayout>
-
-        <ImageView
-            android:layout_width="34dp"
-            android:layout_height="34dp"
-            android:layout_marginStart="7dp"
-            android:background="@drawable/bg_icon_circle_soft"
-            android:padding="8dp"
-            android:src="@drawable/ic_chevron_left"
-            app:tint="@color/chip_text"
-            android:importantForAccessibility="no" />
     </LinearLayout>
 </com.google.android.material.card.MaterialCardView>

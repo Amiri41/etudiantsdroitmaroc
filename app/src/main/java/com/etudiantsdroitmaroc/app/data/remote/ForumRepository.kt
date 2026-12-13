@@ -157,6 +157,27 @@ class ForumRepository {
         }
     }
 
+    /**
+     * آخر منشور ديال شي حد (سطر واحد للكارت ديال الصديق).
+     * كيحتاج index مركب: posts (authorUid تصاعدي + createdAt تنازلي).
+     * إلا ما كانش الـ index، كنرجعو null والخط كيتخبى (بلا ما يطيح شي حاجة).
+     */
+    suspend fun getLatestPostTitle(uid: String): String? {
+        return try {
+            val snapshot = firestore.collection("posts")
+                .whereEqualTo("authorUid", uid)
+                .orderBy("createdAt", Query.Direction.DESCENDING)
+                .limit(1)
+                .getFast()
+            val text = snapshot.documents.firstOrNull()?.getString("content").orEmpty().trim()
+            if (text.isEmpty()) null else text.lineSequence().first().take(90)
+        } catch (e: Exception) {
+            if (e is kotlinx.coroutines.CancellationException) throw e
+            android.util.Log.e("EDM", "latest post query failed (index?): ${e.message}", e)
+            null
+        }
+    }
+
     /** عدد منشورات لائحة أصدقاء (whereIn كيقبل 30 فالمكسيموم، كنقسمو لفرق) */
     suspend fun countPostsByAuthors(uids: Set<String>): Long? {
         if (uids.isEmpty()) return 0L

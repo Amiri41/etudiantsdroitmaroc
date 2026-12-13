@@ -89,6 +89,19 @@
         app:tint="@color/white"
         android:contentDescription="بحث" />
 
+    <!-- زر "زيد صديق" (كيبان غير فالأصدقاء): ذهبي بحال زر النشر فالمنتدى -->
+    <ImageView
+        android:id="@+id/btnHeaderAddFriend"
+        android:layout_width="32dp"
+        android:layout_height="32dp"
+        android:layout_marginEnd="8dp"
+        android:background="@drawable/bg_header_btn_gold"
+        android:padding="7dp"
+        android:src="@drawable/ic_person_add"
+        android:visibility="gone"
+        app:tint="#0A1F3D"
+        android:contentDescription="زيد صديق" />
+
     <!-- اللوغو: أيقونة التطبيق نفسها (دائرة بخاتم ذهبي) بلا قرص أبيض -->
     <ImageView
         android:id="@+id/ivHeaderLogo"
