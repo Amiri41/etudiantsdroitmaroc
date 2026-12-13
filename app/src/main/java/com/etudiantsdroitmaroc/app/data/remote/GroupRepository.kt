@@ -156,8 +156,11 @@ class GroupRepository {
     /** كيحدث آخر رسالة فالوثيقة ديال المجموعة وكيزيد عداد غير مقروء عند كل عضو آخر */
     private suspend fun touchGroup(groupId: String, preview: String) {
         val group = getGroup(groupId) ?: return
+        // المجموعات الخاصة: ما كنكتبوش نص آخر رسالة فالوثيقة العمومية، حيت أي واحد مسجل
+        // كيقراها. الأعضاء كيشوفو عوضها وصف المجموعة فالسطر، والعداد كيبقى خدام.
+        val publicPreview = if (group.isPrivate) "" else preview
         val updates = mutableMapOf<String, Any>(
-            "lastMessage" to preview,
+            "lastMessage" to publicPreview,
             "lastMessageAt" to System.currentTimeMillis(),
             "lastSenderUid" to myUid
         )
