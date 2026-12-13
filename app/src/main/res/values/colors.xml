@@ -69,4 +69,6 @@
     <color name="badge_bg">#FFF4DC</color>
     <color name="badge_line">#F0D9A6</color>
     <color name="ripple">#220B2A4A</color>
+    <color name="ad_pill_bg">#FBF0D9</color>
+    <color name="ad_pill_fg">#9C6C16</color>
 </resources>

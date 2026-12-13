@@ -92,7 +92,7 @@
         android:paddingEnd="14dp"
         android:text="حذف"
         android:textAllCaps="false"
-        android:textColor="#41536b"
+        android:textColor="@color/text_secondary"
         android:textSize="11.5sp"
         android:textStyle="bold"
         app:backgroundTint="@color/action_bg"

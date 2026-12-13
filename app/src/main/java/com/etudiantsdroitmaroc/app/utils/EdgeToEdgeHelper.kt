@@ -26,7 +26,8 @@ object EdgeToEdgeHelper : Application.ActivityLifecycleCallbacks {
         "PromoteServiceActivity", "GroupSettingsActivity", "FriendRequestsActivity",
         "CommentsActivity", "SearchActivity", "PageDetailActivity", "PdfViewerActivity",
         "VideosHomeActivity", "VideosListActivity", "EditProfileActivity",
-        "SubjectDetailActivity", "ChatActivity", "ComposePostActivity", "VideoPlayerActivity"
+        "SubjectDetailActivity", "ChatActivity", "ComposePostActivity", "VideoPlayerActivity",
+        "GroupChatActivity"
     )
 
     // السبلاش والتعريفية والدخول غامقين فالجوج ديال الأوضاع، كيف ما تسنى فيهم

@@ -70,4 +70,6 @@
     <color name="badge_bg">#3A2E12</color>
     <color name="badge_line">#6B5520</color>
     <color name="ripple">#33FFFFFF</color>
+    <color name="ad_pill_bg">#3A2E12</color>
+    <color name="ad_pill_fg">#F0D9A6</color>
 </resources>

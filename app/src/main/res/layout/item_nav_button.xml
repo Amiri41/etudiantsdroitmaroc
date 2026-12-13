@@ -23,14 +23,14 @@
         app:cardCornerRadius="12dp"
         app:cardElevation="0dp"
         app:strokeWidth="2.5dp"
-        app:strokeColor="#5B7FB9">
+        app:strokeColor="@color/divider">
 
         <TextView
             android:id="@+id/tvNavBadge"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:gravity="center"
-            android:textColor="#FFFFFF"
+            android:textColor="@color/text_primary"
             android:textSize="15sp"
             android:textStyle="bold"
             android:importantForAccessibility="no" />
@@ -51,7 +51,7 @@
             android:gravity="center"
             android:marqueeRepeatLimit="marquee_forever"
             android:singleLine="true"
-            android:textColor="#FFFFFF"
+            android:textColor="@color/text_primary"
             android:textSize="16sp"
             android:textStyle="bold" />
 
@@ -63,7 +63,7 @@
             android:ellipsize="end"
             android:gravity="center"
             android:maxLines="1"
-            android:textColor="#A9BCD6"
+            android:textColor="@color/text_secondary"
             android:textSize="10.5sp"
             android:visibility="gone" />
     </LinearLayout>
