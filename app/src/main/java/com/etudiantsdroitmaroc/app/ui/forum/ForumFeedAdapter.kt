@@ -8,6 +8,7 @@ import androidx.recyclerview.widget.RecyclerView
 import com.etudiantsdroitmaroc.app.data.model.Post
 import com.etudiantsdroitmaroc.app.databinding.ItemNativeAdBinding
 import com.etudiantsdroitmaroc.app.databinding.ItemPostBinding
+import com.etudiantsdroitmaroc.app.databinding.ItemPostFeedBinding
 import com.etudiantsdroitmaroc.app.utils.OfficialAccounts
 import com.google.android.gms.ads.AdLoader
 import com.google.android.gms.ads.AdRequest
@@ -32,7 +33,9 @@ class ForumFeedAdapter(
     private val onBlockClick: (Post) -> Unit,
     private val onReact: (Post, String) -> Unit = { _, _ -> },
     /** false = بلا إعلانات (بحال دردشة المجموعة) */
-    private val showAds: Boolean = true
+    private val showAds: Boolean = true,
+    /** true = كارت فيد المنتدى الجديد؛ false = الكارت القديم (حسابي، بروفايل الآخرين، الدردشة، البحث) */
+    private val feedStyle: Boolean = false
 ) :
     RecyclerView.Adapter<RecyclerView.ViewHolder>() {
 
@@ -49,35 +52,49 @@ class ForumFeedAdapter(
     private val grey = androidx.core.content.ContextCompat.getColor(context, com.etudiantsdroitmaroc.app.R.color.text_secondary)
 
     private fun applyLikeState(
-        binding: ItemPostBinding,
+        views: PostViews,
         liked: Boolean,
         likesCount: Int,
         commentsCount: Int = 0
     ) {
         val c = if (liked) blue else grey
-        val r = if (liked) reactions[binding.btnLike.tag as? String ?: ""] ?: "👍" else "👍"
+        val r = if (liked) reactions[views.btnLike.tag as? String ?: ""] ?: "👍" else "👍"
         // بحال فيسبوك: النص بوحدو ("إعجاب")، والأعداد فسطر فوق؛ إلا اختار تفاعل آخر كيبان هو
-        binding.tvLikeLabel.text = if (liked && r != "👍") r else "إعجاب"
-        binding.ivLikeIcon.imageTintList = android.content.res.ColorStateList.valueOf(c)
-        binding.tvLikeLabel.setTextColor(c)
+        views.tvLikeLabel.text = if (liked && r != "👍") r else "إعجاب"
+        views.ivLikeIcon.imageTintList = android.content.res.ColorStateList.valueOf(c)
+        views.tvLikeLabel.setTextColor(c)
         bindCounts(binding, likesCount, commentsCount)
     }
 
     /** سطر الأعداد: كيبان غير اللي عندو عدد حقيقي من السيرفر (الإعجابات والتعليقات فقط) */
-    private fun bindCounts(binding: ItemPostBinding, likes: Int, comments: Int) {
+    private fun bindCounts(views: PostViews, likes: Int, comments: Int) {
         val v = android.view.View.VISIBLE
         val g = android.view.View.GONE
-        binding.llCounts.visibility = if (likes > 0 || comments > 0) v else g
-        binding.llReactionGroup.visibility = if (likes > 0) v else g
-        binding.tvReactionsCount.text = likes.toString()
-        binding.tvCommentsSummary.visibility = if (comments > 0) v else g
-        binding.tvCommentsSummary.text = com.etudiantsdroitmaroc.app.utils.Plural.label(
-            comments, "تعليق", "تعليقات"
-        )
+        val line = views.llCounts
+        if (line != null) {
+            // الكارت الجديد: سطر أعداد واحد
+            line.visibility = if (likes > 0 || comments > 0) v else g
+            views.llReactionGroup?.visibility = if (likes > 0) v else g
+            views.tvReactionsCount?.text = likes.toString()
+            views.tvCommentsSummary?.let {
+                it.visibility = if (comments > 0) v else g
+                it.text = com.etudiantsdroitmaroc.app.utils.Plural.label(comments, "تعليق", "تعليقات")
+            }
+        } else {
+            // الكارت القديم: عددين منفصلين
+            views.tvLikesCount?.let {
+                it.visibility = if (likes > 0) v else g
+                it.text = likes.toString()
+            }
+            views.tvCommentsCount?.let {
+                it.visibility = if (comments > 0) v else g
+                it.text = comments.toString()
+            }
+        }
     }
 
     /** كنعرفو واش المستخدم دار إعجاب (قراءة وحدة لكل منشور) باش يتلون الزر بحال فيسبوك */
-    private fun checkLiked(post: Post, binding: ItemPostBinding) {
+    private fun checkLiked(post: Post, views: PostViews) {
         val uid = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.uid ?: return
         if (!likeChecked.add(post.id)) return
         com.google.firebase.firestore.FirebaseFirestore.getInstance()
@@ -86,13 +103,13 @@ class ForumFeedAdapter(
                 if (doc.exists()) {
                     likedIds.add(post.id)
                     reactions[post.id] = doc.getString("reaction") ?: "👍"
-                    if (binding.btnLike.tag == post.id) applyLikeState(binding, true, post.likesCount, post.commentsCount)
+                    if (views.btnLike.tag == post.id) applyLikeState(binding, true, post.likesCount, post.commentsCount)
                 }
             }
             .addOnFailureListener { likeChecked.remove(post.id) }
     }
 
-    inner class PostVH(val binding: ItemPostBinding) : RecyclerView.ViewHolder(binding.root)
+    inner class PostVH(val views: PostViews) : RecyclerView.ViewHolder(binding.root)
     inner class AdVH(val binding: ItemNativeAdBinding) : RecyclerView.ViewHolder(binding.root)
 
     /** الإعلان كيبان غير إلا كان 5 منشورات على الأقل */
@@ -109,7 +126,11 @@ class ForumFeedAdapter(
         return if (viewType == TYPE_AD) {
             AdVH(ItemNativeAdBinding.inflate(LayoutInflater.from(parent.context), parent, false))
         } else {
-            PostVH(ItemPostBinding.inflate(LayoutInflater.from(parent.context), parent, false))
+            if (feedStyle) {
+                PostVH(PostViews.from(ItemPostFeedBinding.inflate(LayoutInflater.from(parent.context), parent, false)))
+            } else {
+                PostVH(PostViews.from(ItemPostBinding.inflate(LayoutInflater.from(parent.context), parent, false)))
+            }
         }
     }
 
@@ -121,31 +142,31 @@ class ForumFeedAdapter(
 
         val post = posts[postIndexFor(position)]
         val binding = (holder as PostVH).binding
-        binding.tvAuthorName.text = post.authorName
-        binding.tvTime.text = DateUtils.getRelativeTimeSpanString(post.createdAt)
+        views.tvAuthorName.text = post.authorName
+        views.tvTime.text = DateUtils.getRelativeTimeSpanString(post.createdAt)
         bindCategory(binding, post)
-        binding.tvCommentLabel.text = "تعليق"
-        binding.tvShareLabel.text = "مشاركة"
-        binding.btnLike.tag = post.id
+        views.tvCommentLabel.text = "تعليق"
+        views.tvShareLabel.text = "مشاركة"
+        views.btnLike.tag = post.id
         bindCounts(binding, post.likesCount, post.commentsCount)
         applyLikeState(binding, likedIds.contains(post.id), post.likesCount, post.commentsCount)
         checkLiked(post, binding)
-        binding.ivVerified.visibility =
+        views.ivVerified.visibility =
             if (OfficialAccounts.isOfficial(post.authorUid)) android.view.View.VISIBLE else android.view.View.GONE
         // شريحة "مثبت" غير فالمنشور المثبت (إعلان الترحيب)
-        binding.tvPinned.visibility =
+        views.tvPinned.visibility =
             if (post.announcement) android.view.View.VISIBLE else android.view.View.GONE
         bindContentAndTags(binding, post.content)
         if (post.authorPhotoUrl.isNotEmpty()) {
-            com.etudiantsdroitmaroc.app.utils.ImageLoader.load(binding.ivAuthorPhoto, post.authorPhotoUrl)
+            com.etudiantsdroitmaroc.app.utils.ImageLoader.load(views.ivAuthorPhoto, post.authorPhotoUrl)
         }
 
         // رابط المنشور: إلا كان رابط (ولا منشور مثبت) الصورة كتحل الرابط، وإلا كتحل بالكامل كيف كان
         val postLink = com.etudiantsdroitmaroc.app.utils.LinkOpener.targetFor(post)
         if (post.imageUrl.isNotEmpty()) {
-            binding.imageCard.visibility = android.view.View.VISIBLE
-            com.etudiantsdroitmaroc.app.utils.ImageLoader.loadNatural(binding.ivPostImage, post.imageUrl)
-            binding.imageCard.setOnClickListener {
+            views.imageCard.visibility = android.view.View.VISIBLE
+            com.etudiantsdroitmaroc.app.utils.ImageLoader.loadNatural(views.ivPostImage, post.imageUrl)
+            views.imageCard.setOnClickListener {
                 if (postLink.isNotEmpty()) {
                     com.etudiantsdroitmaroc.app.utils.LinkOpener.open(context, postLink)
                 } else {
@@ -158,43 +179,43 @@ class ForumFeedAdapter(
                 }
             }
         } else {
-            binding.imageCard.visibility = android.view.View.GONE
-            binding.imageCard.setOnClickListener(null)
+            views.imageCard.visibility = android.view.View.GONE
+            views.imageCard.setOnClickListener(null)
         }
 
         // زر الإجراء (مثلا: قيّم التطبيق) كيبان غير فالمنشورات اللي فيها رابط
         if (postLink.isNotEmpty()) {
-            binding.btnPostAction.visibility = android.view.View.VISIBLE
-            binding.btnPostAction.text = com.etudiantsdroitmaroc.app.utils.LinkOpener.buttonLabel(post)
-            binding.btnPostAction.setOnClickListener {
+            views.btnPostAction.visibility = android.view.View.VISIBLE
+            views.btnPostAction.text = com.etudiantsdroitmaroc.app.utils.LinkOpener.buttonLabel(post)
+            views.btnPostAction.setOnClickListener {
                 com.etudiantsdroitmaroc.app.utils.LinkOpener.open(context, postLink)
             }
         } else {
-            binding.btnPostAction.visibility = android.view.View.GONE
-            binding.btnPostAction.setOnClickListener(null)
+            views.btnPostAction.visibility = android.view.View.GONE
+            views.btnPostAction.setOnClickListener(null)
         }
         val openAuthorProfile = android.view.View.OnClickListener {
             val intent = android.content.Intent(context, com.etudiantsdroitmaroc.app.ui.userprofile.UserProfileActivity::class.java)
             intent.putExtra("uid", post.authorUid)
             context.startActivity(intent)
         }
-        binding.ivAuthorPhoto.setOnClickListener(openAuthorProfile)
-        binding.tvAuthorName.setOnClickListener(openAuthorProfile)
+        views.ivAuthorPhoto.setOnClickListener(openAuthorProfile)
+        views.tvAuthorName.setOnClickListener(openAuthorProfile)
         val openComments = android.view.View.OnClickListener {
             val intent = android.content.Intent(context, CommentsActivity::class.java)
             intent.putExtra("postId", post.id)
             context.startActivity(intent)
         }
-        binding.btnComments.setOnClickListener(openComments)
-        binding.btnOpenPost.setOnClickListener(openComments)
+        views.btnComments.setOnClickListener(openComments)
+        views.btnOpenPost.setOnClickListener(openComments)
         // بحال فيسبوك: العنوان والنص وعدادات الإعجاب والتعليقات كيحلو تفاصيل المنشور
-        binding.tvTitle.setOnClickListener(openComments)
-        binding.tvContent.setOnClickListener(openComments)
-        binding.tvReactionsCount.setOnClickListener(openComments)
-        binding.tvCommentsSummary.setOnClickListener(openComments)
-        binding.btnShare.setOnClickListener { sharePost(post) }
+        views.tvTitle.setOnClickListener(openComments)
+        views.tvContent.setOnClickListener(openComments)
+        views.tvReactionsCount.setOnClickListener(openComments)
+        views.tvCommentsSummary.setOnClickListener(openComments)
+        views.btnShare.setOnClickListener { sharePost(post) }
         // ضغطة طويلة على "إعجاب": اختيار تفاعل (بحال فيسبوك)
-        binding.btnLike.setOnLongClickListener { anchor ->
+        views.btnLike.setOnLongClickListener { anchor ->
             showReactionPicker(anchor) { emoji ->
                 val wasLiked = likedIds.contains(post.id)
                 if (wasLiked && reactions[post.id] == emoji) return@showReactionPicker
@@ -206,7 +227,7 @@ class ForumFeedAdapter(
             }
             true
         }
-        binding.btnLike.setOnClickListener {
+        views.btnLike.setOnClickListener {
             // تحديث فوري (optimistic) قبل ما يرجع السيرفر
             val nowLiked = !likedIds.contains(post.id)
             if (nowLiked) { likedIds.add(post.id); reactions[post.id] = "👍"; post.likesCount += 1 }
@@ -216,9 +237,9 @@ class ForumFeedAdapter(
         }
 
         val myUid = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.uid
-        binding.btnPostMenu.visibility = android.view.View.VISIBLE
+        views.btnPostMenu.visibility = android.view.View.VISIBLE
         if (post.authorUid == myUid) {
-            binding.btnPostMenu.setOnClickListener { anchor ->
+            views.btnPostMenu.setOnClickListener { anchor ->
                 val popup = android.widget.PopupMenu(context, anchor)
                 popup.menu.add("تعديل")
                 popup.menu.add("حذف")
@@ -236,7 +257,7 @@ class ForumFeedAdapter(
         } else {
             // حساب الإدارة: كيقدر يحيد أي منشور
             val iAmAdmin = OfficialAccounts.isOfficial(myUid.orEmpty())
-            binding.btnPostMenu.setOnClickListener { anchor ->
+            views.btnPostMenu.setOnClickListener { anchor ->
                 val popup = android.widget.PopupMenu(context, anchor)
                 popup.menu.add("مشاركة")
                 popup.menu.add("إبلاغ")
@@ -257,7 +278,7 @@ class ForumFeedAdapter(
     }
 
     /** شريحة الفئة: الإعلان من الحساب الرسمي، وباقي المنشورات حسب الفئة المختارة */
-    private fun bindCategory(binding: ItemPostBinding, post: Post) {
+    private fun bindCategory(views: PostViews, post: Post) {
         val label: String
         val bg: String
         val fg: String
@@ -270,7 +291,7 @@ class ForumFeedAdapter(
         } else {
             label = "سؤال"; bg = "#E6F0FF"; fg = "#2B6CDF"
         }
-        binding.tvCategory.text = label
+        views.tvCategory.text = label
         // فالوضع الليلي الشريحة كتولي شفافة بشوية والنص كياخد اللون الفاتح،
         // حيت الألوان الباهتة كتضوي بزاف فوق كارت غامق
         val night = (binding.root.context.resources.configuration.uiMode and
@@ -278,10 +299,10 @@ class ForumFeedAdapter(
             android.content.res.Configuration.UI_MODE_NIGHT_YES
         val bgColor = android.graphics.Color.parseColor(bg)
         val fgColor = android.graphics.Color.parseColor(fg)
-        binding.tvCategory.backgroundTintList = android.content.res.ColorStateList.valueOf(
+        views.tvCategory.backgroundTintList = android.content.res.ColorStateList.valueOf(
             if (night) androidx.core.graphics.ColorUtils.setAlphaComponent(bgColor, 0x33) else bgColor
         )
-        binding.tvCategory.setTextColor(if (night) bgColor else fgColor)
+        views.tvCategory.setTextColor(if (night) bgColor else fgColor)
     }
 
     private fun showReactionPicker(anchor: android.view.View, onPick: (String) -> Unit) {
@@ -313,7 +334,7 @@ class ForumFeedAdapter(
     }
 
     /** النص بلا الهاشتاغات + شريحة (chip) لكل هاشتاغ (حتى 2) */
-    private fun bindContentAndTags(binding: ItemPostBinding, content: String) {
+    private fun bindContentAndTags(views: PostViews, content: String) {
         val tags = HASHTAG.findAll(content).map { it.value }.distinct().take(2).toList()
         val body = if (tags.isEmpty()) content else {
             val stripped = HASHTAG.replace(content, "").replace(Regex("[ \\t]{2,}"), " ").trim()
@@ -323,20 +344,20 @@ class ForumFeedAdapter(
         val cut = body.indexOf('\n')
         val title = (if (cut > 0) body.substring(0, cut) else body).trim()
         val rest = if (cut > 0) body.substring(cut + 1).trim() else ""
-        com.etudiantsdroitmaroc.app.utils.LinkifyHelper.setText(binding.tvTitle, title)
+        com.etudiantsdroitmaroc.app.utils.LinkifyHelper.setText(views.tvTitle, title)
         if (rest.isEmpty()) {
-            binding.tvContent.text = ""
-            binding.tvContent.visibility = android.view.View.GONE
+            views.tvContent.text = ""
+            views.tvContent.visibility = android.view.View.GONE
         } else {
-            binding.tvContent.visibility = android.view.View.VISIBLE
-            com.etudiantsdroitmaroc.app.utils.LinkifyHelper.setText(binding.tvContent, rest)
+            views.tvContent.visibility = android.view.View.VISIBLE
+            com.etudiantsdroitmaroc.app.utils.LinkifyHelper.setText(views.tvContent, rest)
         }
-        binding.llTags.removeAllViews()
+        views.llTags.removeAllViews()
         if (tags.isEmpty()) {
-            binding.llTags.visibility = android.view.View.GONE
+            views.llTags.visibility = android.view.View.GONE
             return
         }
-        binding.llTags.visibility = android.view.View.VISIBLE
+        views.llTags.visibility = android.view.View.VISIBLE
         val d = context.resources.displayMetrics.density
         tags.forEach { tag ->
             val chip = android.widget.TextView(context).apply {
@@ -351,7 +372,7 @@ class ForumFeedAdapter(
                 android.view.ViewGroup.LayoutParams.WRAP_CONTENT
             )
             lp.marginEnd = (8 * d).toInt()
-            binding.llTags.addView(chip, lp)
+            views.llTags.addView(chip, lp)
         }
     }
 

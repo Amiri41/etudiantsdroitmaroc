@@ -130,7 +130,8 @@ class ForumFragment : Fragment() {
                 ReportDialog.confirmBlock(
                     requireContext(), lifecycleScope, post.authorUid, post.authorName
                 ) { loadPosts(forceServer = true) }
-            }
+            },
+            feedStyle = true
         )
         binding.rvPosts.layoutManager = LinearLayoutManager(context)
         binding.rvPosts.setHasFixedSize(true)
