@@ -13,8 +13,9 @@
         android:background="@drawable/bg_header_folded"
         android:paddingBottom="14dp"
         app:title="🎥 فيديوهات قانونية"
-        app:titleTextColor="@color/white"
-        app:navigationIcon="@drawable/ic_back" />
+        app:titleTextColor="@color/hdr_fg"
+        app:navigationIcon="@drawable/ic_back"
+        app:navigationIconTint="@color/hdr_fg" />
 
     <FrameLayout
         android:id="@+id/bannerAdContainer"

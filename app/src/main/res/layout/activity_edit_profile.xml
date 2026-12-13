@@ -13,9 +13,10 @@
         android:background="@drawable/bg_header_folded"
         android:paddingBottom="5dp"
         app:title="تعديل البروفايل"
-        app:titleTextColor="@color/white"
+        app:titleTextColor="@color/hdr_fg"
         app:titleTextAppearance="@style/ToolbarTitleBig"
-        app:navigationIcon="@drawable/ic_back" />
+        app:navigationIcon="@drawable/ic_back"
+        app:navigationIconTint="@color/hdr_fg" />
 
     <androidx.core.widget.NestedScrollView
         android:layout_width="match_parent"

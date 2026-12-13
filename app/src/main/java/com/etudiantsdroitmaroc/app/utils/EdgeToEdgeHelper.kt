@@ -24,7 +24,9 @@ object EdgeToEdgeHelper : Application.ActivityLifecycleCallbacks {
     private val lightHeaderScreens = setOf(
         "MainActivity", "SectionActivity", "UserProfileActivity", "PagesListActivity",
         "PromoteServiceActivity", "GroupSettingsActivity", "FriendRequestsActivity",
-        "CommentsActivity"
+        "CommentsActivity", "SearchActivity", "PageDetailActivity", "PdfViewerActivity",
+        "VideosHomeActivity", "VideosListActivity", "EditProfileActivity",
+        "SubjectDetailActivity", "ChatActivity", "ComposePostActivity", "VideoPlayerActivity"
     )
 
     // السبلاش والتعريفية والدخول غامقين فالجوج ديال الأوضاع، كيف ما تسنى فيهم

@@ -13,7 +13,8 @@
         android:background="@drawable/bg_header_folded"
         android:paddingBottom="14dp"
         app:titleTextColor="@color/hdr_fg"
-        app:navigationIcon="@drawable/ic_back" />
+        app:navigationIcon="@drawable/ic_back"
+        app:navigationIconTint="@color/hdr_fg" />
 
     <TextView
         android:id="@+id/tvEmpty"

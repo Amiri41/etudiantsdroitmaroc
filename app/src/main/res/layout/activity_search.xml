@@ -28,7 +28,7 @@
                 android:background="@drawable/bg_header_btn"
                 android:padding="7dp"
                 android:src="@drawable/ic_back"
-                app:tint="@color/white"
+                app:tint="@color/hdr_fg"
                 android:contentDescription="رجوع" />
 
             <LinearLayout
@@ -65,7 +65,7 @@
                     android:paddingStart="0dp"
                     android:paddingEnd="6dp"
                     android:textColor="@color/text_primary"
-                    android:textColorHint="#A6B0C0"
+                    android:textColorHint="@color/icon_muted"
                     android:textSize="12sp" />
 
                 <ImageView

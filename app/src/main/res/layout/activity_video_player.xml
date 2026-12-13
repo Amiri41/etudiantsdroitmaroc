@@ -4,7 +4,7 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
-    android:background="@color/off_white">
+    android:background="@color/canvas">
 
     <androidx.appcompat.widget.Toolbar
         android:id="@+id/toolbar"
@@ -12,8 +12,9 @@
         android:layout_height="76dp"
         android:background="@drawable/bg_header_folded"
         android:paddingBottom="14dp"
-        app:titleTextColor="@color/white"
-        app:navigationIcon="@drawable/ic_back" />
+        app:titleTextColor="@color/hdr_fg"
+        app:navigationIcon="@drawable/ic_back"
+        app:navigationIconTint="@color/hdr_fg" />
 
     <FrameLayout
         android:layout_width="match_parent"
@@ -73,7 +74,7 @@
                 android:layout_height="wrap_content"
                 android:textStyle="bold"
                 android:textSize="17sp"
-                android:textColor="@color/navy_dark" />
+                android:textColor="@color/text_primary" />
 
             <TextView
                 android:id="@+id/btnOpenYoutubeSmall"
@@ -83,7 +84,7 @@
                 android:background="?attr/selectableItemBackground"
                 android:padding="6dp"
                 android:text="@string/video_open_youtube_hint"
-                android:textColor="@color/gold"
+                android:textColor="@color/link_blue"
                 android:textSize="13sp"
                 android:textStyle="bold" />
 

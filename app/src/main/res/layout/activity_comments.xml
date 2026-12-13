@@ -13,8 +13,9 @@
         android:background="@drawable/bg_header_folded"
         android:paddingBottom="14dp"
         app:title="التعليقات"
-        app:titleTextColor="@color/white"
-        app:navigationIcon="@drawable/ic_back" />
+        app:titleTextColor="@color/hdr_fg"
+        app:navigationIcon="@drawable/ic_back"
+        app:navigationIconTint="@color/hdr_fg" />
 
     <!-- المنشور نفسو فوق التعليقات: صفحة تفاصيل المنشور -->
     <LinearLayout

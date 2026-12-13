@@ -26,14 +26,14 @@
             android:contentDescription="رجوع"
             android:padding="7dp"
             android:src="@drawable/ic_back"
-            app:tint="@color/white" />
+            app:tint="@color/hdr_fg" />
 
         <TextView
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:text="منشور جديد"
-            android:textColor="@color/white"
+            android:textColor="@color/hdr_fg"
             android:textSize="17sp"
             android:textStyle="bold" />
 
@@ -105,7 +105,7 @@
                         android:id="@+id/tvComposeName"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:textColor="@color/navy_dark"
+                        android:textColor="@color/text_primary"
                         android:textSize="13.5sp"
                         android:textStyle="bold" />
 
@@ -133,7 +133,7 @@
                 android:maxLines="3"
                 android:paddingTop="6dp"
                 android:paddingBottom="10dp"
-                android:textColor="@color/navy_dark"
+                android:textColor="@color/text_primary"
                 android:textColorHint="@color/text_secondary"
                 android:textSize="17sp"
                 android:textStyle="bold" />
