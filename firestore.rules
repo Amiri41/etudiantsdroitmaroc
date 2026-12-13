@@ -103,6 +103,12 @@ service cloud.firestore {
       match /blocked/{blockedUid} {
         allow read, write: if request.auth != null && request.auth.uid == uid;
       }
+
+      // إعدادات المحادثة ديال المستخدم: الكتم، الخلفية، وقت المسح، والإخفاء من اللائحة.
+      // صاحب الحساب وحدو كيقراها ويكتبها: الخلفية والكتم ديالك ما كيتبدلوش عند الطرف الآخر.
+      match /chat_settings/{threadId} {
+        allow read, write: if request.auth != null && request.auth.uid == uid;
+      }
     }
 
     // إبلاغات عن محتوى/مستخدمين - أي مستخدم يقدر يبعت إبلاغ، وغير الأدمين يقدر يشوفهم ويديرهم

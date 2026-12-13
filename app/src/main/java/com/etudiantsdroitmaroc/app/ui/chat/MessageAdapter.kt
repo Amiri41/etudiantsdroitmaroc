@@ -27,7 +27,8 @@ class MessageAdapter(
     private var messages: List<ChatMessage>,
     private val onReportClick: (ChatMessage) -> Unit = {},
     private val onInfoClick: (ChatMessage) -> Unit = {},
-    private val onLongPress: ((View, ChatMessage, Boolean) -> Unit)? = null
+    private val onLongPress: ((View, ChatMessage, Boolean) -> Unit)? = null,
+    private val onImageClick: ((ChatMessage) -> Unit)? = null
 ) : RecyclerView.Adapter<MessageAdapter.VH>() {
 
     private val myUid = FirebaseAuth.getInstance().currentUser?.uid.orEmpty()
@@ -82,12 +83,22 @@ class MessageAdapter(
         if (message.type == "image" && message.imageUrl.isNotEmpty()) {
             b.tvMessageText.visibility = View.GONE
             b.ivMessageImage.visibility = View.VISIBLE
-            ImageLoader.load(b.ivMessageImage, message.imageUrl)
+            // الصورة بنسبتها الحقيقية (بحد أقصى) والضغط عليها كيفتحها بالزوم
+            com.bumptech.glide.Glide.with(b.ivMessageImage.context)
+                .load(message.imageUrl)
+                .diskCacheStrategy(com.bumptech.glide.load.engine.DiskCacheStrategy.ALL)
+                .into(b.ivMessageImage)
+            b.ivMessageImage.setOnClickListener { onImageClick?.invoke(message) }
         } else {
             b.ivMessageImage.visibility = View.GONE
             b.tvMessageText.visibility = View.VISIBLE
-            com.etudiantsdroitmaroc.app.utils.LinkifyHelper.setText(b.tvMessageText, message.text)
             b.tvMessageText.setTextColor(textColor)
+            // الروابط كتبان وتتفتح بالضغط: اللون كيتحدد بعد لون النص باش ما يضيعش
+            com.etudiantsdroitmaroc.app.utils.LinkifyHelper.setText(
+                b.tvMessageText,
+                message.text,
+                if (dark) 0xFF9CC8FF.toInt() else 0xFF1F63D6.toInt()
+            )
         }
 
         // اقتباس الرد

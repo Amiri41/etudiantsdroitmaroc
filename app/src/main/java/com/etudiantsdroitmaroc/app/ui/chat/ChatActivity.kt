@@ -1,5 +1,6 @@
 package com.etudiantsdroitmaroc.app.ui.chat
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.repeatOnLifecycle
@@ -27,6 +28,8 @@ import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.etudiantsdroitmaroc.app.data.model.ChatMessage
 import com.etudiantsdroitmaroc.app.data.remote.ChatRepository
+import com.etudiantsdroitmaroc.app.data.remote.ChatSettings
+import com.etudiantsdroitmaroc.app.data.remote.ChatSettingsRepository
 import com.etudiantsdroitmaroc.app.databinding.ActivityChatBinding
 import com.etudiantsdroitmaroc.app.ui.moderation.ReportDialog
 import com.etudiantsdroitmaroc.app.utils.ImageUploader
@@ -40,6 +43,9 @@ class ChatActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityChatBinding
     private val repository = ChatRepository()
+    private val settingsRepo = ChatSettingsRepository()
+    private var chatSettings = ChatSettings()
+    private var clearedAt = 0L
     private lateinit var adapter: MessageAdapter
     private lateinit var threadId: String
     private var otherUid: String = ""
@@ -93,7 +99,8 @@ class ChatActivity : AppCompatActivity() {
                 )
             },
             onInfoClick = { message -> showMessageInfo(message) },
-            onLongPress = { v, message, mine -> showMessageMenu(v, message, mine) }
+            onLongPress = { v, message, mine -> showMessageMenu(v, message, mine) },
+            onImageClick = { message -> openFullImage(message.imageUrl) }
         )
         binding.rvMessages.layoutManager = LinearLayoutManager(this)
         binding.rvMessages.setHasFixedSize(true)
@@ -116,6 +123,7 @@ class ChatActivity : AppCompatActivity() {
         })
         applySavedBackground()
         observeLocalMessages()
+        loadSettings()
         // الـ listeners كيتشدو فـ onStart وكيتفكو فـ onStop (شوف تحت): ما كتبقاش كتقرا والسكريين مسدود
     }
 
@@ -129,13 +137,8 @@ class ChatActivity : AppCompatActivity() {
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 localDao.observeThread(threadId).collect { rows ->
-                    val messages = rows.map { it.toChatMessage() }
-                    lastMessages = messages
-                    adapter.updateData(messages)
-                    if (messages.isNotEmpty()) {
-                        binding.rvMessages.scrollToPosition(messages.size - 1)
-                    }
-                    markSeenIfVisible()
+                    lastMessages = rows.map { it.toChatMessage() }
+                    renderMessages()
                 }
             }
         }
@@ -181,10 +184,10 @@ class ChatActivity : AppCompatActivity() {
     }
 
     /** ملي المستخدم كيشوف المحادثة: كنعلمو الرسائل الواردة بـ "تمت قراءتها" (✓✓ زرقاء عند المرسل) */
-    private fun markSeenIfVisible() {
+    private fun markSeenIfVisible(messages: List<ChatMessage> = lastMessages) {
         if (!inForeground) return
-        if (lastMessages.none { it.senderUid != currentUid() && !it.seen }) return
-        val snapshot = lastMessages
+        if (messages.none { it.senderUid != currentUid() && !it.seen }) return
+        val snapshot = messages
         lifecycleScope.launch { repository.markIncomingMessagesSeen(threadId, snapshot) }
     }
 
@@ -341,20 +344,101 @@ class ChatActivity : AppCompatActivity() {
         }
     }
 
-    private fun showChatMenu() {
-        val popup = android.widget.PopupMenu(this, binding.btnChatMenu)
-        popup.menu.add("حظر المستخدم")
-        popup.menu.add("مسح المحادثة")
-        popup.menu.add("تغيير الخلفية")
-        popup.setOnMenuItemClickListener { item ->
-            when (item.title) {
-                "حظر المستخدم" -> confirmBlockUser()
-                "مسح المحادثة" -> confirmClearChat()
-                "تغيير الخلفية" -> showBackgroundPicker()
-            }
-            true
+    /** الصورة بالحجم الكامل، بالتزوم والسحب */
+    private fun openFullImage(url: String) {
+        if (url.isEmpty()) return
+        startActivity(
+            Intent(this, com.etudiantsdroitmaroc.app.ui.common.ImageFullscreenActivity::class.java)
+                .putExtra("url", url)
+        )
+    }
+
+    /** الرسائل اللي قبل المسح ما كتبانش، والمسح كيخصني أنا وحدي */، والمسح كيخصني أنا وحدي */
+    private fun renderMessages() {
+        if (!::adapter.isInitialized) return
+        val visible = lastMessages.filter { it.sentAt > clearedAt }
+        adapter.updateData(visible)
+        if (visible.isNotEmpty()) {
+            binding.rvMessages.scrollToPosition(visible.size - 1)
         }
-        popup.show()
+        markSeenIfVisible(visible)
+    }
+
+    /** إعدادات المحادثة ديالي: الكتم، الخلفية، وقت المسح */
+    private fun loadSettings() {
+        lifecycleScope.launch {
+            chatSettings = settingsRepo.get(threadId)
+            clearedAt = chatSettings.clearedAt
+            if (chatSettings.background.isNotBlank()) {
+                getSharedPreferences("chat_prefs", MODE_PRIVATE).edit()
+                    .putString(prefsKey(), chatSettings.background).apply()
+            }
+            applySavedBackground()
+            renderMessages()
+        }
+    }
+
+    private fun toggleMute() {
+        val next = !chatSettings.muted
+        chatSettings = chatSettings.copy(muted = next)
+        lifecycleScope.launch {
+            try {
+                settingsRepo.setMuted(threadId, next)
+            } catch (e: Exception) {
+                if (e is kotlinx.coroutines.CancellationException) throw e
+            }
+            Toast.makeText(
+                this@ChatActivity,
+                if (next) "تم كتم إشعارات هاد المحادثة" else "رجعت الإشعارات ديال هاد المحادثة",
+                Toast.LENGTH_SHORT
+            ).show()
+        }
+    }
+
+    private fun reportConversation() {
+        ReportDialog.show(
+            this, lifecycleScope,
+            targetType = "chat", targetId = threadId,
+            targetOwnerUid = otherUid, targetOwnerName = binding.tvOtherName.text.toString(),
+            targetPath = "chat_threads/$threadId"
+        )
+    }
+
+    private fun confirmDeleteConversation() {
+        AppDialog.Builder(this)
+            .setTitle("حذف المحادثة")
+            .setIcon(R.drawable.ic_delete_forever)
+            .setMessage("غادي تتحيد المحادثة من لائحتك أنت. إلا صيفط ليك الطرف الآخر شي رسالة جديدة غادي ترجع.")
+            .setPositiveButton("حذف") { _, _ ->
+                lifecycleScope.launch {
+                    try {
+                        settingsRepo.setHidden(threadId, true)
+                    } catch (e: Exception) {
+                        if (e is kotlinx.coroutines.CancellationException) throw e
+                        Toast.makeText(this@ChatActivity, "ما قدرناش نحيدو المحادثة", Toast.LENGTH_SHORT).show()
+                        return@launch
+                    }
+                    finish()
+                }
+            }
+            .setNegativeButton("إلغاء", null)
+            .show()
+    }
+
+    private fun showChatMenu() {
+        ChatOptionsSheet.show(
+            activity = this,
+            name = binding.tvOtherName.text.toString(),
+            muted = chatSettings.muted,
+            backgroundLabel = ChatWallpapers.find(chatSettings.background)?.label ?: "الأصلية",
+            onBackground = { showBackgroundPicker() },
+            onMute = { toggleMute() },
+            onMedia = { ChatMediaSheet.show(this, threadId, lastMessages) },
+            onClear = { confirmClearChat() },
+            onReport = { reportConversation() },
+            onBlock = { confirmBlockUser() },
+            onDelete = { confirmDeleteConversation() }
+        )
     }
 
     private fun confirmBlockUser() {
@@ -375,14 +459,22 @@ class ChatActivity : AppCompatActivity() {
 
     private fun confirmClearChat() {
         AppDialog.Builder(this)
-            .setTitle("مسح المحادثة")
-            .setIcon(R.drawable.ic_delete_forever)
-            .setMessage("غادي يتمسح كل التاريخ ديال هاد المحادثة. متأكد؟")
+            .setTitle("مسح محتوى الدردشة")
+            .setIcon(R.drawable.ic_trash)
+            .setMessage("غادي يتمسح محتوى المحادثة عندك أنت وحدك، الطرف الآخر ما كيتأثرش. متأكد؟")
             .setPositiveButton("مسح") { _, _ ->
                 lifecycleScope.launch {
-                    repository.clearChatMessages(threadId)
+                    try {
+                        repository.clearChatForMe(threadId)
+                    } catch (e: Exception) {
+                        if (e is kotlinx.coroutines.CancellationException) throw e
+                        Toast.makeText(this@ChatActivity, "ما قدرناش نمسحو المحادثة", Toast.LENGTH_SHORT).show()
+                        return@launch
+                    }
+                    clearedAt = System.currentTimeMillis()
                     localDao.clearThread(threadId) // ومن الهاتف أيضا
-                    Toast.makeText(this@ChatActivity, "تم مسح المحادثة", Toast.LENGTH_SHORT).show()
+                    renderMessages()
+                    Toast.makeText(this@ChatActivity, "تمسح محتوى المحادثة عندك", Toast.LENGTH_SHORT).show()
                 }
             }
             .setNegativeButton("إلغاء", null)
@@ -390,65 +482,24 @@ class ChatActivity : AppCompatActivity() {
     }
 
     private fun showBackgroundPicker() {
-        val pb = DialogChatBackgroundBinding.inflate(layoutInflater)
-        val dialog = androidx.appcompat.app.AlertDialog.Builder(this).setView(pb.root).create()
-        val saved = getSharedPreferences("chat_prefs", MODE_PRIVATE).getString(prefsKey(), null) ?: "default"
-        val density = resources.displayMetrics.density
-        val night = isNightMode()
-
-        ChatWallpapers.all.forEach { wp ->
-            val card = FrameLayout(this).apply {
-                layoutParams = android.widget.GridLayout.LayoutParams().apply {
-                    width = (96 * density).toInt()
-                    height = (132 * density).toInt()
-                    setMargins((6 * density).toInt(), (6 * density).toInt(), (6 * density).toInt(), (6 * density).toInt())
-                }
-                outlineProvider = object : ViewOutlineProvider() {
-                    override fun getOutline(view: View, outline: android.graphics.Outline) {
-                        outline.setRoundRect(0, 0, view.width, view.height, 14 * density)
-                    }
-                }
-                clipToOutline = true
-            }
-            val preview = View(this)
-            if (wp.drawableRes != 0) {
-                preview.background = ContextCompat.getDrawable(this, wp.drawableRes)
-            } else {
-                preview.setBackgroundColor(ContextCompat.getColor(this, R.color.off_white))
-            }
-            card.addView(preview, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
-
-            val label = TextView(this).apply {
-                text = wp.label
-                textSize = 12f
-                setTextColor(0xFF0A1F3D.toInt())
-                setBackgroundResource(R.drawable.bg_date_chip)
-                setPadding((10 * density).toInt(), (3 * density).toInt(), (10 * density).toInt(), (3 * density).toInt())
-            }
-            card.addView(label, FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
-                android.view.Gravity.BOTTOM or android.view.Gravity.CENTER_HORIZONTAL
-            ).apply { bottomMargin = (8 * density).toInt() })
-
-            if (wp.key == saved || (wp.key == "default" && saved.startsWith("#"))) {
-                val ring = View(this).apply { setBackgroundResource(R.drawable.bg_wallpaper_selected) }
-                card.addView(ring, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
-            }
-            card.setOnClickListener {
-                saveBackground(wp.key)
-                dialog.dismiss()
-            }
-            pb.wallpaperGrid.addView(card)
-        }
-        AppDialog.styleWindow(this, dialog)
+        ChatBackgroundSheet.show(this, chatSettings.background) { key -> saveBackground(key) }
     }
 
     private fun prefsKey() = "chat_bg_$threadId"
 
     private fun saveBackground(key: String) {
+        chatSettings = chatSettings.copy(background = key)
+        // كاش محلي باش تبان دغيا، والسيرفر باش تبقى معاك فكل جهاز
         getSharedPreferences("chat_prefs", MODE_PRIVATE).edit()
             .putString(prefsKey(), key).apply()
         applySavedBackground()
+        lifecycleScope.launch {
+            try {
+                settingsRepo.setBackground(threadId, key)
+            } catch (e: Exception) {
+                if (e is kotlinx.coroutines.CancellationException) throw e
+            }
+        }
     }
 
     private fun isNightMode() =

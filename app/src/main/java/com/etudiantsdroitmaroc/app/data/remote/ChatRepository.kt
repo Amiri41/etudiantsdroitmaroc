@@ -32,13 +32,16 @@ class ChatRepository {
 
     suspend fun getMyThreads(): List<ChatThread> {
         val blocked = getBlockedUids()
+        // المحادثات اللي حيدها المستخدم من عندو (حذف المحادثة) ما كتبانش ف اللائحة
+        val settings = ChatSettingsRepository().getAll()
         val snapshot = firestore.collection("chat_threads")
             .whereArrayContains("participantUids", myUid)
             .orderBy("lastMessageAt", Query.Direction.DESCENDING)
             .getFastStrict() // ما كنخبيوش أخطاء الصلاحيات/الـ index: كتبان للمستخدم عوض لائحة فارغة
         return snapshot.toObjects<ChatThread>().filter { thread ->
             val otherUid = thread.participantUids.firstOrNull { it != myUid }
-            otherUid == null || !blocked.contains(otherUid)
+            val hidden = settings[thread.id]?.hidden == true
+            !hidden && (otherUid == null || !blocked.contains(otherUid))
         }
     }
 
@@ -221,17 +224,12 @@ class ChatRepository {
         return snapshot.documents.map { it.id }.toSet()
     }
 
-    suspend fun clearChatMessages(threadId: String) {
-        val messages = firestore.collection("chat_threads").document(threadId)
-            .collection("messages")
-            .whereArrayContains("participantUids", myUid)
-            .get().await()
-        val batch = firestore.batch()
-        messages.documents.forEach { batch.delete(it.reference) }
-        batch.commit().await()
-        firestore.collection("chat_threads").document(threadId)
-            .update(mapOf("lastMessage" to "", "lastMessageAt" to System.currentTimeMillis()))
-            .await()
+    /**
+     * مسح محتوى المحادثة عندي أنا وحدي: كنحطو وقت المسح فإعداداتي،
+     * والرسائل اللي قبل هاد الوقت ما بقاتش كتبان ليا. الطرف الآخر ما كيتأثرش.
+     */
+    suspend fun clearChatForMe(threadId: String) {
+        ChatSettingsRepository().setClearedAt(threadId, System.currentTimeMillis())
     }
 
     suspend fun getOrCreateThread(otherUid: String, otherName: String): String {

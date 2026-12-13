@@ -2,14 +2,15 @@
 <!--
   خلفية الهيدر الموحد: نفس تدرج الهيدر ولكن الحد السفلي مطوي لتحت فالوسط (قوس 14dp)،
   والخط الذهبي مرسوم على نفس المسار بالضبط باش ما يفترقوش أبدا.
-  المساحة الآمنة: كل المحتوى (اللوغو والأزرار) كيبقى فوق 62dp، والطي كينزل حتى 76dp.
+  المساحة الآمنة: كل المحتوى (اللوغو والأزرار) كيبقى فوق 62dp، والطي كينزل حتى 76dp،
+  والكانفاس 78dp باش الخط الذهبي (2dp) يبقى كامل داخل الرسم بلا ما يتقطع.
 -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:aapt="http://schemas.android.com/aapt"
     android:width="360dp"
-    android:height="76dp"
+    android:height="78dp"
     android:viewportWidth="360"
-    android:viewportHeight="76">
+    android:viewportHeight="78">
 
     <!-- الجسم: تدرج أفقي بحال القديم، والحد السفلي مطوي -->
     <path android:pathData="M0,0 H360 V62 Q180,90 0,62 Z">

@@ -123,15 +123,15 @@ function listField(doc, name) {
 
 // ---------- FCM ----------
 let accessCache = { token: null, exp: 0 };
-async function getAccessToken(serviceAccount) {
-  const nowMs = Date.now();
-  if (accessCache.token && nowMs < accessCache.exp) return accessCache.token;
+let datastoreCache = { token: null, exp: 0 };
 
+// كنسينيو JWT ديال حساب الخدمة ونبدلوه بتوكن ديال Google، بالـ scope اللي بغينا
+async function mintAccessToken(serviceAccount, scope) {
   const header = { alg: "RS256", typ: "JWT" };
-  const now = Math.floor(nowMs / 1000);
+  const now = Math.floor(Date.now() / 1000);
   const claim = {
     iss: serviceAccount.client_email,
-    scope: "https://www.googleapis.com/auth/firebase.messaging",
+    scope,
     aud: "https://oauth2.googleapis.com/token",
     exp: now + 3600,
     iat: now
@@ -158,9 +158,41 @@ async function getAccessToken(serviceAccount) {
     body: `grant_type=urn:ietf:params:oauth:grant-type:jwt-bearer&assertion=${jwt}`
   });
   const tokenJson = await tokenRes.json();
-  if (!tokenJson.access_token) throw new HttpError(500, "fcm_auth_failed");
-  accessCache = { token: tokenJson.access_token, exp: nowMs + 50 * 60 * 1000 };
+  if (!tokenJson.access_token) throw new HttpError(500, "token_failed");
   return tokenJson.access_token;
+}
+
+// توكن ديال FCM
+async function getAccessToken(serviceAccount) {
+  const nowMs = Date.now();
+  if (accessCache.token && nowMs < accessCache.exp) return accessCache.token;
+  const token = await mintAccessToken(serviceAccount, "https://www.googleapis.com/auth/firebase.messaging");
+  accessCache = { token, exp: nowMs + 50 * 60 * 1000 };
+  return accessCache.token;
+}
+
+// توكن ديال Firestore: كنقراو بيه إعدادات المحادثة ديال المستقبل، اللي قواعد الأمان كتخبيها على الآخرين
+async function getDatastoreToken(serviceAccount) {
+  const nowMs = Date.now();
+  if (datastoreCache.token && nowMs < datastoreCache.exp) return datastoreCache.token;
+  const token = await mintAccessToken(serviceAccount, "https://www.googleapis.com/auth/datastore");
+  datastoreCache = { token, exp: nowMs + 50 * 60 * 1000 };
+  return datastoreCache.token;
+}
+
+// قراءة وثيقة بحساب الخدمة. إلا فشلت، كنرجعو null وما كنمنعوش الإشعار
+async function fsGetAsAdmin(projectId, path, serviceAccount) {
+  const token = await getDatastoreToken(serviceAccount);
+  const res = await fetch(
+    `https://firestore.googleapis.com/v1/projects/${projectId}/databases/(default)/documents/${path}`,
+    { headers: { Authorization: "Bearer " + token } }
+  );
+  if (!res.ok) return null;
+  return await res.json();
+}
+
+function boolField(doc, name) {
+  return !!(doc && doc.fields && doc.fields[name] && doc.fields[name].booleanValue === true);
 }
 
 async function sendFcm(serviceAccount, fcmMessage) {
@@ -220,6 +252,10 @@ async function handleChat(body, caller, idToken, sa) {
   if (!uids.includes(caller.uid)) throw new HttpError(403, "forbidden");
   const other = uids.find((u) => u !== caller.uid);
   if (!other) throw new HttpError(400, "no_recipient");
+
+  // إلا كان المستقبل كاتم هاد المحادثة، ما كنصيفطوش ليه حتى إشعار
+  const settings = await fsGetAsAdmin(sa.project_id, `users/${other}/chat_settings/${threadId}`, sa);
+  if (boolField(settings, "muted")) return { status: 200, json: { sent: false, reason: "muted" } };
 
   const userDoc = await fsGet(sa.project_id, `users/${other}`, idToken);
   const token = strField(userDoc, "fcmToken");
