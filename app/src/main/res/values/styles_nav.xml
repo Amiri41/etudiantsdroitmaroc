@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <style name="NavIndicator" parent="Widget.Material3.BottomNavigationView.ActiveIndicator">
-        <item name="android:color">@color/chip_bg</item>
+        <!-- الخاتم الذهبي هو علامة التبويب النشيط، فالمؤشر القديم كيتخبى -->
+        <item name="android:color">@android:color/transparent</item>
         <item name="android:width">64dp</item>
         <item name="android:height">32dp</item>
     </style>

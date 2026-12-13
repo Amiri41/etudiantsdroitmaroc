@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- التبويب النشيط: نفس الأيقونة الخطية داخل الخاتم الذهبي. غير نشيط: الأيقونة بوحدها -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_checked="true">
+        <layer-list>
+            <item android:drawable="@drawable/bg_nav_ring" />
+            <item
+                android:width="16dp"
+                android:height="16dp"
+                android:drawable="@drawable/ic_nav_profile"
+                android:gravity="center" />
+        </layer-list>
+    </item>
+    <item android:drawable="@drawable/ic_nav_profile" />
+</selector>
