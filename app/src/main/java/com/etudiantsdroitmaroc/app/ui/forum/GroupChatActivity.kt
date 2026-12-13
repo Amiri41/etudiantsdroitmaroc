@@ -32,6 +32,7 @@ class GroupChatActivity : AppCompatActivity() {
     private lateinit var adapter: GroupMessageAdapter
     private lateinit var groupId: String
     private var isAdmin = false
+    private var isCreator = false
 
     private val forumRepository = ForumRepository()
     private lateinit var postsAdapter: ForumFeedAdapter
@@ -69,11 +70,9 @@ class GroupChatActivity : AppCompatActivity() {
         }
         binding.toolbar.setNavigationOnClickListener { finish() }
 
-        binding.btnGroupSettings.setOnClickListener {
-            val intent = android.content.Intent(this, GroupSettingsActivity::class.java)
-            intent.putExtra("groupId", groupId)
-            startActivity(intent)
-        }
+        // قائمة المجموعة: إعدادات (للأدمين)، ومغادرة ولا حذف
+        binding.btnGroupSettings.visibility = android.view.View.VISIBLE
+        binding.btnGroupSettings.setOnClickListener { showGroupMenu(it) }
 
         adapter = GroupMessageAdapter(
             emptyList(),
@@ -114,7 +113,7 @@ class GroupChatActivity : AppCompatActivity() {
             val group = repository.getGroup(groupId)
             val admin = group != null && repository.isGroupAdmin(group)
             isAdmin = admin
-            binding.btnGroupSettings.visibility = if (admin) android.view.View.VISIBLE else android.view.View.GONE
+            isCreator = group != null && group.creatorUid == com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.uid
             adapter.setAdmin(admin)
         }
     }
@@ -128,6 +127,77 @@ class GroupChatActivity : AppCompatActivity() {
     override fun onPause() {
         super.onPause()
         com.etudiantsdroitmaroc.app.utils.ActiveGroup.id = null
+    }
+
+    private fun openGroupSettings() {
+        val intent = android.content.Intent(this, GroupSettingsActivity::class.java)
+        intent.putExtra("groupId", groupId)
+        startActivity(intent)
+    }
+
+    private fun showGroupMenu(anchor: android.view.View) {
+        val popup = android.widget.PopupMenu(this, anchor)
+        if (isAdmin) popup.menu.add("إعدادات المجموعة")
+        if (isCreator) popup.menu.add("حذف المجموعة") else popup.menu.add("مغادرة المجموعة")
+        popup.setOnMenuItemClickListener { item ->
+            when (item.title) {
+                "إعدادات المجموعة" -> openGroupSettings()
+                "حذف المجموعة" -> confirmDeleteGroup()
+                "مغادرة المجموعة" -> confirmLeaveGroup()
+            }
+            true
+        }
+        popup.show()
+    }
+
+    /** مغادرة المجموعة: كتختفي من ليستة المجموعات ديالك، والرسائل القديمة كتبقى عندك فالهاتف */
+    private fun confirmLeaveGroup() {
+        com.etudiantsdroitmaroc.app.ui.common.AppDialog.Builder(this)
+            .setTitle("مغادرة المجموعة")
+            .setMessage("غادي تخرج من هاد المجموعة، وما غاديش توصلك رسائلها. تقدر ترجع تنضم ليها من بعد.")
+            .setPositiveButton("مغادرة") { _, _ ->
+                lifecycleScope.launch {
+                    try {
+                        repository.leaveGroup(groupId)
+                        Toast.makeText(this@GroupChatActivity, "خرجتي من المجموعة", Toast.LENGTH_SHORT).show()
+                        finish()
+                    } catch (e: Exception) {
+                        if (e is kotlinx.coroutines.CancellationException) throw e
+                        Toast.makeText(
+                            this@GroupChatActivity,
+                            com.etudiantsdroitmaroc.app.utils.ErrorUtils.friendly(e),
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    }
+                }
+            }
+            .setNegativeButton("إلغاء", null)
+            .show()
+    }
+
+    /** المنشئ بوحدو كيقدر يحيد المجموعة كاملة بكل رسائلها */
+    private fun confirmDeleteGroup() {
+        com.etudiantsdroitmaroc.app.ui.common.AppDialog.Builder(this)
+            .setTitle("حذف المجموعة")
+            .setMessage("غادي تتحيد المجموعة وكل رسائلها نهائيا، بلا رجعة. متأكد؟")
+            .setPositiveButton("حذف") { _, _ ->
+                lifecycleScope.launch {
+                    try {
+                        repository.deleteGroup(groupId)
+                        Toast.makeText(this@GroupChatActivity, "تحيدات المجموعة", Toast.LENGTH_SHORT).show()
+                        finish()
+                    } catch (e: Exception) {
+                        if (e is kotlinx.coroutines.CancellationException) throw e
+                        Toast.makeText(
+                            this@GroupChatActivity,
+                            com.etudiantsdroitmaroc.app.utils.ErrorUtils.friendly(e),
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    }
+                }
+            }
+            .setNegativeButton("إلغاء", null)
+            .show()
     }
 
     private fun loadMessages() {
