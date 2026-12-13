@@ -32,6 +32,8 @@ class MessageAdapter(
 ) : RecyclerView.Adapter<MessageAdapter.VH>() {
 
     private val myUid = FirebaseAuth.getInstance().currentUser?.uid.orEmpty()
+    /** فالبحث: الضغطة على الرسالة كترجع للقائمة الكاملة وكتنقز ليها */
+    var onRowClick: ((ChatMessage) -> Unit)? = null
     /** أول رسالة ما قراتش منين تحلات المحادثة: فوقها كيبان فاصل "رسائل جديدة" */
     var firstUnreadId: String? = null
     private var darkBackground = false
@@ -94,7 +96,9 @@ class MessageAdapter(
                 .load(message.imageUrl)
                 .diskCacheStrategy(com.bumptech.glide.load.engine.DiskCacheStrategy.ALL)
                 .into(b.ivMessageImage)
-            b.ivMessageImage.setOnClickListener { onImageClick?.invoke(message) }
+            b.ivMessageImage.setOnClickListener {
+                if (onRowClick != null) onRowClick?.invoke(message) else onImageClick?.invoke(message)
+            }
         } else {
             b.ivMessageImage.visibility = View.GONE
             b.tvMessageText.visibility = View.VISIBLE
@@ -138,6 +142,9 @@ class MessageAdapter(
         } else {
             b.ivStatus.visibility = View.GONE
         }
+
+        // الضغطة العادية ما كتديرش شي حاجة، غير فالبحث كتنقز للرسالة
+        b.bubble.setOnClickListener(if (onRowClick != null) View.OnClickListener { onRowClick?.invoke(message) } else null)
 
         // ضغطة مطولة: رسائل الآخرين ← إبلاغ، رسائلي ← معلومات الرسالة
         b.bubble.setOnLongClickListener {

@@ -61,6 +61,7 @@ class ChatActivity : AppCompatActivity() {
     private var firstUnreadId: String? = null      // فاصل "رسائل جديدة"
     private var dividerCaptured = false
     private var hiddenIds: MutableSet<String> = mutableSetOf()   // حذف عندي (محلي)
+    private var searchQuery = ""                                // البحث داخل المحادثة
 
     private val pickImageLauncher = registerForActivityResult(
         ActivityResultContracts.GetContent()
@@ -112,6 +113,18 @@ class ChatActivity : AppCompatActivity() {
 
         binding.fabSend.setOnClickListener { sendMessage() }
         binding.btnAttachImage.setOnClickListener { pickImageLauncher.launch("image/*") }
+
+        // البحث داخل المحادثة
+        binding.btnChatSearch.setOnClickListener { openSearch() }
+        binding.btnCloseSearch.setOnClickListener { closeSearch() }
+        binding.etChatSearch.addTextChangedListener(object : android.text.TextWatcher {
+            override fun afterTextChanged(s: android.text.Editable?) {
+                searchQuery = s?.toString().orEmpty()
+                renderMessages()
+            }
+            override fun beforeTextChanged(s: CharSequence?, st: Int, c: Int, a: Int) {}
+            override fun onTextChanged(s: CharSequence?, st: Int, b: Int, c: Int) {}
+        })
 
         binding.btnCancelReply.setOnClickListener { clearReply() }
         binding.etMessage.addTextChangedListener(object : android.text.TextWatcher {
@@ -385,11 +398,58 @@ class ChatActivity : AppCompatActivity() {
         if (!::adapter.isInitialized) return
         captureNewDivider(lastMessages)
         val visible = lastMessages.filter { it.sentAt > clearedAt && !hiddenIds.contains(it.id) }
-        adapter.updateData(visible)
-        if (visible.isNotEmpty()) {
-            binding.rvMessages.scrollToPosition(visible.size - 1)
+        val query = searchQuery.trim()
+        if (query.isEmpty()) {
+            adapter.onRowClick = null
+            binding.tvSearchCount.visibility = View.GONE
+            adapter.updateData(visible)
+            if (visible.isNotEmpty()) {
+                binding.rvMessages.scrollToPosition(visible.size - 1)
+            }
+        } else {
+            val hits = visible.filter { it.text.contains(query, ignoreCase = true) }
+            adapter.onRowClick = { message -> jumpToMessage(message) }
+            adapter.updateData(hits)
+            binding.tvSearchCount.visibility = View.VISIBLE
+            binding.tvSearchCount.text =
+                if (hits.isEmpty()) "بلا نتيجة"
+                else "${hits.size} " + com.etudiantsdroitmaroc.app.utils.Plural.label(hits.size, "نتيجة", "نتائج")
+            if (hits.isNotEmpty()) binding.rvMessages.scrollToPosition(hits.size - 1)
         }
         markSeenIfVisible(visible)
+    }
+
+    private fun openSearch() {
+        binding.searchBar.visibility = View.VISIBLE
+        binding.etChatSearch.requestFocus()
+        binding.etChatSearch.post {
+            (getSystemService(INPUT_METHOD_SERVICE) as? android.view.inputmethod.InputMethodManager)
+                ?.showSoftInput(binding.etChatSearch, android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT)
+        }
+    }
+
+    private fun closeSearch() {
+        searchQuery = ""
+        binding.etChatSearch.setText("")
+        binding.searchBar.visibility = View.GONE
+        binding.tvSearchCount.visibility = View.GONE
+        (getSystemService(INPUT_METHOD_SERVICE) as? android.view.inputmethod.InputMethodManager)
+            ?.hideSoftInputFromWindow(binding.etChatSearch.windowToken, 0)
+        if (::adapter.isInitialized) {
+            adapter.onRowClick = null
+            renderMessages()
+        }
+    }
+
+    /** من نتيجة البحث للرسالة نفسها فالقائمة الكاملة */
+    private fun jumpToMessage(message: ChatMessage) {
+        val id = message.id
+        closeSearch()
+        binding.rvMessages.post {
+            val full = lastMessages.filter { it.sentAt > clearedAt && !hiddenIds.contains(it.id) }
+            val index = full.indexOfFirst { it.id == id }
+            if (index >= 0) binding.rvMessages.scrollToPosition(index)
+        }
     }
 
     /** إعدادات المحادثة ديالي: الكتم، الخلفية، وقت المسح */
