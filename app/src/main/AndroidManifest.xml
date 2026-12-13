@@ -67,6 +67,11 @@
             android:exported="false" />
 
         <activity
+            android:name=".ui.search.SearchActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize|stateVisible" />
+
+        <activity
             android:name=".ui.forum.GroupChatActivity"
             android:exported="false" />
 

@@ -83,7 +83,9 @@ class ForumFragment : Fragment() {
 
         // هيدر موحد: العنوان + بحث + زيد مجموعة + كتب منشور
         binding.header.tvHeaderTitle.setText(R.string.forum_title)
-        binding.header.btnHeaderSearch.setOnClickListener { showSearchDialog() }
+        binding.header.btnHeaderSearch.setOnClickListener {
+            startActivity(Intent(requireContext(), com.etudiantsdroitmaroc.app.ui.search.SearchActivity::class.java))
+        }
         binding.header.btnHeaderAddGroup.visibility = View.VISIBLE
         binding.header.btnHeaderAddGroup.setOnClickListener { showCreateGroupDialog() }
         binding.header.btnHeaderCompose.visibility = View.VISIBLE
@@ -158,33 +160,6 @@ class ForumFragment : Fragment() {
     private var searchQuery = ""
 
     /** بحث فالمنشورات اللي محملة: كيصفي اللائحة وأنت كتكتب، وكيرجع كلشي ملي تسد */
-    private fun showSearchDialog() {
-        val input = android.widget.EditText(requireContext()).apply {
-            hint = "قلب فالمنشورات..."
-            setSingleLine(true)
-            setText(searchQuery)
-            setSelection(text.length)
-            setPadding(28, 26, 28, 26)
-        }
-        val dialog = androidx.appcompat.app.AlertDialog.Builder(requireContext())
-            .setTitle("بحث فالمنتدى")
-            .setView(input)
-            .setNegativeButton("إغلاق", null)
-            .create()
-        input.addTextChangedListener(object : android.text.TextWatcher {
-            override fun afterTextChanged(s: android.text.Editable?) {
-                searchQuery = s?.toString().orEmpty()
-                applyFilters()
-            }
-            override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
-            override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
-        })
-        dialog.setOnDismissListener {
-            searchQuery = ""
-            applyFilters()
-        }
-        dialog.show()
-    }
 
     // ---------- التبويبات الثلاثة ----------
 
