@@ -187,7 +187,11 @@ data class ForumGroup(
     var createdAt: Long = System.currentTimeMillis(),
     var adminUids: List<String> = emptyList(), // أدمينات زايدين على اللي خلقها
     var pendingUids: List<String> = emptyList(), // طلبات الانضمام للمجموعة الخاصة
-    var isPrivate: Boolean = false
+    var isPrivate: Boolean = false,
+    var lastMessage: String = "",                                  // آخر رسالة فالمجموعة (لليستة)
+    var lastMessageAt: Long = 0L,
+    var lastSenderUid: String = "",
+    var unreadCounts: Map<String, Long> = emptyMap()               // عدادات غير مقروءة لكل عضو
 )
 
 /** رسالة داخل مجموعة (فيها اسم المرسل، بخلاف الدردشة الفردية) */

@@ -1,6 +1,7 @@
 package com.etudiantsdroitmaroc.app.ui.forum
 
 import android.view.LayoutInflater
+import android.view.View
 import android.view.ViewGroup
 import androidx.recyclerview.widget.RecyclerView
 import com.bumptech.glide.Glide
@@ -30,7 +31,18 @@ class GroupAdapter(
             Glide.with(holder.itemView).load(group.iconUrl).into(holder.binding.ivGroupIcon)
         }
 
+        // آخر رسالة + عداد غير مقروء (غير للأعضاء)
         val member = isMember(group)
+        val myUid = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.uid.orEmpty()
+        val unread = if (member) (group.unreadCounts[myUid] ?: 0L) else 0L
+        holder.binding.tvGroupLast.visibility =
+            if (member && group.lastMessage.isNotBlank()) View.VISIBLE else View.GONE
+        holder.binding.tvGroupLast.text = group.lastMessage
+        holder.binding.tvGroupUnread.visibility = if (unread > 0L) View.VISIBLE else View.GONE
+        holder.binding.tvGroupUnread.text = if (unread > 99L) "99+" else unread.toString()
+        holder.binding.tvGroupDescription.visibility =
+            if (member && group.lastMessage.isNotBlank()) View.GONE else View.VISIBLE
+
         holder.binding.btnJoinGroup.text = if (member) "دخول" else "انضمام"
 
         holder.binding.btnJoinGroup.setOnClickListener {

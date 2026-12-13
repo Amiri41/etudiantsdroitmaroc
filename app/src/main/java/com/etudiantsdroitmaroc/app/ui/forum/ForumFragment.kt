@@ -477,6 +477,12 @@ class ForumFragment : Fragment() {
             .show()
     }
 
+    override fun onResume() {
+        super.onResume()
+        // ملي كيرجع من مجموعة: العدادات وآخر رسالة كيتحدثو
+        if (::groupAdapter.isInitialized) loadGroups(forceServer = true)
+    }
+
     private fun loadGroups(forceServer: Boolean = false) {
         viewLifecycleOwner.lifecycleScope.launch {
             try {

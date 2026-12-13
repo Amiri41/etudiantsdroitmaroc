@@ -118,6 +118,7 @@ class GroupRepository {
             type = "text"
         )
         docRef.set(message).await()
+        touchGroup(groupId, text)
         notifyGroup(groupId, text)
     }
 
@@ -134,7 +135,33 @@ class GroupRepository {
             imageUrl = imageUrl
         )
         docRef.set(message).await()
+        touchGroup(groupId, "📷 صورة")
         notifyGroup(groupId, "📷 صورة")
+    }
+
+    /** كيحدث آخر رسالة فالوثيقة ديال المجموعة وكيزيد عداد غير مقروء عند كل عضو آخر */
+    private suspend fun touchGroup(groupId: String, preview: String) {
+        val group = getGroup(groupId) ?: return
+        val updates = mutableMapOf<String, Any>(
+            "lastMessage" to preview,
+            "lastMessageAt" to System.currentTimeMillis(),
+            "lastSenderUid" to myUid
+        )
+        group.memberUids.filter { it != myUid }.forEach { uid ->
+            updates["unreadCounts.$uid"] = FieldValue.increment(1)
+        }
+        firestore.collection("forum_groups").document(groupId).update(updates).await()
+    }
+
+    /** ملي كيحل العضو المجموعة: العداد ديالو كيصفر */
+    suspend fun markGroupRead(groupId: String) {
+        try {
+            firestore.collection("forum_groups").document(groupId)
+                .update("unreadCounts.$myUid", 0L).await()
+        } catch (e: Exception) {
+            if (e is kotlinx.coroutines.CancellationException) throw e
+            // ما كنكسرش الشاشة إلا فشل تصفير العداد
+        }
     }
 
     /** إشعار للأعضاء الآخرين: كيتصيفط للـ Worker اللي كيتأكد من العضوية وكيجيب التوكنات */

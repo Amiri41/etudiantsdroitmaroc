@@ -122,6 +122,7 @@ class GroupChatActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         com.etudiantsdroitmaroc.app.utils.ActiveGroup.id = groupId
+        lifecycleScope.launch { repository.markGroupRead(groupId) }
     }
 
     override fun onPause() {
