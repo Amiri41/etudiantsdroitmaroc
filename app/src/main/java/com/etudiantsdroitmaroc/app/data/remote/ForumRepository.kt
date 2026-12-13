@@ -65,7 +65,8 @@ class ForumRepository {
             // كملنا الصفحة وكاين مستند زايد → كاين المزيد (بلا قراءة زايدة)
             if (out.size >= want) { hasMore = true; break }
         }
-        return PostPage(out.sortedByDescending { it.announcement }, last, hasMore)
+        val sorted = out.sortedByDescending { it.announcement }
+        return PostPage(withLikeCounts(sorted), last, hasMore)
     }
 
     /**
@@ -97,7 +98,7 @@ class ForumRepository {
         val snapshot = firestore.collection("posts")
             .whereEqualTo("groupId", groupId)
             .getFast()
-        return snapshot.toObjects<Post>().sortedByDescending { it.createdAt }
+        return withLikeCounts(snapshot.toObjects<Post>().sortedByDescending { it.createdAt })
     }
 
     suspend fun createPost(
@@ -191,6 +192,7 @@ class ForumRepository {
                 .limit(limit)
                 .getFast()
                 .toObjects<Post>()
+                .let { withLikeCounts(it) }
         } catch (e: Exception) {
             if (e is kotlinx.coroutines.CancellationException) throw e
             android.util.Log.e("EDM", "posts by author failed: ${e.message}", e)
@@ -237,7 +239,7 @@ class ForumRepository {
         val snapshot = firestore.collection("posts")
             .whereEqualTo("authorUid", uid)
             .getFast()
-        return snapshot.toObjects<Post>().sortedByDescending { it.createdAt }
+        return withLikeCounts(snapshot.toObjects<Post>().sortedByDescending { it.createdAt })
     }
 
     suspend fun deletePost(postId: String): Result<Unit> {
@@ -268,8 +270,8 @@ class ForumRepository {
 
         val existing = likeRef.get().await()
         return if (existing.exists()) {
+            // العدد ما كيتكتبش من الكليان: كيتحسب بـcount فوق وثائق الإعجاب
             likeRef.delete().await()
-            postRef.update("likesCount", com.google.firebase.firestore.FieldValue.increment(-1)).await()
             false
         } else {
             addLike(postId, "👍")
@@ -292,14 +294,41 @@ class ForumRepository {
         val likeRef = firestore.collection("posts").document(postId)
             .collection("likes").document(user.uid)
         likeRef.set(mapOf("likedAt" to System.currentTimeMillis(), "reaction" to reaction)).await()
-        firestore.collection("posts").document(postId)
-            .update("likesCount", com.google.firebase.firestore.FieldValue.increment(1)).await()
         try {
             val name = user.displayName?.takeIf { it.isNotBlank() } ?: "شي واحد"
             com.etudiantsdroitmaroc.app.utils.PushNotifier.sendPostActivity(
                 postId, "like", "تفاعل جديد على منشورك", "$name تفاعل $reaction مع منشورك"
             )
         } catch (_: Exception) { }
+    }
+
+    /** عدد الإعجابات الحقيقي: count فوق posts/{postId}/likes (وثيقة لكل مستخدم) */
+    suspend fun countLikes(postId: String): Long {
+        return try {
+            firestore.collection("posts").document(postId)
+                .collection("likes")
+                .count()
+                .get(com.google.firebase.firestore.AggregateSource.SERVER)
+                .await()
+                .count
+        } catch (e: Exception) {
+            if (e is kotlinx.coroutines.CancellationException) throw e
+            -1L
+        }
+    }
+
+    /** كيملّي likesCount من العد الحقيقي. إلا فشل العد، كيبقى الرقم اللي كان. */
+    private suspend fun withLikeCounts(posts: List<Post>): List<Post> {
+        if (posts.isEmpty()) return posts
+        return kotlinx.coroutines.coroutineScope {
+            posts.map { post ->
+                kotlinx.coroutines.async {
+                    val n = countLikes(post.id)
+                    if (n >= 0L) post.likesCount = n.toInt()
+                    post
+                }
+            }.awaitAll()
+        }
     }
 
     suspend fun isLikedByMe(postId: String): Boolean {

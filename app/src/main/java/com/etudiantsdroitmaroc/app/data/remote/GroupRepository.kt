@@ -35,12 +35,24 @@ class GroupRepository {
         return docRef.id
     }
 
-    /** المجموعات: الكاش أولا (بلا قراءات)، وإلا السيرفر */
+    /**
+     * المجموعات: الكاش أولا (بلا قراءات)، وإلا السيرفر.
+     * جوج استعلامات: المجموعات العامة، والمجموعات اللي أنا عضو فيها.
+     * علاش: القواعد كتمنع قراية وثيقة مجموعة خاصة على غير الأعضاء، وFirestore كيرفض
+     * الاستعلام كامل إلا رجع حتى وثيقة وحدة ممنوعة، فاستعلام واحد بلا شرط كيخوي اللائحة.
+     */
     suspend fun getGroups(source: com.google.firebase.firestore.Source? = null): List<ForumGroup> {
-        val q = firestore.collection("forum_groups")
+        val publicQ = firestore.collection("forum_groups")
+            .whereEqualTo("isPrivate", false)
             .orderBy("createdAt", Query.Direction.DESCENDING)
-        val snapshot = if (source != null) q.get(source).await() else q.getFast()
-        return snapshot.toObjects()
+        val mineQ = firestore.collection("forum_groups")
+            .whereArrayContains("memberUids", myUid)
+            .orderBy("createdAt", Query.Direction.DESCENDING)
+        val publicDocs = if (source != null) publicQ.get(source).await() else publicQ.getFast()
+        val mineDocs = if (source != null) mineQ.get(source).await() else mineQ.getFast()
+        return (publicDocs.toObjects<ForumGroup>() + mineDocs.toObjects<ForumGroup>())
+            .distinctBy { it.id }
+            .sortedByDescending { it.createdAt }
     }
 
     /** أول تحميل: كاش، وإلا سيرفر */
@@ -218,9 +230,16 @@ class GroupRepository {
     fun isGroupAdmin(group: ForumGroup): Boolean =
         group.creatorUid == myUid || group.adminUids.contains(myUid)
 
+    /** وثيقة المجموعة. إلا كانت المجموعة خاصة وأنا ماشي عضو، القواعد كترفض القراية:
+     *  كنرجعو null عوض ما نرميو استثناء ونكسرو الشاشة. */
     suspend fun getGroup(groupId: String): ForumGroup? {
-        return firestore.collection("forum_groups").document(groupId).getFast()
-            .toObject(ForumGroup::class.java)
+        return try {
+            firestore.collection("forum_groups").document(groupId).getFast()
+                .toObject(ForumGroup::class.java)
+        } catch (e: Exception) {
+            if (e is kotlinx.cancellation.CancellationException) throw e
+            null
+        }
     }
 
     suspend fun getGroupMembers(groupId: String): List<UserProfile> {

@@ -78,11 +78,21 @@ class SearchRepository {
     private suspend fun ensureGroups(): List<ForumGroup> {
         groupsCache?.let { return it }
         val list = try {
-            firestore.collection("forum_groups")
+            // نفس التقسيم ديال اللائحة: العامة، واللي أنا عضو فيها.
+            // استعلام واحد بلا شرط كيترفض كامل ملي كيرجع مجموعة خاصة ماشي أنا عضو فيها.
+            val publicDocs = firestore.collection("forum_groups")
+                .whereEqualTo("isPrivate", false)
                 .orderBy("name")
                 .limit(GROUPS_LIMIT)
                 .get().await()
                 .toObjects<ForumGroup>()
+            val mineDocs = firestore.collection("forum_groups")
+                .whereArrayContains("memberUids", myUid)
+                .orderBy("name")
+                .limit(GROUPS_LIMIT)
+                .get().await()
+                .toObjects<ForumGroup>()
+            (publicDocs + mineDocs).distinctBy { it.id }
         } catch (e: Exception) {
             if (e is kotlinx.coroutines.CancellationException) throw e
             emptyList()
