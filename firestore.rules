@@ -49,9 +49,13 @@ service cloud.firestore {
 
     match /posts/{postId} {
       allow read: if request.auth != null;
-      allow create: if request.auth != null && request.auth.uid == request.resource.data.authorUid && notBanned();
+      allow create: if request.auth != null && (
+        (request.auth.uid == request.resource.data.authorUid && notBanned()) ||
+        (isAdmin() && request.resource.data.announcement == true)
+      );
       allow update: if request.auth != null && (
         request.auth.uid == resource.data.authorUid ||
+        isAdmin() ||
         (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likesCount', 'commentsCount']) &&
           counterOk('likesCount') && counterOk('commentsCount'))
       );
