@@ -662,7 +662,8 @@ class GroupChatActivity : AppCompatActivity() {
     private fun setupTabs() {
         binding.tabPosts.setOnClickListener { selectTab(true) }
         binding.tabChat.setOnClickListener { selectTab(false) }
-        selectTab(true)
+        // المجموعة كتحل على الدردشة، ماشي على المنشورات: هي الأساس
+        selectTab(false)
     }
 
     private fun selectTab(posts: Boolean) {
