@@ -1,0 +1,109 @@
+name: UI check (manual, emulator)
+
+# فحص بصري يدوي فقط: كيشغل التطبيق فالـemulator وكياخد صور فالجوج ديال الأوضاع.
+# ماشي فمسار البناء ولا النشر: غير workflow_dispatch، وما كيمسش لا build.yml لا release.
+on:
+  workflow_dispatch:
+    inputs:
+      api_level:
+        description: 'Android API level'
+        required: false
+        default: '34'
+
+jobs:
+  ui-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v3
+        with:
+          gradle-version: '8.11.1'
+
+      - name: Build debug APK
+        run: gradle assembleDebug --stacktrace
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Prepare output dir
+        run: mkdir -p ui-shots
+
+      - name: Run emulator and capture screens
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ inputs.api_level }}
+          target: google_apis
+          arch: x86_64
+          profile: pixel_5
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: |
+            set -x
+            PKG=com.etudiantsdroitmaroc.app
+            APK=app/build/outputs/apk/debug/app-debug.apk
+            adb install -r "$APK"
+            # منع قفل الشاشة والنوم باش الصور تخرج
+            adb shell settings put global window_animation_scale 0 || true
+            adb shell settings put system screen_off_timeout 1800000 || true
+            adb shell svc power stayon true || true
+            adb shell input keyevent KEYCODE_WAKEUP || true
+            adb shell wm dismiss-keyguard || true
+
+            shot() { adb exec-out screencap -p > "ui-shots/$1.png"; }
+
+            capture() {
+              MODE=$1
+              adb shell cmd uimode night "$MODE"
+              sleep 2
+              adb shell pm clear "$PKG" || true
+              adb shell am start -W -n "$PKG/.ui.SplashActivity"
+              sleep 3
+              shot "${MODE}_01_splash"
+              sleep 4
+              shot "${MODE}_02_onboarding_1"
+              # الصفحة الثانية والثالثة
+              adb shell input swipe 540 1800 140 1800 250 || true
+              sleep 2
+              shot "${MODE}_03_onboarding_2"
+              adb shell input swipe 540 1800 140 1800 250 || true
+              sleep 2
+              shot "${MODE}_04_onboarding_3"
+              # زر الصفحة الأخيرة («متابعة») كيحل صفحة الدخول
+              adb shell input tap 540 2200 || true
+              sleep 3
+              shot "${MODE}_05_login"
+              # تخطي من صفحة التعريف مباشرة، مسار بديل
+              adb shell pm clear "$PKG" || true
+              adb shell am start -W -n "$PKG/.ui.SplashActivity"
+              sleep 6
+              adb shell input tap 980 150 || true
+              sleep 3
+              shot "${MODE}_06_login_via_skip"
+            }
+
+            capture no
+            capture yes
+
+            adb logcat -d -t 400 > ui-shots/logcat.txt || true
+
+      - name: Upload screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ui-shots
+          path: ui-shots/
+          if-no-files-found: warn
