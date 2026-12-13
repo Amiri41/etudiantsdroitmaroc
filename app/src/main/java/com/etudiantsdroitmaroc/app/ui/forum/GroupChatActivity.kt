@@ -40,6 +40,7 @@ class GroupChatActivity : AppCompatActivity() {
     private var chatSettings = com.etudiantsdroitmaroc.app.data.remote.ChatSettings()
     private var clearedAt = 0L
     private var searchQuery = ""
+    private var hiddenIds: MutableSet<String> = mutableSetOf()   // حذف عندي (محلي)
     private var allMessages: List<com.etudiantsdroitmaroc.app.data.model.GroupMessage> = emptyList()
     private var groupDocListener: com.google.firebase.firestore.ListenerRegistration? = null
     private var lastTypingSent = 0L
@@ -73,6 +74,7 @@ class GroupChatActivity : AppCompatActivity() {
         setContentView(binding.root)
 
         groupId = intent.getStringExtra("groupId") ?: return
+        hiddenIds = com.etudiantsdroitmaroc.app.ui.chat.HiddenMessages.ids(this, groupId)
         val groupName = intent.getStringExtra("groupName") ?: ""
         val groupIcon = intent.getStringExtra("groupIcon") ?: ""
         isAdmin = intent.getBooleanExtra("isAdmin", false)
@@ -211,12 +213,14 @@ class GroupChatActivity : AppCompatActivity() {
         val popup = android.widget.PopupMenu(this, anchor)
         popup.menu.add("رد")
         popup.menu.add("تحويل")
+        popup.menu.add("حذف عندي")
         if (mine || isAdmin) popup.menu.add("حذف")
         if (!mine) popup.menu.add("إبلاغ")
         popup.setOnMenuItemClickListener { item ->
             when (item.title) {
                 "رد" -> startReply(message)
                 "تحويل" -> forwardMessage(message)
+                "حذف عندي" -> hideForMe(message)
                 "حذف" -> confirmDelete(message)
                 "إبلاغ" -> showReportMenu(message)
             }
@@ -266,6 +270,16 @@ class GroupChatActivity : AppCompatActivity() {
                 }
                 .show()
         }
+    }
+
+    /** حذف عندي: كتختفي غير عندي، بلا ما تتحيد من السيرفر ولا عند الأعضاء الآخرين */
+    private fun hideForMe(message: com.etudiantsdroitmaroc.app.data.model.GroupMessage) {
+        if (message.id.isEmpty()) return
+        hiddenIds.add(message.id)
+        com.etudiantsdroitmaroc.app.ui.chat.HiddenMessages.hide(this, groupId, message.id)
+        allMessages = allMessages.filter { it.id != message.id }
+        applyMessages()
+        Toast.makeText(this@GroupChatActivity, "تحيدات عندك", Toast.LENGTH_SHORT).show()
     }
 
     private fun showReportMenu(message: com.etudiantsdroitmaroc.app.data.model.GroupMessage) {
@@ -332,6 +346,8 @@ class GroupChatActivity : AppCompatActivity() {
                         return@launch
                     }
                     clearedAt = System.currentTimeMillis()
+                    com.etudiantsdroitmaroc.app.ui.chat.HiddenMessages.clear(this@GroupChatActivity, groupId)
+                    hiddenIds.clear()
                     loadMessages()
                     Toast.makeText(this@GroupChatActivity, "تمسح محتوى المحادثة عندك", Toast.LENGTH_SHORT).show()
                 }
@@ -443,7 +459,7 @@ class GroupChatActivity : AppCompatActivity() {
                 val messages = docs.documents.mapNotNull { d ->
                     d.toObject(com.etudiantsdroitmaroc.app.data.model.GroupMessage::class.java)?.apply { id = d.id }
                 }.sortedBy { it.sentAt }
-                allMessages = messages.filter { it.sentAt > clearedAt }
+                allMessages = messages.filter { it.sentAt > clearedAt && !hiddenIds.contains(it.id) }
                 val grew = allMessages.size > adapter.itemCount
                 applyMessages()
                 if (grew && searchQuery.isEmpty() && allMessages.isNotEmpty()) {
@@ -545,7 +561,8 @@ class GroupChatActivity : AppCompatActivity() {
             com.etudiantsdroitmaroc.app.utils.cacheThenServer(onError = { e ->
                 Toast.makeText(this@GroupChatActivity, com.etudiantsdroitmaroc.app.utils.ErrorUtils.friendly(e), Toast.LENGTH_SHORT).show()
             }) {
-                allMessages = repository.getGroupMessages(groupId).filter { it.sentAt > clearedAt }
+                allMessages = repository.getGroupMessages(groupId)
+                    .filter { it.sentAt > clearedAt && !hiddenIds.contains(it.id) }
                 applyMessages()
                 if (searchQuery.isEmpty()) binding.rvMessages.scrollToPosition(maxOf(0, allMessages.size - 1))
             }
