@@ -111,7 +111,7 @@ class SplashActivity : AppCompatActivity() {
         navigated = true
         // بوّابة النسخة: إلا كانت النسخة قديمة كنوقفو هنا. إلا فشلت القراية (كوطا، شبكة،
         // قيمة ناقصة) كنكملو عادي: الطالب ما كيتقفلش عليه التطبيق.
-        androidx.lifecycle.lifecycleScope.launch {
+        lifecycleScope.launch {
             val gate = try {
                 com.etudiantsdroitmaroc.app.utils.VersionGate.check(this@SplashActivity)
             } catch (_: Throwable) {
