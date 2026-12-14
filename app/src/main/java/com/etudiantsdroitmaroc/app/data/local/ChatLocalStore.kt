@@ -46,6 +46,10 @@ interface LocalMessageDao {
     @Query("SELECT * FROM chat_messages WHERE threadId = :threadId ORDER BY sentAt ASC")
     fun observeThread(threadId: String): Flow<List<LocalMessage>>
 
+    /** آخر وقت رسالة محفوظة فهاد المحادثة: باش نقراو من السيرفر غير اللي بعدها */
+    @Query("SELECT MAX(sentAt) FROM chat_messages WHERE threadId = :threadId")
+    suspend fun lastSentAt(threadId: String): Long?
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertAll(messages: List<LocalMessage>)
 

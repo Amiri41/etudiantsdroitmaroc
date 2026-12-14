@@ -214,11 +214,34 @@ class ChatActivity : AppCompatActivity() {
      * - ما كنمسحوش رسالة محلية غير بسبب غياب الرسالة فالسيرفر، إلا إلا كانت "قيد الإرسال" وفشلات.
      */
     private fun listenForMessages() {
-        messagesListener = Firebase.firestore.collection("chat_threads").document(threadId)
+        // كنشوفو آخر رسالة محفوظة فالهاتف، ونقراو من السيرفر غير اللي بعدها
+        lifecycleScope.launch {
+            val last = try {
+                withContext(Dispatchers.IO) { localDao.lastSentAt(threadId) }
+            } catch (_: Exception) {
+                null
+            }
+            attachMessagesListener(last?.takeIf { it > 0L })
+        }
+    }
+
+    /** [since] = آخر رسالة محفوظة. null = قراية كاملة (أول مرة، ولا الاستعلام الجديد ما خدمش) */
+    private fun attachMessagesListener(since: Long?) {
+        messagesListener?.remove()
+        val base = Firebase.firestore.collection("chat_threads").document(threadId)
             .collection("messages")
             .whereArrayContains("participantUids", currentUid())
-            .addSnapshotListener { snapshot, error ->
+        val incremental = since != null
+        val query = if (since != null) base.whereGreaterThan("sentAt", since) else base
+        messagesListener = query.addSnapshotListener { snapshot, error ->
                 if (error != null) {
+                    // بلا index للاستعلام الجديد: نرجعو نقراو كل الرسائل مرة وحدة
+                    if (incremental &&
+                        error.code == com.google.firebase.firestore.FirebaseFirestoreException.Code.FAILED_PRECONDITION
+                    ) {
+                        attachMessagesListener(null)
+                        return@addSnapshotListener
+                    }
                     android.util.Log.e("EDM", "messages listener failed: ${error.code} - ${error.message}", error)
                     if (!listenerErrorShown) {
                         listenerErrorShown = true

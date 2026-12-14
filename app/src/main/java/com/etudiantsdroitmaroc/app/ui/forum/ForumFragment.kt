@@ -360,10 +360,14 @@ class ForumFragment : Fragment() {
                     blockedUids = chatRepository.getBlockedUids()
                     blockedLoaded = true
                 }
+                // تحديث صامت مرة فالنهار: أول فتح للمنتدى فالنهار كيجيب الجديد من السيرفر
+                val daily = !forceServer && !append && com.etudiantsdroitmaroc.app.utils.DailyRefresh.claim(
+                    requireContext(), "forum:first"
+                )
                 val page = if (append) {
                     repository.getPostsPage(postCursor, com.google.firebase.firestore.Source.SERVER)
                 } else {
-                    repository.getFirstPostsPage(forceServer)
+                    repository.getFirstPostsPage(forceServer || daily)
                 }
                 val visible = page.posts.filter { it.authorUid !in blockedUids }
                 allPosts = if (append) (allPosts + visible).distinctBy { it.id } else visible
