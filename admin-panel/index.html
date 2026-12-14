@@ -2085,6 +2085,12 @@ async function renderNotify(view) {
   const bc = el("div", "card");
   bc.appendChild(el("h2", null, "📤 إشعار للجميع"));
   bc.appendChild(el("div", "muted", "كيوصل حتى للي التطبيق مسدود عندهم. ما يمكنش نرجعو فيه من بعد الإرسال."));
+  const bcReach = el("div", "muted");
+  bcReach.textContent = "…";
+  bc.appendChild(bcReach);
+  countOf(null, "users").then(n => {
+    bcReach.textContent = (n == null ? "" : "غادي يوصل لـ " + n + " حساب مسجل. ") + "ما كاين حتى رجوع من بعد الإرسال.";
+  });
   sheetField(bc, "النوع", { key: "bcType", type: "select", value: "promo",
     options: [{ value: "promo", label: "إعلان / عرض" }, { value: "update", label: "تحديث جديد" }] });
   sheetField(bc, "العنوان", { key: "bcTitle" });
@@ -2128,6 +2134,21 @@ async function renderNotify(view) {
   const doc = await db.collection("app_announcement").doc("current").get();
   countOne();
   const d = doc.exists ? (doc.data() || {}) : {};
+  const anStatus = el("div", "muted");
+  {
+    const bits = [];
+    bits.push(d.active ? "نشط: كيبان للمستخدمين" : "مطفي: ما كيبانش للمستخدمين");
+    const when = [];
+    if (d.showAfterPdf !== false) when.push("بعد ملف");
+    if (d.showAfterVideo !== false) when.push("بعد فيديو");
+    bits.push(when.length ? "كيبان " + when.join(" و ") : "ما كيبانش فحتى بلاصة");
+    bits.push("الفاصل " + (d.minGapMinutes == null ? 15 : d.minGapMinutes) + " دقيقة");
+    bits.push("حد " + (d.maxPerDay == null ? 3 : d.maxPerDay) + " فاليوم");
+    bits.push(d.htmlContent ? "بتصميم HTML" : (d.title ? "«" + d.title + "»" : "بلا عنوان"));
+    anStatus.textContent = bits.join(" · ");
+    anStatus.style.color = d.active ? "#177A46" : "#8A5B00";
+  }
+  an.insertBefore(anStatus, box);
   sheetField(box, "النوع", { key: "anType", type: "select", value: d.type || "promo",
     options: [{ value: "promo", label: "إعلان / عرض" }, { value: "update", label: "تحديث جديد" }] });
   sheetField(box, "العنوان", { key: "anTitle", value: d.title || "" });
