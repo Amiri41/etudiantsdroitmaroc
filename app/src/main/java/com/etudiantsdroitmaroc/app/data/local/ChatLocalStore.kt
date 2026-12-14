@@ -49,9 +49,21 @@ interface LocalMessageDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertAll(messages: List<LocalMessage>)
 
-    /** رسائل مازال "قيد الإرسال" وما ظهراتش فنتيجة مؤكدة من السيرفر: الإرسال فشل، كنحيدوها */
-    @Query("DELETE FROM chat_messages WHERE threadId = :threadId AND pending = 1 AND id NOT IN (:confirmedIds)")
+    /**
+     * رسائل مازال "قيد الإرسال" وما ظهراتش فنتيجة مؤكدة من السيرفر: الإرسال فشل، كنحيدوها.
+     * ما كنمسحوش اللي تسجل بحالة failed: هاديك هي الرسالة اللي خاصها تبقى كتبان بالعلامة الحمرا
+     * باش المستخدم يعاود يرسلها بضغطة.
+     */
+    @Query("DELETE FROM chat_messages WHERE threadId = :threadId AND pending = 1 AND failed = 0 AND id NOT IN (:confirmedIds)")
     suspend fun deleteFailedPending(threadId: String, confirmedIds: List<String>)
+
+    /**
+     * حذف من السيرفر (رسالة تحيدت ولا ما بقاتش فالاستعلام): كنمسحو غير السطور المؤكدة.
+     * السطر الفاشل كيبقى، وإلا كان المستخدم كيشوف العلامة الحمرا ومن بعد تختفي الرسالة
+     * (السيرفر كيرجع الكتابة المرفوضة، فالـ listener كيشوف REMOVED).
+     */
+    @Query("DELETE FROM chat_messages WHERE id IN (:ids) AND pending = 0 AND failed = 0")
+    suspend fun deleteSyncedByIds(ids: List<String>)
 
     @Query("DELETE FROM chat_messages WHERE id IN (:ids)")
     suspend fun deleteByIds(ids: List<String>)

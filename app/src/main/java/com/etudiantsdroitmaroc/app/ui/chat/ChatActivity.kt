@@ -236,7 +236,8 @@ class ChatActivity : AppCompatActivity() {
                     .filter { it.type == com.google.firebase.firestore.DocumentChange.Type.REMOVED }
                     .map { it.document.id }
                 if (removed.isNotEmpty() && !docs.metadata.isFromCache) {
-                    lifecycleScope.launch(Dispatchers.IO) { localDao.deleteByIds(removed) }
+                    // غير السطور المؤكدة: الرسالة اللي رفضها السيرفر كتبقى محليا بحالة failed
+                    lifecycleScope.launch(Dispatchers.IO) { localDao.deleteSyncedByIds(removed) }
                 }
                 val serverConfirmed = !docs.metadata.isFromCache
                 lifecycleScope.launch(Dispatchers.IO) {
