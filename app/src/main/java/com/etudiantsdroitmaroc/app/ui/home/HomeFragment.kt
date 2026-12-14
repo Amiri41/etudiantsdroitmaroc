@@ -68,7 +68,6 @@ class HomeFragment : Fragment() {
         binding.homeRowsList.itemAnimator = null
         binding.homeRowsList.adapter = rowsAdapter
 
-        com.etudiantsdroitmaroc.app.utils.BannerAdHelper.attach(requireContext(), binding.bannerAdContainer)
 
         viewLifecycleOwner.lifecycleScope.launch {
             // قراية وحدة: الترتيب المحفوظ من لوحة التحكم (كاش أولا، وإلا السيرفر)

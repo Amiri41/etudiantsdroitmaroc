@@ -54,7 +54,6 @@ class SubjectDetailActivity : AppCompatActivity() {
         setContentView(binding.root)
 
         subjectId = intent.getStringExtra("subjectId")
-        com.etudiantsdroitmaroc.app.utils.BannerAdHelper.attach(this, binding.bannerAdContainer)
         section = intent.getStringExtra("section")
         if (subjectId == null && section == null) {
             finish()
