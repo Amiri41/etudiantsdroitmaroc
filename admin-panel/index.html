@@ -457,9 +457,10 @@ function wireUpdateLink(typeSel, linkInp) {
   const check = () => {
     const isUpdate = String(typeSel.value) === "update";
     if (isUpdate && !String(linkInp.value || "").trim()) linkInp.value = PLAY_STORE_URL;
-    const bad = isUpdate && /github\.com/i.test(String(linkInp.value || ""));
+    /* التحذير كيخدم على أي رابط GitHub فهاد الحقل، واش النوع تحديث ولا إعلان: ما كنمنعوش، غير كننبهو */
+    const bad = /github\.com/i.test(String(linkInp.value || ""));
     warn.style.display = bad ? "block" : "none";
-    if (bad) warn.textContent = "⚠️ هاد الرابط كيوجه الطالب لـ GitHub. إشعار «تحديث جديد» خاصو يمشي لـ Google Play: " + PLAY_STORE_URL;
+    if (bad) warn.textContent = "⚠️ هاد الرابط كيوجه الطالب لـ GitHub. الطالب خاصو يمشي لـ Google Play: " + PLAY_STORE_URL;
   };
   typeSel.addEventListener("change", check);
   linkInp.addEventListener("input", check);
