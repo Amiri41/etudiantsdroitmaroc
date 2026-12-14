@@ -449,6 +449,26 @@ function sheetField(body, label, opts) {
   if (o.hint) body.appendChild(el("div", "muted", o.hint));
   return input;
 }
+/* رابط Google Play ديال التطبيق + تحذير إلا تحط رابط GitHub فإشعار «تحديث» */
+const PLAY_STORE_URL = "https://play.google.com/store/apps/details?id=com.etudiantsdroitmaroc.app";
+function wireUpdateLink(typeSel, linkInp) {
+  const warn = el("div", null, "");
+  warn.style.cssText = "display:none;color:#B83232;font-weight:bold;font-size:12.5px;line-height:1.7;margin-top:6px";
+  if (linkInp.parentNode) linkInp.parentNode.insertBefore(warn, linkInp.nextSibling);
+  const check = () => {
+    const isUpdate = String(typeSel.value) === "update";
+    if (isUpdate && !String(linkInp.value || "").trim()) linkInp.value = PLAY_STORE_URL;
+    const bad = isUpdate && /github\.com/i.test(String(linkInp.value || ""));
+    warn.style.display = bad ? "block" : "none";
+    if (bad) warn.textContent = "⚠️ هاد الرابط كيوجه الطالب لـ GitHub. إشعار «تحديث جديد» خاصو يمشي لـ Google Play: " + PLAY_STORE_URL;
+  };
+  typeSel.addEventListener("change", check);
+  linkInp.addEventListener("input", check);
+  linkInp.addEventListener("change", check);
+  check();
+  return check;
+}
+
 function fieldValue(key) {
   const e = $("f_" + key);
   if (!e) return "";
@@ -2148,11 +2168,12 @@ async function renderNotify(view) {
   countOf(null, "users").then(n => {
     bcReach.textContent = (n == null ? "" : "غادي يوصل لـ " + n + " حساب مسجل. ") + "ما كاين حتى رجوع من بعد الإرسال.";
   });
-  sheetField(bc, "النوع", { key: "bcType", type: "select", value: "promo",
+  const bcTypeSel = sheetField(bc, "النوع", { key: "bcType", type: "select", value: "promo",
     options: [{ value: "promo", label: "إعلان / عرض" }, { value: "update", label: "تحديث جديد" }] });
   sheetField(bc, "العنوان", { key: "bcTitle" });
   sheetField(bc, "النص", { key: "bcMessage", type: "textarea", rows: 3 });
-  sheetField(bc, "رابط (اختياري)", { key: "bcLink", ltr: true });
+  const bcLinkInp = sheetField(bc, "رابط (اختياري)", { key: "bcLink", ltr: true });
+  wireUpdateLink(bcTypeSel, bcLinkInp);
   const bcSend = el("button", "btn gold", "🚀 إرسال للجميع");
   bc.appendChild(bcSend);
   view.appendChild(bc);
@@ -2206,13 +2227,14 @@ async function renderNotify(view) {
     anStatus.style.color = d.active ? "#177A46" : "#8A5B00";
   }
   an.insertBefore(anStatus, box);
-  sheetField(box, "النوع", { key: "anType", type: "select", value: d.type || "promo",
+  const anTypeSel = sheetField(box, "النوع", { key: "anType", type: "select", value: d.type || "promo",
     options: [{ value: "promo", label: "إعلان / عرض" }, { value: "update", label: "تحديث جديد" }] });
   sheetField(box, "العنوان", { key: "anTitle", value: d.title || "" });
   sheetField(box, "النص", { key: "anMessage", type: "textarea", rows: 3, value: d.message || "" });
   sheetField(box, "نص الزر (فارغ = اكتشف المزيد)", { key: "anButton", value: d.buttonText || "" });
   sheetField(box, "نص المكافأة (اختياري)", { key: "anReward", value: d.rewardText || "" });
-  sheetField(box, "الرابط", { key: "anLink", ltr: true, value: d.linkUrl || "" });
+  const anLinkInp = sheetField(box, "الرابط", { key: "anLink", ltr: true, value: d.linkUrl || "" });
+  wireUpdateLink(anTypeSel, anLinkInp);
   sheetField(box, "رابط الصورة", { key: "anImage", ltr: true, value: d.imageUrl || "" });
   sheetField(box, "رابط فيديو (يوتيوب ولا mp4 مباشر)", { key: "anVideo", ltr: true, value: d.videoUrl || "" });
   sheetField(box, "كود HTML (اختياري، بلا JavaScript)", { key: "anHtml", type: "textarea", rows: 6, mono: true, value: d.htmlContent || "",
