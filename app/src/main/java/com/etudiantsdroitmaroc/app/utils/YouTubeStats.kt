@@ -30,6 +30,9 @@ object YouTubeStats {
     private const val TTL_MS = 3 * 60 * 60 * 1000L
     private const val BATCH = 50
 
+    /** SHA-1 ديال شهادة التوقيع ديال الإصدار (بلا نقطتين، بحال ما كتطلبها Google) */
+    private const val ANDROID_CERT_SHA1 = "79D427AA1BC607E75AFF5B7D84A9CD5818868954"
+
     private val client by lazy {
         OkHttpClient.Builder()
             .connectTimeout(10, TimeUnit.SECONDS)
@@ -73,7 +76,13 @@ object YouTubeStats {
                         "?part=statistics,contentDetails,snippet" +
                         "&id=" + batch.joinToString(",") +
                         "&key=" + BuildConfig.YOUTUBE_API_KEY
-                    val request = Request.Builder().url(url).build()
+                    // مفتاح مقيّد على تطبيق أندرويد: Google كتتحقق من اسم الحزمة وبصمة الشهادة
+                    // من هاد الجوج headers. بلاها السيرفر كيرفض النداء (403).
+                    val request = Request.Builder()
+                        .url(url)
+                        .header("X-Android-Package", BuildConfig.APPLICATION_ID)
+                        .header("X-Android-Cert", ANDROID_CERT_SHA1)
+                        .build()
                     client.newCall(request).execute().use { response ->
                         val body = response.body?.string() ?: return@use
                         if (!response.isSuccessful) {
