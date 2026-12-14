@@ -12,6 +12,11 @@
         layout="@layout/view_app_header" />
 
 
+    <!-- كارت قناة واتساب: كيبان فوق لائحة المواد، وكيتسد بضغطة على × -->
+    <include
+        android:id="@+id/waChannelInclude"
+        layout="@layout/view_whatsapp_channel" />
+
     <!-- أسطر الرئيسية: الأقسام وأماكن الإعلانات، بالترتيب اللي كيجي من لوحة التحكم -->
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/homeRowsList"

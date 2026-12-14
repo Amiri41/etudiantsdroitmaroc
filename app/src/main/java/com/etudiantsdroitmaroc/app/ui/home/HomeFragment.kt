@@ -61,6 +61,7 @@ class HomeFragment : Fragment() {
         super.onViewCreated(view, savedInstanceState)
 
         binding.header.btnHeaderSearch.setOnClickListener { showSearchDialog() }
+        setupWhatsAppChannel()
 
         rowsAdapter = HomeRowsAdapter(requireContext())
         binding.homeRowsList.layoutManager = LinearLayoutManager(requireContext())
@@ -78,6 +79,41 @@ class HomeFragment : Fragment() {
             // الأعداد الحقيقية للفصول كتوصل من بعد، وكتعمر السطر الباهت بلا ما تعاود الشاشة تترسم
             val counts = chapterCounts()
             if (counts.isNotEmpty()) rowsAdapter.updateSubtitles(sectionSubtitles(counts))
+        }
+    }
+
+    /**
+     * كارت قناة واتساب: كيبان فوق لائحة المواد، وكيتسد بـ × وكتتسجل فالهاتف باش ما يرجعش.
+     * الزر كيحل الرابط: واتساب إلا كان مثبت، وإلا المتصفح.
+     */
+    private fun setupWhatsAppChannel() {
+        val prefs = requireContext().getSharedPreferences("home_prefs", android.content.Context.MODE_PRIVATE)
+        val card = binding.waChannelInclude.waChannelCard
+        if (prefs.getBoolean(KEY_WA_DISMISSED, false)) {
+            card.visibility = View.GONE
+            return
+        }
+        card.visibility = View.VISIBLE
+        binding.waChannelInclude.btnWaClose.setOnClickListener {
+            prefs.edit().putBoolean(KEY_WA_DISMISSED, true).apply()
+            card.visibility = View.GONE
+        }
+        binding.waChannelInclude.btnWaFollow.setOnClickListener { openWhatsAppChannel() }
+    }
+
+    private fun openWhatsAppChannel() {
+        val intent = android.content.Intent(
+            android.content.Intent.ACTION_VIEW,
+            android.net.Uri.parse(WHATSAPP_CHANNEL_URL)
+        )
+        try {
+            startActivity(intent)
+        } catch (e: Exception) {
+            if (e is kotlinx.coroutines.CancellationException) throw e
+            // ما كاينش لا واتساب لا متصفح: كنقولو للمستخدم بلا ما نطيحو التطبيق
+            android.widget.Toast.makeText(
+                requireContext(), "ما قدرناش نفتحو الرابط", android.widget.Toast.LENGTH_SHORT
+            ).show()
         }
     }
 
@@ -282,6 +318,9 @@ class HomeFragment : Fragment() {
 
     companion object {
         private val DEFAULT_ORDER = listOf("private", "public", "ad1", "videos", "research")
+        /** قناة «شرح دروس القانون» على واتساب */
+        const val WHATSAPP_CHANNEL_URL = "https://whatsapp.com/channel/0029Vb7ieLAGehEWRZ3cTq3X"
+        const val KEY_WA_DISMISSED = "wa_channel_dismissed"
     }
 
     override fun onDestroyView() {
