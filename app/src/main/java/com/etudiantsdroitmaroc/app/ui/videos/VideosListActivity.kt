@@ -69,7 +69,10 @@ class VideosListActivity : AppCompatActivity() {
                 if (e is CancellationException) throw e
             }
             // السيرفر غير إلا كان الكاش خاوي ولا إلا سحب المستخدم
-            if (shown && !forceRefresh) { binding.swipeVideosList.isRefreshing = false; return@launch }
+            val daily = !forceRefresh && com.etudiantsdroitmaroc.app.utils.DailyRefresh.claim(
+                this@VideosListActivity, "videos-list:$videoSubjectId"
+            )
+            if (shown && !forceRefresh && !daily) { binding.swipeVideosList.isRefreshing = false; return@launch }
             forceRefresh = false
             try {
                 fetchAndRender(videoSubjectId, Source.SERVER)

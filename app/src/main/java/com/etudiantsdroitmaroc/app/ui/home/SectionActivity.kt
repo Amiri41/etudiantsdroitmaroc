@@ -127,7 +127,10 @@ class SectionActivity : AppCompatActivity() {
             }
             // السيرفر غير إلا كان الكاش خاوي (أول فتح) ولا إلا سحب المستخدم للأسفل.
             // ما كاين حتى تحديث أوتوماتيكي بالوقت: الشاشة كتقرا من اللي محفوظ فالهاتف.
-            if (shown && !forceRefresh) { binding.swipeSection.isRefreshing = false; return@launch }
+            val daily = !forceRefresh && com.etudiantsdroitmaroc.app.utils.DailyRefresh.claim(
+                this@SectionActivity, "section:$section:${chapterId.orEmpty()}"
+            )
+            if (shown && !forceRefresh && !daily) { binding.swipeSection.isRefreshing = false; return@launch }
             forceRefresh = false
             try {
                 fetchAndRender(Source.SERVER)

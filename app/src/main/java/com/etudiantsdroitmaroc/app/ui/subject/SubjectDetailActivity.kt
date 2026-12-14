@@ -117,7 +117,11 @@ class SubjectDetailActivity : AppCompatActivity() {
             val key = "pdfs:${subjectId.orEmpty()}:${section.orEmpty()}"
             // السيرفر غير إلا كان الكاش خاوي (أول تثبيت/شاشة ما تحلاتش) ولا إلا سحب المستخدم.
             // بلا تحديث أوتوماتيكي بالوقت.
-            if (shown && !forceRefresh) { binding.swipePdfs.isRefreshing = false; return@launch }
+            // تحديث صامت مرة فالنهار: حتى إلا كان الكاش عامر، كنقرو من السيرفر فالخلفية
+            val daily = !forceRefresh && com.etudiantsdroitmaroc.app.utils.DailyRefresh.claim(
+                this@SubjectDetailActivity, "subject:${subjectId.orEmpty()}:${section.orEmpty()}"
+            )
+            if (shown && !forceRefresh && !daily) { binding.swipePdfs.isRefreshing = false; return@launch }
             forceRefresh = false
             try {
                 fetchAndRender(Source.SERVER)

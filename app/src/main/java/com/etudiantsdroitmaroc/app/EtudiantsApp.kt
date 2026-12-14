@@ -73,6 +73,7 @@ class EtudiantsApp : Application() {
         }
         // كابح القراءات: وقت آخر قراية كيتسجل فالهاتف باش يبقى شاد حتى بعد ما يتسد التطبيق
         com.etudiantsdroitmaroc.app.utils.ReadThrottle.init(this)
+        com.etudiantsdroitmaroc.app.utils.DailyRefresh.init(this)
 
         // إعدادات الإعلانات والإعلانات المخصصة من لوحة الأدمين (قراية وحدة، والباقي من الكاش)
         com.etudiantsdroitmaroc.app.utils.AdsConfig.syncFromServer(this)

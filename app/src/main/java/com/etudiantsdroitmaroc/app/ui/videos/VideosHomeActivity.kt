@@ -89,7 +89,10 @@ class VideosHomeActivity : AppCompatActivity() {
                 if (e is CancellationException) throw e
             }
             // السيرفر غير إلا كان الكاش خاوي ولا إلا سحب المستخدم
-            if (shown && !forceRefresh) { binding.swipeVideosHome.isRefreshing = false; return@launch }
+            val daily = !forceRefresh && com.etudiantsdroitmaroc.app.utils.DailyRefresh.claim(
+                this@VideosHomeActivity, "videos:${section.orEmpty()}:${chapterId.orEmpty()}"
+            )
+            if (shown && !forceRefresh && !daily) { binding.swipeVideosHome.isRefreshing = false; return@launch }
             forceRefresh = false
             try {
                 fetchAndRender(Source.SERVER)

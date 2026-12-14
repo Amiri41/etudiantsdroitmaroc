@@ -278,7 +278,11 @@ class HomeFragment : Fragment() {
         val db = Firebase.firestore
         val cached = db.collection("chapters").get(Source.CACHE).await()
         // السيرفر غير إلا كان الكاش خاوي، ولا إلا سحب المستخدم للأسفل
-        val snap = if (cached.isEmpty || forceChapters) db.collection("chapters").get(Source.SERVER).await() else cached
+        val daily = !forceChapters && com.etudiantsdroitmaroc.app.utils.DailyRefresh.claim(
+            this@HomeFragment.requireContext(), "home:chapters"
+        )
+        val snap = if (cached.isEmpty || forceChapters || daily)
+            db.collection("chapters").get(Source.SERVER).await() else cached
         snap.documents
             .mapNotNull { it.toObject(com.etudiantsdroitmaroc.app.data.model.Chapter::class.java) }
             .filter { it.active && it.section.isNotBlank() }
