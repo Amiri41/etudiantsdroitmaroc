@@ -12,10 +12,10 @@
         layout="@layout/view_app_header" />
 
 
-    <!-- كارت قناة واتساب: كيبان فوق لائحة المواد، وكيتسد بضغطة على × -->
+    <!-- بلاصة إشهار قابلة للتبديل من بعيد (بلا نسخة جديدة): كتختفي وحدها إلا ما كانش فيها شي -->
     <include
-        android:id="@+id/waChannelInclude"
-        layout="@layout/view_whatsapp_channel" />
+        android:id="@+id/promoInclude"
+        layout="@layout/view_home_promo" />
 
     <!-- أسطر الرئيسية: الأقسام وأماكن الإعلانات، بالترتيب اللي كيجي من لوحة التحكم -->
     <androidx.recyclerview.widget.RecyclerView

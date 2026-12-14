@@ -2,7 +2,7 @@
 <!-- كارت قناة واتساب فالرئيسية: كحلي بحد ذهبي، كيبان فوق لائحة المواد، وكيتسد ويبقى مسدود -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
-    android:id="@+id/waChannelCard"
+    android:id="@+id/promoCard"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:layout_marginStart="14dp"
@@ -37,7 +37,7 @@
         </FrameLayout>
 
         <TextView
-            android:id="@+id/tvWaChannelName"
+            android:id="@+id/tvPromoTitle"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_marginStart="10dp"
@@ -50,7 +50,7 @@
             android:textStyle="bold" />
 
         <ImageView
-            android:id="@+id/btnWaClose"
+            android:id="@+id/btnPromoClose"
             android:layout_width="28dp"
             android:layout_height="28dp"
             android:background="?attr/selectableItemBackgroundBorderless"
@@ -60,8 +60,18 @@
             app:tint="#B9C6DA" />
     </LinearLayout>
 
+    <ImageView
+        android:id="@+id/ivPromoImage"
+        android:layout_width="match_parent"
+        android:layout_height="150dp"
+        android:layout_marginTop="10dp"
+        android:background="@color/navy"
+        android:scaleType="centerCrop"
+        android:visibility="gone"
+        android:importantForAccessibility="no" />
+
     <TextView
-        android:id="@+id/tvWaChannelLine"
+        android:id="@+id/tvPromoText"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="6dp"
@@ -70,7 +80,7 @@
         android:textSize="12sp" />
 
     <com.google.android.material.button.MaterialButton
-        android:id="@+id/btnWaFollow"
+        android:id="@+id/btnPromoOpen"
         android:layout_width="wrap_content"
         android:layout_height="40dp"
         android:layout_gravity="end"
@@ -78,7 +88,7 @@
         android:background="@drawable/bg_gold_pill"
         android:paddingStart="18dp"
         android:paddingEnd="18dp"
-        android:text="تابع القناة"
+        android:text="فتح"
         android:textAllCaps="false"
         android:textColor="@color/navy_dark"
         android:textSize="13sp"

@@ -61,7 +61,7 @@ class HomeFragment : Fragment() {
         super.onViewCreated(view, savedInstanceState)
 
         binding.header.btnHeaderSearch.setOnClickListener { showSearchDialog() }
-        setupWhatsAppChannel()
+        setupPromo()
 
         rowsAdapter = HomeRowsAdapter(requireContext())
         binding.homeRowsList.layoutManager = LinearLayoutManager(requireContext())
@@ -83,39 +83,90 @@ class HomeFragment : Fragment() {
     }
 
     /**
-     * كارت قناة واتساب: كيبان فوق لائحة المواد، وكيتسد بـ × وكتتسجل فالهاتف باش ما يرجعش.
-     * الزر كيحل الرابط: واتساب إلا كان مثبت، وإلا المتصفح.
+     * بلاصة إشهار فالرئيسية فوق لائحة المواد: صورة (اختيارية) + عنوان + سطر + رابط.
+     * المحتوى كيجي من بعيد (app_config/home_promo) باش يتبدل بلا نسخة جديدة، وإلا ما كانش
+     * كنستعملو القيمة الافتراضية. إلا كان المحتوى خاوي ولا مطفي، البلاصة ما كتبانش أصلا.
+     * السد كيتسجل فالهاتف باش ما يرجعش.
      */
-    private fun setupWhatsAppChannel() {
+    private fun setupPromo() {
         val prefs = requireContext().getSharedPreferences("home_prefs", android.content.Context.MODE_PRIVATE)
-        val card = binding.waChannelInclude.waChannelCard
-        if (prefs.getBoolean(KEY_WA_DISMISSED, false)) {
+        val card = binding.promoInclude.promoCard
+        if (prefs.getBoolean(KEY_PROMO_DISMISSED, false)) {
             card.visibility = View.GONE
             return
         }
-        card.visibility = View.VISIBLE
-        binding.waChannelInclude.btnWaClose.setOnClickListener {
-            prefs.edit().putBoolean(KEY_WA_DISMISSED, true).apply()
-            card.visibility = View.GONE
+        renderPromo(defaultPromo())
+
+        // القراية من بعد ما تبان البلاصة: كاش أولا، وإلا السيرفر (قراية وحدة على وثيقة وحدة)
+        viewLifecycleOwner.lifecycleScope.launch {
+            val remote = try {
+                val docRef = com.google.firebase.ktx.Firebase.firestore
+                    .collection("app_config").document("home_promo")
+                docRef.get(com.google.firebase.firestore.Source.CACHE).await().takeIf { it.exists() }
+                    ?: docRef.get(com.google.firebase.firestore.Source.SERVER).await().takeIf { it.exists() }
+            } catch (e: Exception) {
+                if (e is kotlinx.coroutines.CancellationException) throw e
+                null
+            }
+            if (remote != null) {
+                val promo = Promo(
+                    title = remote.getString("title").orEmpty(),
+                    text = remote.getString("text").orEmpty(),
+                    imageUrl = remote.getString("imageUrl").orEmpty(),
+                    linkUrl = remote.getString("linkUrl").orEmpty(),
+                    active = remote.getBoolean("active") ?: false
+                )
+                renderPromo(promo)
+            }
         }
-        binding.waChannelInclude.btnWaFollow.setOnClickListener { openWhatsAppChannel() }
     }
 
-    private fun openWhatsAppChannel() {
-        val intent = android.content.Intent(
-            android.content.Intent.ACTION_VIEW,
-            android.net.Uri.parse(WHATSAPP_CHANNEL_URL)
-        )
-        try {
-            startActivity(intent)
-        } catch (e: Exception) {
-            if (e is kotlinx.coroutines.CancellationException) throw e
-            // ما كاينش لا واتساب لا متصفح: كنقولو للمستخدم بلا ما نطيحو التطبيق
-            android.widget.Toast.makeText(
-                requireContext(), "ما قدرناش نفتحو الرابط", android.widget.Toast.LENGTH_SHORT
-            ).show()
+    private fun defaultPromo() = Promo(
+        title = "شرح دروس القانون",
+        text = "تابع قناتنا على واتساب: ملخصات وأسئلة جديدة كل يوم",
+        imageUrl = "",
+        linkUrl = WHATSAPP_CHANNEL_URL,
+        active = true
+    )
+
+    private fun renderPromo(promo: Promo) {
+        val v = binding.promoInclude
+        val show = promo.active && promo.title.isNotBlank() && promo.linkUrl.isNotBlank()
+        v.promoCard.visibility = if (show) View.VISIBLE else View.GONE
+        if (!show) return
+        v.tvPromoTitle.text = promo.title
+        v.tvPromoText.text = promo.text
+        v.tvPromoText.visibility = if (promo.text.isBlank()) View.GONE else View.VISIBLE
+        if (promo.imageUrl.isBlank()) {
+            v.ivPromoImage.visibility = View.GONE
+        } else {
+            v.ivPromoImage.visibility = View.VISIBLE
+            com.bumptech.glide.Glide.with(this).load(promo.imageUrl).centerCrop().into(v.ivPromoImage)
+        }
+        v.btnPromoOpen.setOnClickListener { openPromoLink(promo.linkUrl) }
+        v.btnPromoClose.setOnClickListener {
+            requireContext().getSharedPreferences("home_prefs", android.content.Context.MODE_PRIVATE)
+                .edit().putBoolean(KEY_PROMO_DISMISSED, true).apply()
+            v.promoCard.visibility = View.GONE
         }
     }
+
+    private fun openPromoLink(url: String) {
+        try {
+            startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url)))
+        } catch (e: Exception) {
+            if (e is kotlinx.coroutines.CancellationException) throw e
+            android.widget.Toast.makeText(requireContext(), "ما قدرناش نفتحو الرابط", android.widget.Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    private data class Promo(
+        val title: String,
+        val text: String,
+        val imageUrl: String,
+        val linkUrl: String,
+        val active: Boolean
+    )
 
     override fun onResume() {
         super.onResume()
@@ -320,7 +371,7 @@ class HomeFragment : Fragment() {
         private val DEFAULT_ORDER = listOf("private", "public", "ad1", "videos", "research")
         /** قناة «شرح دروس القانون» على واتساب */
         const val WHATSAPP_CHANNEL_URL = "https://whatsapp.com/channel/0029Vb7ieLAGehEWRZ3cTq3X"
-        const val KEY_WA_DISMISSED = "wa_channel_dismissed"
+        const val KEY_PROMO_DISMISSED = "home_promo_dismissed"
     }
 
     override fun onDestroyView() {
