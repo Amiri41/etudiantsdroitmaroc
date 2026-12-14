@@ -71,6 +71,9 @@ class EtudiantsApp : Application() {
         getSharedPreferences("ad_prefs", MODE_PRIVATE).let {
             it.edit().putInt("session_count", it.getInt("session_count", 0) + 1).apply()
         }
+        // كابح القراءات: وقت آخر قراية كيتسجل فالهاتف باش يبقى شاد حتى بعد ما يتسد التطبيق
+        com.etudiantsdroitmaroc.app.utils.ReadThrottle.init(this)
+
         // إعدادات الإعلانات والإعلانات المخصصة من لوحة الأدمين (قراية وحدة، والباقي من الكاش)
         com.etudiantsdroitmaroc.app.utils.AdsConfig.syncFromServer(this)
         registerActivityLifecycleCallbacks(com.etudiantsdroitmaroc.app.utils.EdgeToEdgeHelper)

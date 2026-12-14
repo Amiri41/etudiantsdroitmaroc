@@ -70,7 +70,22 @@ class HomeFragment : Fragment() {
         binding.homeRowsList.adapter = rowsAdapter
 
 
+        // سحب للأسفل = قراية جديدة من السيرفر بلا ما نستناو الساعة
+        binding.swipeHome.setOnRefreshListener { loadHome(force = true) }
+
+        loadHome(force = false)
+    }
+
+    /**
+     * الرئيسية: الترتيب المحفوظ + أعداد الفصول. الكاش أولا دايما، والسيرفر غير إلا دازت ساعة
+     * (ولا فاش الكاش خاوي، بحال أول تثبيت ولا بعد ما تمسح الكاش).
+     */
+    private fun loadHome(force: Boolean) {
         viewLifecycleOwner.lifecycleScope.launch {
+            if (force) {
+                com.etudiantsdroitmaroc.app.utils.ReadThrottle.invalidate(KEY_CHAPTERS)
+                com.etudiantsdroitmaroc.app.utils.ReadThrottle.invalidate(KEY_SUBJECTS)
+            }
             // قراية وحدة: الترتيب المحفوظ من لوحة التحكم (كاش أولا، وإلا السيرفر)
             val order = appConfigRepository.getHomeOrder(Source.CACHE)
                 ?: appConfigRepository.getHomeOrder(Source.SERVER)
@@ -79,6 +94,7 @@ class HomeFragment : Fragment() {
             // الأعداد الحقيقية للفصول كتوصل من بعد، وكتعمر السطر الباهت بلا ما تعاود الشاشة تترسم
             val counts = chapterCounts()
             if (counts.isNotEmpty()) rowsAdapter.updateSubtitles(sectionSubtitles(counts))
+            _binding?.swipeHome?.isRefreshing = false
         }
     }
 
@@ -261,7 +277,11 @@ class HomeFragment : Fragment() {
     private suspend fun chapterCounts(): Map<String, Int> = try {
         val db = Firebase.firestore
         val cached = db.collection("chapters").get(Source.CACHE).await()
-        val snap = if (cached.isEmpty) db.collection("chapters").get(Source.SERVER).await() else cached
+        // السيرفر غير إلا كان الكاش خاوي، ولا دازت ساعة على آخر قراية
+        val fresh = com.etudiantsdroitmaroc.app.utils.ReadThrottle.shouldHitServer(
+            KEY_CHAPTERS, com.etudiantsdroitmaroc.app.utils.ReadThrottle.CONTENT_TTL_MS
+        )
+        val snap = if (cached.isEmpty || fresh) db.collection("chapters").get(Source.SERVER).await() else cached
         snap.documents
             .mapNotNull { it.toObject(com.etudiantsdroitmaroc.app.data.model.Chapter::class.java) }
             .filter { it.active && it.section.isNotBlank() }
@@ -406,7 +426,10 @@ class HomeFragment : Fragment() {
             }
         return try {
             val cached = fetch(Source.CACHE)
-            if (cached.isNotEmpty()) cached else fetch(Source.SERVER)
+            val fresh = com.etudiantsdroitmaroc.app.utils.ReadThrottle.shouldHitServer(
+                KEY_SUBJECTS, com.etudiantsdroitmaroc.app.utils.ReadThrottle.CONTENT_TTL_MS
+            )
+            if (cached.isNotEmpty() && !fresh) cached else fetch(Source.SERVER)
         } catch (e: Exception) {
             if (e is CancellationException) throw e
             try {
@@ -432,5 +455,11 @@ class HomeFragment : Fragment() {
         rotateHandler.removeCallbacks(rotateRunnable)
         super.onDestroyView()
         _binding = null
+    }
+
+    private companion object {
+        /** مفاتيح الكابح: أعداد الفصول ولائحة المواد فالرئيسية */
+        const val KEY_CHAPTERS = "home:chapters"
+        const val KEY_SUBJECTS = "home:subjects"
     }
 }
