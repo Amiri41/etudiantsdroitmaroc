@@ -75,7 +75,8 @@
 
         <activity
             android:name=".ui.forum.GroupChatActivity"
-            android:exported="false" />
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
 
         <activity
             android:name=".ui.forum.GroupSettingsActivity"
@@ -136,7 +137,8 @@
 
         <activity
             android:name=".ui.chat.ChatActivity"
-            android:exported="false" />
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
 
         <service
             android:name=".utils.NotificationService"

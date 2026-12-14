@@ -163,6 +163,16 @@ class ChatActivity : AppCompatActivity() {
         })
 
         binding.btnCancelReply.setOnClickListener { clearReply() }
+        // خانة الكتابة: خاصها تقبل الضغط والتركيز ديما، وكتحل الكيبورد ملي كتضغط عليها
+        // (كانت كتمنع الكتابة فبعض الحالات ملي كانت الشاشة كتفقد التركيز).
+        binding.etMessage.isFocusable = true
+        binding.etMessage.isFocusableInTouchMode = true
+        binding.etMessage.isClickable = true
+        binding.etMessage.setOnClickListener {
+            binding.etMessage.requestFocus()
+            val imm = getSystemService(INPUT_METHOD_SERVICE) as? android.view.inputmethod.InputMethodManager
+            imm?.showSoftInput(binding.etMessage, android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT)
+        }
         binding.etMessage.addTextChangedListener(object : android.text.TextWatcher {
             override fun afterTextChanged(s: android.text.Editable?) {
                 val now = System.currentTimeMillis()
@@ -530,7 +540,12 @@ class ChatActivity : AppCompatActivity() {
                 failed = true,
                 participantUids = listOfNotNull(currentUid().ifEmpty { null }, otherUid.ifEmpty { null }).joinToString(",")
             )
-            localDao.upsertAll(listOf(row))
+            try {
+                localDao.upsertAll(listOf(row))
+            } catch (dbError: Exception) {
+                if (dbError is kotlinx.coroutines.CancellationException) throw dbError
+                android.util.Log.w("EDM", "failed message not stored locally", dbError)
+            }
             Toast.makeText(this, "ما تصيفطاتش، اضغط على العلامة الحمرا باش تعاود", Toast.LENGTH_LONG).show()
         }
     }

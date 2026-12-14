@@ -127,6 +127,15 @@ class GroupChatActivity : AppCompatActivity() {
         })
 
         // "كيكتب..." : كنتسجلو الكتابة كل 3 ثواني، وكنسمعو للي كيكتب
+        // نفس حماية خانة الكتابة ديال الدردشة الفردية: تقبل الضغط والتركيز وكتحل الكيبورد
+        binding.etMessage.isFocusable = true
+        binding.etMessage.isFocusableInTouchMode = true
+        binding.etMessage.isClickable = true
+        binding.etMessage.setOnClickListener {
+            binding.etMessage.requestFocus()
+            val imm = getSystemService(INPUT_METHOD_SERVICE) as? android.view.inputmethod.InputMethodManager
+            imm?.showSoftInput(binding.etMessage, android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT)
+        }
         binding.etMessage.addTextChangedListener(object : android.text.TextWatcher {
             override fun afterTextChanged(s: android.text.Editable?) {
                 val now = System.currentTimeMillis()
