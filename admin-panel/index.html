@@ -171,7 +171,7 @@
     <h1>لوحة تحكم الأدمين</h1>
     <p class="sub">ÉTUDIANTS EN DROIT MAROC</p>
     <label class="f">الإيميل</label>
-    <input type="email" id="loginEmail" autocomplete="username" placeholder="wamiri459@gmail.com" dir="ltr" style="text-align:left">
+    <input type="email" id="loginEmail" autocomplete="username" dir="ltr" style="text-align:left">
     <label class="f">كلمة السر</label>
     <input type="password" id="loginPassword" autocomplete="current-password" placeholder="••••••••">
     <button class="btn primary" id="loginBtn" style="margin-top:16px">تسجيل الدخول</button>
@@ -257,14 +257,14 @@
 firebase.initializeApp(firebaseConfig);
 const auth = firebase.auth();
 const db = firebase.firestore();
-/* الإيميل الوحيد لي كيدخل للوحة. ADMIN_UID باقي كـ fallback مؤقت
-   باش ما يتقفلش عليه الباب وسط التبديل — تحيد هاد السطر ملي يدخل بنجاح. */
-const ADMIN_EMAILS = ["wamiri459@gmail.com"];
-const ADMIN_UID = "pndM3rNT9DRVCPxODaHFFnBO9jU2"; // ← fallback مؤقت، تحيدو من بعد
+/* الأدمن كيتعرف بالـ uid فقط، باش ما يبانش أي إيميل فـ الصفحة.
+   ADMIN_UID القديم باقي كـ fallback مؤقت — تحيدو من بعد. */
+const ADMIN_UIDS = [
+  "zcSE6F8cMTM68kgKHM1SrH5KnX33",
+  "pndM3rNT9DRVCPxODaHFFnBO9jU2" // ← fallback مؤقت
+];
 function isAdminUser(u) {
-  if (!u) return false;
-  const email = (u.email || "").trim().toLowerCase();
-  return ADMIN_EMAILS.indexOf(email) >= 0 || u.uid === ADMIN_UID;
+  return !!u && ADMIN_UIDS.indexOf(u.uid) >= 0;
 }
 
 /* ---------------- عداد القراءات ---------------- */
@@ -2086,7 +2086,7 @@ function renderAccount(view) {
 }
 
 /* ---------------- الإشعارات والبانر ---------------- */
-const NOTIFY_WORKER_URL = "https://etudiants-notify.wamiri459.workers.dev";
+const NOTIFY_WORKER_URL = window.NOTIFY_WORKER_URL || "";
 
 async function renderNotify(view) {
   setCrumb([{ label: "الإشعارات والبانر" }]);
@@ -2659,8 +2659,14 @@ $("loginPassword").addEventListener("keydown", e => { if (e.key === "Enter") doL
 
 function doReset() {
   const msg = $("resetMsg");
-  const email = ADMIN_EMAILS[0];
+  const email = ($("loginEmail").value || "").trim();
   msg.style.color = "#6B7280";
+  if (!email) {
+    msg.style.color = "#B83232";
+    msg.textContent = "كتب الإيميل ديالك فوق، ومن بعد صيفط الرابط.";
+    $("loginEmail").focus();
+    return;
+  }
   msg.textContent = "جاري الإرسال…";
   $("resetBtn").disabled = true;
   auth.sendPasswordResetEmail(email).then(() => {
@@ -2680,7 +2686,7 @@ auth.onAuthStateChanged(user => {
     restoreCache();
     boot();
   } else if (user) {
-    alert("هاد الحساب ماشي أدمن: " + (user.email || "") + "\nاللوحة كتبقى مسدودة حتى تدخل بالإيميل المسموح.");
+    alert("هاد الحساب ماشي أدمن.\nاللوحة كتبقى مسدودة حتى تدخل بالحساب المسموح.");
     auth.signOut();
   } else {
     $("app").classList.add("hidden");
