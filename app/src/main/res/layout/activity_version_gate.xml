@@ -16,7 +16,7 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:background="@drawable/bg_post_pill"
-        android:backgroundTint="@color/gold"
+        app:backgroundTint="@color/gold"
         android:paddingStart="12dp"
         android:paddingTop="4dp"
         android:paddingEnd="12dp"
@@ -53,11 +53,11 @@
         android:layout_width="match_parent"
         android:layout_height="52dp"
         android:layout_marginTop="26dp"
-        android:backgroundTint="@color/gold"
         android:text="حدّث من Google Play"
         android:textAllCaps="false"
         android:textColor="@color/navy"
         android:textSize="16sp"
         android:textStyle="bold"
+        app:backgroundTint="@color/gold"
         app:cornerRadius="14dp" />
 </LinearLayout>
