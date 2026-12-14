@@ -527,6 +527,11 @@ function row(opts) {
     ring.appendChild(img);
   } else ring.textContent = opts.icon || "📘";
   r.appendChild(ring);
+  if (opts.num !== undefined && opts.num !== null) {
+    const n = el("span", "badge info", String(opts.num));
+    n.style.cssText = "flex:none;min-width:26px;text-align:center;font-size:12.5px";
+    r.appendChild(n);
+  }
   const body = el("div", "body");
   body.appendChild(el("div", "t1", opts.title || "—"));
   if (opts.sub) body.appendChild(el("div", "t2", opts.sub));
@@ -608,7 +613,7 @@ async function countOf(parentPath, collectionId, filters) {
   const base = "https://firestore.googleapis.com/v1/projects/etudiants-droit-maroc/databases/(default)/documents";
   const url = base + (parentPath ? "/" + parentPath : "") + ":runAggregationQuery?key=" + encodeURIComponent(firebaseConfig.apiKey);
   const sq = { from: [{ collectionId }] };
-  const w = _whereClause(filters);
+  const w = filters && filters.length ? { fieldFilter: { field: { fieldPath: filters[0] }, op: "EQUAL", value: { stringValue: String(filters[1]) } } } : null;
   if (w) sq.where = w;
   const headers = { "Content-Type": "application/json" };
   try {
@@ -655,11 +660,11 @@ async function renderDashboard(view) {
     countOf(null, "subjects").then(n => setNum(kSubjects, n)),
     countOf(null, "posts").then(n => setNum(kPosts, n)),
     countOf(null, "forum_groups").then(n => setNum(kGroups, n)),
-    countOf(null, "reports", [["status", "pending"]]).then(n => {
+    countOf(null, "reports", ["status", "pending"]).then(n => {
       setNum(kReports, n);
       if (n !== null) setBadge("badgeReports", n);
     }),
-    countOf(null, "promotion_requests", [["status", "جديد"]]).then(n => {
+    countOf(null, "promotion_requests", ["status", "جديد"]).then(n => {
       if (n !== null) setBadge("badgePromo", n);
     })
   ];
@@ -1253,6 +1258,31 @@ async function deletePdfFlow(subject, p) {
     go("content");
   }, "حذف نهائي");
 }
+
+/* عدد الفيديوهات لكل مادة فيديو: قراية وحدة لكل مادة، مرة فالجلسة. */
+const VIDEO_COUNTS = {};
+function _loadVideoCountsCache() {
+  try {
+    const raw = sessionStorage.getItem("edm.videoCounts");
+    if (!raw) return;
+    const o = JSON.parse(raw);
+    if (o && typeof o === "object") Object.keys(o).forEach(k => { VIDEO_COUNTS[k] = o[k]; });
+  } catch (e) {}
+}
+function _saveVideoCountsCache() {
+  try { sessionStorage.setItem("edm.videoCounts", JSON.stringify(VIDEO_COUNTS)); } catch (e) {}
+}
+async function computeVideoCounts(subjects, onProgress) {
+  const todo = subjects.filter(s => typeof VIDEO_COUNTS[s.id] !== "number");
+  for (let i = 0; i < todo.length; i += 8) {
+    const batch = todo.slice(i, i + 8);
+    const ns = await Promise.all(batch.map(sb => countOf(null, "videos", ["videoSubjectId", sb.id])));
+    ns.forEach((n, j) => { if (n !== null) VIDEO_COUNTS[batch[j].id] = n; });
+    if (onProgress) onProgress();
+  }
+  _saveVideoCountsCache();
+}
+
 /* ---------------- شجرة الفيديوهات ---------------- */
 async function renderVideos(view) {
   const v = state.videos;
@@ -1276,7 +1306,7 @@ async function renderVideos(view) {
       card.appendChild(row({
         icon: "🎬",
         title: ch.name + (off ? " (معطل)" : ""),
-        sub: (ch.section === "private" ? "القانون الخاص" : "القانون العام") + " · " + n + " مادة",
+        sub: n + " مادة · " + (ch.section === "private" ? "القانون الخاص" : "القانون العام"),
         badge: off ? "معطل" : null, badgeKind: "off",
         onclick: () => { v.chapter = ch.id; v.subject = null; go("videos"); },
         actions: [
@@ -1306,12 +1336,21 @@ async function renderVideos(view) {
     card.appendChild(head);
     const list = subsOf(chapter.id);
     if (!list.length) card.appendChild(el("div", "empty", "ما كاين حتى مادة فيديو فهاد الفصل."));
+    const vRows = {};
+    const paintVideoCounts = () => {
+      list.forEach(s => {
+        const node = vRows[s.id];
+        if (!node) return;
+        const c = VIDEO_COUNTS[s.id];
+        node.textContent = (typeof c === "number" ? c + " فيديو" : "…");
+      });
+    };
     list.forEach(s => {
       const off = s.active === false;
-      card.appendChild(row({
+      const r = row({
         icon: "🎞️", image: s.iconUrl,
         title: s.name + (off ? " (معطلة)" : ""),
-        sub: "ترتيب " + (s.orderIndex || 0),
+        sub: (typeof VIDEO_COUNTS[s.id] === "number" ? VIDEO_COUNTS[s.id] + " فيديو" : "…"),
         badge: off ? "معطلة" : "ظاهرة", badgeKind: off ? "off" : "on",
         onclick: () => { v.subject = s.id; go("videos"); },
         actions: [
@@ -1319,9 +1358,13 @@ async function renderVideos(view) {
           { label: off ? "تفعيل" : "تعطيل", onClick: () => toggleVideoSubject(s) },
           { label: "حذف", kind: "danger", onClick: () => deleteVideoSubjectFlow(s) }
         ]
-      }));
+      });
+      vRows[s.id] = r.querySelector(".t2");
+      card.appendChild(r);
     });
     view.appendChild(card);
+    paintVideoCounts();
+    computeVideoCounts(list, paintVideoCounts);
     return;
   }
 
@@ -1345,11 +1388,16 @@ async function renderVideos(view) {
   clear(box);
   if (!list.length) box.appendChild(el("div", "empty", "ما كاين حتى فيديو فهاد المادة."));
   list.sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
-  list.forEach(vd => {
+  const offCount = list.filter(x => x.active === false).length;
+  const vCount = el("div", "muted");
+  vCount.textContent = list.length + " فيديو فهاد المادة" + (offCount ? " · " + offCount + " معطل" : "");
+  box.appendChild(vCount);
+  if (!list.length) box.appendChild(el("div", "empty", "ما كاين حتى فيديو فهاد المادة."));
+  list.forEach((vd, idx) => {
     const off = vd.active === false;
     box.appendChild(row({
       light: true,
-      icon: "▶️", image: vd.thumbnailUrl,
+      num: idx + 1, icon: "▶️", image: vd.thumbnailUrl,
       title: vd.title || "بلا عنوان",
       sub: "youtu.be/" + (vd.youtubeId || "") + (off ? " · معطل" : ""),
       badge: off ? "معطل" : null, badgeKind: "off",
