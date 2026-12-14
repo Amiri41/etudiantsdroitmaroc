@@ -151,6 +151,13 @@ class SubjectDetailActivity : AppCompatActivity() {
     }
 
 
+    /**
+     * غلاف الملف من R2: مشتق من مفتاح الملف. ما كنسجلوش «ما كاينش» حيت الأغلفة
+     * كتوجد بالتدريج: اللي ما عندوش غلاف اليوم خاصو يبان ملي يتولد، بلا تحديث التطبيق.
+     */
+    private fun coverUrlFor(p: PdfDocument): String =
+        com.etudiantsdroitmaroc.app.utils.PdfCovers.coverUrlForStorage(this, p.storageUrl)
+
     private fun render() {
         adapter.submitList(pdfs.mapIndexed { index, p ->
             val state = when {
