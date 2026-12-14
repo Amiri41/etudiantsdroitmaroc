@@ -1635,15 +1635,35 @@ async function renderPages(view) {
   head.appendChild(addBtn);
   card.appendChild(head);
   card.appendChild(el("div", "muted", "من نحن، الخصوصية، الشروط، وقواعد المجتمع: كلشي كيتبدل من هنا."));
+
+  const offCount = pages.filter(p => p.active === false).length;
+  const emptyCount = pages.filter(p => p.type !== "link" && !(p.content || "").trim()).length;
+  const linkCount = pages.filter(p => p.type === "link").length;
+  const countLine = el("div", "muted");
+  countLine.textContent = pages.length + " صفحة · " + (pages.length - offCount) + " ظاهرة" +
+    (offCount ? " · " + offCount + " معطلة" : "") +
+    (linkCount ? " · " + linkCount + " رابط خارجي" : "") +
+    (emptyCount ? " · " + emptyCount + " بلا محتوى" : "");
+  card.appendChild(countLine);
+
   if (!pages.length) card.appendChild(el("div", "empty", "ما كاين حتى صفحة."));
-  pages.forEach(p => {
+  pages.forEach((p, idx) => {
     const off = p.active === false;
+    const chars = (p.content || "").trim().length;
+    const isEmpty = p.type !== "link" && !chars;
+    const typeLabel = p.type === "link" ? "رابط خارجي" : p.type === "html" ? "صفحة HTML مصممة" : "صفحة نصية";
+    const bits = [typeLabel, "الترتيب " + (p.orderIndex || 1)];
+    if (p.type === "link") bits.push(p.url || "بلا رابط");
+    else bits.push(chars ? chars.toLocaleString("en-US") + " حرف" : "بلا محتوى");
+    if (p.subtitle) bits.push(p.subtitle);
     card.appendChild(row({
       light: true,
+      num: idx + 1,
       icon: p.type === "link" ? "🔗" : p.type === "html" ? "🌐" : "📄",
-      title: p.title + (off ? " (معطلة)" : ""),
-      sub: (p.type === "link" ? "رابط خارجي" : p.type === "html" ? "HTML" : "نص") + (p.subtitle ? " · " + p.subtitle : ""),
-      badge: off ? "معطلة" : "ظاهرة", badgeKind: off ? "off" : "on",
+      title: p.title || "بلا عنوان",
+      sub: bits.join(" · "),
+      badge: off ? "معطلة" : isEmpty ? "بلا محتوى" : "ظاهرة",
+      badgeKind: off ? "off" : isEmpty ? "warn" : "on",
       actions: [
         { label: "تعديل", onClick: () => pageSheet(p) },
         { label: off ? "تفعيل" : "تعطيل", onClick: async () => {
