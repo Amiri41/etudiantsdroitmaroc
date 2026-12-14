@@ -58,6 +58,23 @@ jobs:
           echo "build-tools: $BT"
           "$BT/apksigner" verify --print-certs app/build/outputs/apk/release/app-release.apk | head -20
 
+      - name: Build signed AAB for Play
+        id: build_bundle
+        continue-on-error: true
+        env:
+          RELEASE_KEYSTORE_PATH: ${{ runner.temp }}/release.keystore
+          RELEASE_KEYSTORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
+          RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
+          RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
+        run: gradle bundleRelease --stacktrace > build_bundle_output.log 2>&1
+
+      - name: Upload signed AAB
+        if: always() && steps.build_bundle.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: play-bundle-aab
+          path: app/build/outputs/bundle/release/app-release.aab
+
       - name: Upload signed Release APK
         if: always() && steps.build_release.outcome == 'success'
         uses: actions/upload-artifact@v4
