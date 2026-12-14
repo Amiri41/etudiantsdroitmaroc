@@ -59,6 +59,19 @@ object BannerAdHelper {
         adView.adListener = object : AdListener() {
             override fun onAdLoaded() {
                 container.visibility = View.VISIBLE
+                // كنحجزو الارتفاع الحقيقي اللي قاسه الإعلان، ماشي تقدير: البانر الملائم
+                // (adaptive) كيقدر يكون أعلى من البلاصة، وكان كيتقطع من تحت شريط التنقل.
+                adView.post {
+                    val measured = adView.height
+                    if (measured > 0) {
+                        val lp = container.layoutParams
+                        if (lp != null && lp.height != measured) {
+                            lp.height = measured
+                            container.layoutParams = lp
+                        }
+                    }
+                    container.requestLayout()
+                }
                 AdDiag.log(context, "ad_ok", "banner")
             }
 
