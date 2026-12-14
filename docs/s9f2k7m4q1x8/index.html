@@ -260,10 +260,9 @@ firebase.initializeApp(firebaseConfig);
 const auth = firebase.auth();
 const db = firebase.firestore();
 /* الأدمن كيتعرف بالـ uid فقط، باش ما يبانش أي إيميل فـ الصفحة.
-   ADMIN_UID القديم باقي كـ fallback مؤقت — تحيدو من بعد. */
+   غير حساب واحد: الحساب الجديد. الحساب القديم تحيد من هنا (الوثيقة ديالو باقية فـ Firestore). */
 const ADMIN_UIDS = [
-  "zcSE6F8cMTM68kgKHM1SrH5KnX33",
-  "pndM3rNT9DRVCPxODaHFFnBO9jU2" // ← fallback مؤقت
+  "zcSE6F8cMTM68kgKHM1SrH5KnX33"
 ];
 function isAdminUser(u) {
   return !!u && ADMIN_UIDS.indexOf(u.uid) >= 0;
