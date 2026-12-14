@@ -1752,6 +1752,8 @@ async function renderUi(view) {
   const card = el("div", "card");
   card.appendChild(el("h2", null, "🎛️ ترتيب الصفحة الرئيسية"));
   card.appendChild(el("div", "muted", "فعّل ✔ باش يبان القسم، ورتّب بالأسهم. المخفي كيتحيد والباقي كيتزحلق فبلاصتو."));
+  const layoutCount = el("div", "muted");
+  card.appendChild(layoutCount);
   const rowsBox = el("div");
   card.appendChild(rowsBox);
   const saveBtn = el("button", "btn gold", "حفظ الترتيب");
@@ -1761,6 +1763,9 @@ async function renderUi(view) {
 
   function paint() {
     clear(rowsBox);
+    const shownN = homeRows.filter(r => r.visible).length;
+    layoutCount.textContent = homeRows.length + " قسم · " + shownN + " ظاهر" +
+      (homeRows.length - shownN ? " · " + (homeRows.length - shownN) + " مخفي" : "");
     homeRows.forEach((r, i) => {
       const label = HOME_TOKENS.find(x => x.t === r.token);
       const rr = el("div", "row light");
@@ -1834,8 +1839,21 @@ async function renderUi(view) {
   /* ---- إعدادات الإعلانات ---- */
   const adsCard = el("div", "card");
   adsCard.appendChild(el("h2", null, "💰 إعدادات الإعلانات"));
+  const adsSummary = el("div", "muted");
+  adsCard.appendChild(adsSummary);
   const adsBox = el("div");
   adsCard.appendChild(adsBox);
+  function refreshAdsSummary() {
+    const names = [
+      ["ads_interstitialEnabled", "الشاشة الكاملة"],
+      ["ads_bannerEnabled", "البانر"],
+      ["ads_feedAdEnabled", "وسط المنشورات"],
+      ["ads_groupsAdEnabled", "المجموعات"],
+      ["ads_homeAnimEnabled", "حركة الرئيسية"]
+    ];
+    const on = names.filter(n => { const el2 = $("ads_" + n[0]); return el2 && el2.checked; }).map(n => n[1]);
+    adsSummary.textContent = on.length ? "مفعّل: " + on.join(" · ") : "كل الإعلانات مطفية.";
+  }
   view.appendChild(adsCard);
   const adsSave = el("button", "btn gold", "حفظ إعدادات الإعلانات");
   adsSave.style.marginTop = "10px";
@@ -1847,6 +1865,7 @@ async function renderUi(view) {
     const w = el("label", "check");
     const i = document.createElement("input");
     i.type = "checkbox"; i.id = "ads_" + key; i.checked = ads[key] !== undefined ? ads[key] !== false : def;
+    i.onchange = refreshAdsSummary;
     w.appendChild(i); w.appendChild(el("span", null, label));
     adsBox.appendChild(w);
   };
@@ -1875,6 +1894,7 @@ async function renderUi(view) {
   num("customRotateSeconds", "مدة تبديل الإعلانات المخصصة (ثانية)", 6, "من 4 حتى 20");
   txt("bannerUnitId", "معرّف وحدة البانر", "ca-app-pub-5606142224218961/8284495649");
   txt("nativeUnitId", "معرّف الوحدة الأصلية", "ca-app-pub-5606142224218961/5382169555");
+  refreshAdsSummary();
   adsSave.onclick = async () => {
     const unitOk = v => !v || /^ca-app-pub-[0-9]{16}\/[0-9]{10}$/.test(v);
     const bId = $("ads_bannerUnitId").value.trim();
@@ -1909,6 +1929,8 @@ async function renderUi(view) {
   const caCard = el("div", "card");
   caCard.appendChild(el("h2", null, "🎯 الإعلانات المخصصة"));
   caCard.appendChild(el("div", "muted", "صورة + رابط، كيبانو فالرئيسية فبلاصة «إعلان خاص». حد أقصى 8."));
+  const caCount = el("div", "muted");
+  caCard.appendChild(caCount);
   const caBox = el("div");
   caCard.appendChild(caBox);
   const addCa = el("button", "btn gold", "＋ إعلان مخصص");
@@ -1920,17 +1942,25 @@ async function renderUi(view) {
   })) : [];
   function paintAds() {
     clear(caBox);
+    const onN = customAds.filter(a => a.active).length;
+    caCount.textContent = customAds.length
+      ? customAds.length + " إعلان مخصص · " + onN + " نشط" + (customAds.length - onN ? " · " + (customAds.length - onN) + " مطفي" : "")
+      : "0 إعلان مخصص";
     if (!customAds.length) { caBox.appendChild(el("div", "empty", "ما كاين حتى إعلان مخصص.")); return; }
     customAds.forEach((a, i) => {
       const r = el("div", "row light");
+      const num = el("span", "badge info", String(i + 1));
+      num.style.cssText = "flex:none;min-width:26px;text-align:center;font-size:12.5px";
+      r.appendChild(num);
       const ring = el("div", "ring");
       if (safeUrl(a.imageUrl)) { const img = document.createElement("img"); img.src = a.imageUrl; img.alt = ""; ring.appendChild(img); }
       else ring.textContent = "🎯";
       r.appendChild(ring);
       const b = el("div", "body");
-      b.appendChild(el("div", "t1", a.title || a.imageUrl));
-      b.appendChild(el("div", "t2", a.linkUrl));
+      b.appendChild(el("div", "t1", a.title || "إعلان بلا عنوان"));
+      b.appendChild(el("div", "t2", a.linkUrl || "بلا رابط"));
       r.appendChild(b);
+      r.appendChild(el("span", "badge " + (a.active ? "on" : "off"), a.active ? "نشط" : "مطفي"));
       const cb = document.createElement("input");
       cb.type = "checkbox"; cb.checked = a.active; cb.style.width = "auto";
       cb.onchange = async () => {
