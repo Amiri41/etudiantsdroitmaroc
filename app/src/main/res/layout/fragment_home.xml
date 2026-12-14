@@ -17,6 +17,18 @@
         android:id="@+id/promoInclude"
         layout="@layout/view_home_promo" />
 
+    <!-- سطر صادق إلا كانت الأسطر من الكاش وقديمة أكثر من نهار (كيتعمر من DailyRefresh) -->
+    <TextView
+        android:id="@+id/tvStale"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center"
+        android:paddingTop="2dp"
+        android:paddingBottom="2dp"
+        android:textSize="11sp"
+        android:textColor="@color/text_secondary"
+        android:visibility="gone" />
+
     <!-- أسطر الرئيسية: الأقسام وأماكن الإعلانات، بالترتيب اللي كيجي من لوحة التحكم -->
     <androidx.swiperefreshlayout.widget.SwipeRefreshLayout
         android:id="@+id/swipeHome"

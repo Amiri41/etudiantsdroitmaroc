@@ -114,22 +114,34 @@ class SubjectDetailActivity : AppCompatActivity() {
                 if (e is CancellationException) throw e
             }
             // السيرفر غير إلا كان الكاش خاوي، ولا دازت المدة (5 دقايق) على آخر قراية
-            val key = "pdfs:${subjectId.orEmpty()}:${section.orEmpty()}"
+            val key = "subject:${subjectId.orEmpty()}:${section.orEmpty()}"
             // السيرفر غير إلا كان الكاش خاوي (أول تثبيت/شاشة ما تحلاتش) ولا إلا سحب المستخدم.
             // بلا تحديث أوتوماتيكي بالوقت.
             // تحديث صامت مرة فالنهار: حتى إلا كان الكاش عامر، كنقرو من السيرفر فالخلفية
-            val daily = !forceRefresh && com.etudiantsdroitmaroc.app.utils.DailyRefresh.claim(
-                this@SubjectDetailActivity, "subject:${subjectId.orEmpty()}:${section.orEmpty()}"
-            )
-            if (shown && !forceRefresh && !daily) { binding.swipePdfs.isRefreshing = false; return@launch }
+            val daily = !forceRefresh &&
+                com.etudiantsdroitmaroc.app.utils.DailyRefresh.claim(this@SubjectDetailActivity, key)
+            if (shown && !forceRefresh && !daily) {
+                binding.swipePdfs.isRefreshing = false
+                showStale(key)
+                return@launch
+            }
             forceRefresh = false
             try {
                 fetchAndRender(Source.SERVER)
+                com.etudiantsdroitmaroc.app.utils.DailyRefresh.markRefreshed(this@SubjectDetailActivity, key)
             } catch (e: Exception) {
                 if (e is CancellationException) throw e
                 if (!shown) Toast.makeText(this@SubjectDetailActivity, ErrorUtils.friendly(e), Toast.LENGTH_SHORT).show()
             }
+            showStale(key)
         }
+    }
+
+    /** سطر صادق إلا كان المعروض من الكاش وقديم أكثر من نهار، وإلا ما كتبينش والو */
+    private fun showStale(key: String) {
+        val line = com.etudiantsdroitmaroc.app.utils.DailyRefresh.staleLine(this, key)
+        binding.tvStale.text = line.orEmpty()
+        binding.tvStale.visibility = if (line == null) View.GONE else View.VISIBLE
     }
 
     private suspend fun fetchAndRender(source: Source): Boolean {

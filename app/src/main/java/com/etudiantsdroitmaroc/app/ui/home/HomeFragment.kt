@@ -94,6 +94,7 @@ class HomeFragment : Fragment() {
             // الأعداد الحقيقية للفصول كتوصل من بعد، وكتعمر السطر الباهت بلا ما تعاود الشاشة تترسم
             val counts = chapterCounts()
             if (counts.isNotEmpty()) rowsAdapter.updateSubtitles(sectionSubtitles(counts))
+            showStale()
             _binding?.swipeHome?.isRefreshing = false
         }
     }
@@ -279,10 +280,15 @@ class HomeFragment : Fragment() {
         val cached = db.collection("chapters").get(Source.CACHE).await()
         // السيرفر غير إلا كان الكاش خاوي، ولا إلا سحب المستخدم للأسفل
         val daily = !forceChapters && com.etudiantsdroitmaroc.app.utils.DailyRefresh.claim(
-            this@HomeFragment.requireContext(), "home:chapters"
+            this@HomeFragment.requireContext(), KEY_CHAPTERS
         )
-        val snap = if (cached.isEmpty || forceChapters || daily)
-            db.collection("chapters").get(Source.SERVER).await() else cached
+        val snap = if (cached.isEmpty || forceChapters || daily) {
+            db.collection("chapters").get(Source.SERVER).await().also {
+                com.etudiantsdroitmaroc.app.utils.DailyRefresh.markRefreshed(
+                    this@HomeFragment.requireContext(), KEY_CHAPTERS
+                )
+            }
+        } else cached
         snap.documents
             .mapNotNull { it.toObject(com.etudiantsdroitmaroc.app.data.model.Chapter::class.java) }
             .filter { it.active && it.section.isNotBlank() }
@@ -291,6 +297,13 @@ class HomeFragment : Fragment() {
     } catch (e: Exception) {
         if (e is CancellationException) throw e
         emptyMap()
+    }
+
+    /** سطر صادق إلا كانت الأسطر من الكاش وقديمة أكثر من نهار، وإلا ما كتبينش والو */
+    private fun showStale() {
+        val line = com.etudiantsdroitmaroc.app.utils.DailyRefresh.staleLine(requireContext(), KEY_CHAPTERS)
+        binding.tvStale.text = line.orEmpty()
+        binding.tvStale.visibility = if (line == null) View.GONE else View.VISIBLE
     }
 
     /** سطر قسم حسب المعرّف اللي كتحفظو لوحة التحكم */

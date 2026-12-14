@@ -16,6 +16,18 @@
         app:navigationIcon="@drawable/ic_back"
         app:navigationIconTint="@color/hdr_fg" />
 
+    <!-- سطر صادق إلا كان المعروض من الكاش وقديم أكثر من نهار (كيتعمر من DailyRefresh) -->
+    <TextView
+        android:id="@+id/tvStale"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center"
+        android:paddingTop="2dp"
+        android:paddingBottom="6dp"
+        android:textSize="11sp"
+        android:textColor="@color/text_secondary"
+        android:visibility="gone" />
+
     <TextView
         android:id="@+id/tvEmpty"
         android:layout_width="match_parent"
