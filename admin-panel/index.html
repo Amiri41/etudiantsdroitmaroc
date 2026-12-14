@@ -209,6 +209,7 @@
     <div class="nav-group">
       <div class="nav-group-title">النظام</div>
       <button class="nav-item" data-route="audit"><span class="ico">🩺</span><span>فحص البيانات</span></button>
+      <button class="nav-item" data-route="account"><span class="ico">🔐</span><span>حساب المدير</span></button>
     </div>
     <div class="side-foot">
       قراءات هاد الجلسة: <span class="num" id="readCount">0</span><br>
@@ -556,7 +557,7 @@ function row(opts) {
 }
 
 /* ---------------- التنقل ---------------- */
-const ROUTES = ["dashboard", "content", "videos", "pages", "ui", "notify", "forum", "promo", "reports", "audit"];
+const ROUTES = ["dashboard", "content", "videos", "pages", "ui", "notify", "forum", "promo", "reports", "audit", "account"];
 const state = {
   route: "dashboard",
   content: { section: null, chapter: null, subject: null, q: "" },
@@ -1973,6 +1974,77 @@ async function renderUi(view) {
   };
   paintAds();
 }
+/* ---------------- حساب المدير ---------------- */
+function renderAccount(view) {
+  setCrumb([{ label: "حساب المدير" }]);
+  const u = auth.currentUser;
+  const card = el("div", "card");
+  card.appendChild(el("h2", null, "🔐 حساب المدير"));
+  card.appendChild(el("div", "muted", "من هنا كتبدل كلمة سر اللوحة. كلمة السر كتدخل غير فهاد المتصفح، ما كتتسجلش فحتى بلاصة، وما كتتصيفطش لأي بريد. البريد الإلكتروني ديال الحساب ما كيتبدلش من هنا."));
+  const info = el("div", "muted");
+  info.textContent = "الحساب: " + ((u && u.email) || "—") + " · المعرّف: " + ((u && u.uid) || "—");
+  card.appendChild(info);
+
+  const mk = (key, label, ph) => {
+    card.appendChild(el("label", "f", label));
+    const i = document.createElement("input");
+    i.type = "password";
+    i.id = "f_" + key;
+    i.setAttribute("autocomplete", "new-password");
+    if (ph) i.placeholder = ph;
+    card.appendChild(i);
+    return i;
+  };
+  const cur = mk("accCur", "كلمة السر الحالية");
+  const nw = mk("accNew", "كلمة السر الجديدة", "6 حروف ولا أكثر");
+  const rep = mk("accRep", "تأكيد كلمة السر الجديدة");
+
+  const status = el("div", "muted");
+  status.style.marginTop = "10px";
+  const btn = el("button", "btn gold", "تغيير كلمة السر");
+  btn.style.marginTop = "10px";
+  card.appendChild(btn);
+  card.appendChild(status);
+  view.appendChild(card);
+
+  btn.onclick = async () => {
+    const c = cur.value, n = nw.value, r = rep.value;
+    const say = (msg, kind) => {
+      status.textContent = msg;
+      status.style.color = kind === "err" ? "#B83232" : "#177A46";
+    };
+    if (!c || !n || !r) { say("عمّر الحقول الثلاثة.", "err"); return; }
+    if (n.length < 6) { say("كلمة السر الجديدة خاصها 6 حروف ولا أكثر.", "err"); return; }
+    if (n !== r) { say("كلمة السر الجديدة والتأكيد ما متطابقينش.", "err"); return; }
+    if (!u || !u.email) { say("ما كاين حتى حساب مسجل.", "err"); return; }
+    btn.disabled = true;
+    say("جاري التحقق…", "ok");
+    try {
+      const cred = firebase.auth.EmailAuthProvider.credential(u.email, c);
+      await u.reauthenticateWithCredential(cred);
+      await u.updatePassword(n);
+      cur.value = ""; nw.value = ""; rep.value = "";
+      say("تبدلت كلمة السر ✅ دخل بها من المرة الجاية.", "ok");
+      toast("تبدلت كلمة السر ✅", "ok");
+    } catch (e) {
+      const code = (e && e.code) || "";
+      const map = {
+        "auth/wrong-password": "كلمة السر الحالية ماشي صحيحة.",
+        "auth/invalid-credential": "كلمة السر الحالية ماشي صحيحة.",
+        "auth/invalid-login-credentials": "كلمة السر الحالية ماشي صحيحة.",
+        "auth/weak-password": "كلمة السر الجديدة ضعيفة، زيد فيها حروف وأرقام.",
+        "auth/too-many-requests": "محاولات كثيرة. تسنى شوية وعاود.",
+        "auth/network-request-failed": "مشكل فالاتصال. عاود.",
+        "auth/requires-recent-login": "عاود المحاولة، الحساب خاصو دخول جديد."
+      };
+      say(map[code] || ("ما تبدلتش: " + ((e && e.message) || code)), "err");
+      nw.value = ""; rep.value = "";
+    } finally {
+      btn.disabled = false;
+    }
+  };
+}
+
 /* ---------------- الإشعارات والبانر ---------------- */
 const NOTIFY_WORKER_URL = "https://etudiants-notify.wamiri459.workers.dev";
 
@@ -2462,7 +2534,8 @@ async function renderAudit(view) {
 /* ---------------- التشغيل ---------------- */
 const RENDER = {
   dashboard: renderDashboard, content: renderContent, videos: renderVideos, pages: renderPages,
-  ui: renderUi, notify: renderNotify, forum: renderForum, promo: renderPromo, reports: renderReports, audit: renderAudit
+  ui: renderUi, notify: renderNotify, forum: renderForum, promo: renderPromo, reports: renderReports, audit: renderAudit,
+  account: renderAccount
 };
 
 function boot() {
