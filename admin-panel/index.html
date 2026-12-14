@@ -204,6 +204,7 @@
     </div>
     <div class="nav-group">
       <div class="nav-group-title">المجتمع</div>
+      <button class="nav-item" data-route="users"><span class="ico">👥</span><span>المستخدمون</span></button>
       <button class="nav-item" data-route="forum"><span class="ico">📌</span><span>منشورات المنتدى</span></button>
       <button class="nav-item" data-route="promo"><span class="ico">💼</span><span>طلبات الترويج</span><span class="nav-badge zero" id="badgePromo">0</span></button>
       <button class="nav-item" data-route="reports"><span class="ico">🚨</span><span>الإبلاغات</span><span class="nav-badge zero" id="badgeReports">0</span></button>
@@ -567,7 +568,7 @@ function row(opts) {
 }
 
 /* ---------------- التنقل ---------------- */
-const ROUTES = ["dashboard", "content", "videos", "pages", "ui", "notify", "forum", "promo", "reports", "audit", "account"];
+const ROUTES = ["dashboard", "content", "videos", "pages", "ui", "notify", "users", "forum", "promo", "reports", "audit", "account"];
 const state = {
   route: "dashboard",
   content: { section: null, chapter: null, subject: null, q: "" },
@@ -2611,10 +2612,133 @@ async function renderAudit(view) {
   view.appendChild(rules);
 }
 
+/* ---------------- المستخدمون ---------------- */
+async function renderUsers(view) {
+  setCrumb([{ label: "المستخدمون" }]);
+  const card = el("div", "card");
+  card.appendChild(el("h2", null, "👥 المستخدمون"));
+  const kpis = el("div", "grid kpis");
+  card.appendChild(kpis);
+  const kpi = (lbl) => {
+    const k = el("div", "kpi");
+    k.appendChild(el("div", "lbl", lbl));
+    const v = el("div", "val", "…");
+    k.appendChild(v);
+    kpis.appendChild(k);
+    return v;
+  };
+  const kTotal = kpi("المستخدمون");
+  const kEmail = kpi("عندهم إيميل مسجل");
+  const kSeen = kpi("فيهم آخر ظهور مسجل");
+  const kBanned = kpi("موقوفون");
+  const note = el("div", "muted", "«آخر ظهور مسجل» هو آخر قيمة مسجلة فوثيقة المستخدم. التطبيق كيسجل الحضور دابا فـ presence/{uid}، وهاد اللوحة ما كتقراهاش، يعني الرقم ماشي «دابا».");
+  note.style.fontSize = "12px";
+  card.appendChild(note);
+
+  const search = el("div", "searchbar");
+  const inp = document.createElement("input");
+  inp.type = "text";
+  inp.placeholder = "قلب بالسمية ولا الإيميل…";
+  search.appendChild(inp);
+  card.appendChild(search);
+
+  const listBox = el("div");
+  card.appendChild(listBox);
+  const moreBox = el("div");
+  card.appendChild(moreBox);
+  view.appendChild(card);
+  listBox.appendChild(el("div", "empty", "جاري التحميل…"));
+
+  let all = [], shown = 50, q = "";
+  try {
+    const snap = await db.collection("users").get();
+    countReads(snap.size);
+    snap.forEach(d => { const o = d.data() || {}; o._id = d.id; all.push(o); });
+  } catch (e) {
+    clear(listBox);
+    listBox.appendChild(el("div", "empty", "ما قدرناش نقراو المستخدمين: " + (e.message || e.code || "")));
+    kTotal.textContent = "—";
+    return;
+  }
+
+  all.sort((a, b) => (Number(b.lastSeen || 0) - Number(a.lastSeen || 0)) ||
+    String(a.name || "").localeCompare(String(b.name || ""), "ar"));
+
+  const withEmail = all.filter(u => u.email && String(u.email).trim()).length;
+  const withSeen = all.filter(u => Number(u.lastSeen || 0) > 0).length;
+  const refreshKpis = () => {
+    kTotal.textContent = String(all.length);
+    kEmail.textContent = String(withEmail);
+    kSeen.textContent = String(withSeen);
+    kBanned.textContent = String(all.filter(u => u.banned === true).length);
+  };
+  refreshKpis();
+
+  inp.oninput = () => { q = inp.value.trim().toLowerCase(); shown = 50; renderList(); };
+
+  function renderList() {
+    clear(listBox); clear(moreBox);
+    const list = q ? all.filter(u => (String(u.name || "") + " " + String(u.email || "")).toLowerCase().indexOf(q) >= 0) : all;
+    if (!list.length) { listBox.appendChild(el("div", "empty", "ما كاين حتى مستخدم بهاد البحث.")); return; }
+    const slice = list.slice(0, shown);
+    slice.forEach(u => {
+      const item = el("div", "audit-row");
+      if (u.photoUrl) {
+        const img = document.createElement("img");
+        img.src = u.photoUrl; img.alt = "";
+        img.style.cssText = "width:34px;height:34px;border-radius:50%;object-fit:cover;flex:none;background:#EEF2FA";
+        item.appendChild(img);
+      } else {
+        item.appendChild(el("div", "ico", (String(u.name || "?").trim().charAt(0) || "?")));
+      }
+      const body = el("div", "body");
+      const head = el("div");
+      head.appendChild(el("b", null, u.name || "(بلا سمية)"));
+      if (u.banned === true) {
+        const b = el("span", "badge warn", "موقوف");
+        b.style.marginRight = "8px";
+        head.appendChild(b);
+      }
+      body.appendChild(head);
+      const bits = [];
+      if (u.university) bits.push(u.university);
+      if (u.level) bits.push(u.level);
+      if (bits.length) body.appendChild(el("div", "items", bits.join(" · ")));
+      if (u.email && String(u.email).trim()) body.appendChild(el("div", "items", u.email));
+      const ls = Number(u.lastSeen || 0);
+      body.appendChild(el("div", "items", "آخر ظهور مسجل: " + (ls ? dateStr(ls) : "ما تسجلش")));
+      item.appendChild(body);
+      const acts = el("div", "btn-row");
+      const btn = el("button", "btn mini" + (u.banned === true ? "" : " danger"), u.banned === true ? "رفع الإيقاف" : "إيقاف");
+      btn.onclick = async () => {
+        if (u.banned !== true && !confirm("توقف " + (u.name || "هاد المستخدم") + "؟ ما غيبقاش يقدر يكتب فالمنتدى ولا يصيفط رسائل.")) return;
+        btn.disabled = true;
+        try {
+          if (u.banned === true) await db.collection("users").doc(u._id).update({ banned: false });
+          else await db.collection("users").doc(u._id).update({ banned: true, bannedAt: Date.now() });
+          u.banned = u.banned !== true;
+          toast(u.banned ? "توقف ✅" : "ترفع الإيقاف ✅", "ok");
+          refreshKpis();
+          renderList();
+        } catch (e) { toast("ما قدرناش: " + (e.message || e.code || ""), "err"); btn.disabled = false; }
+      };
+      acts.appendChild(btn);
+      item.appendChild(acts);
+      listBox.appendChild(item);
+    });
+    if (list.length > slice.length) {
+      const more = el("button", "btn mini", "عرض المزيد (" + (list.length - slice.length) + ")");
+      more.onclick = () => { shown += 50; renderList(); };
+      moreBox.appendChild(more);
+    }
+  }
+  renderList();
+}
+
 /* ---------------- التشغيل ---------------- */
 const RENDER = {
   dashboard: renderDashboard, content: renderContent, videos: renderVideos, pages: renderPages,
-  ui: renderUi, notify: renderNotify, forum: renderForum, promo: renderPromo, reports: renderReports, audit: renderAudit,
+  ui: renderUi, notify: renderNotify, users: renderUsers, forum: renderForum, promo: renderPromo, reports: renderReports, audit: renderAudit,
   account: renderAccount
 };
 
