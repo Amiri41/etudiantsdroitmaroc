@@ -22,6 +22,13 @@ class VideoRowAdapter(
     private val onClick: (VideoLesson) -> Unit
 ) : RecyclerView.Adapter<VideoRowAdapter.VH>() {
 
+    /** مشاهدات ومدة من YouTube Data API (كتجي فارغة إلا ما كانش المفتاح ولا ما جابتش الشبكة) */
+    var stats: Map<String, com.etudiantsdroitmaroc.app.utils.YouTubeStats.Stats> = emptyMap()
+        set(value) {
+            field = value
+            notifyDataSetChanged()
+        }
+
     inner class VH(val binding: ItemVideoRowBinding) : RecyclerView.ViewHolder(binding.root)
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): VH =
@@ -40,9 +47,15 @@ class VideoRowAdapter(
 
         b.tvVideoTitle.text = video.title
         b.tvChannel.text = channelName
-        b.tvMeta.text = ageLabel(video.createdAt)
 
-        val duration = video.duration.trim()
+        val st = stats[video.youtubeId]
+        val views = st?.let { com.etudiantsdroitmaroc.app.utils.YouTubeStats.formatViews(it.views) }.orEmpty()
+        val age = ageLabel(if (st != null && st.publishedAt > 0L) st.publishedAt else video.createdAt)
+        b.tvMeta.text = listOf(views, age).filter { it.isNotEmpty() }.joinToString(" · ")
+
+        // المدة: من الـ API إلا كانت، وإلا من خانة "duration" فالوثيقة، وإلا الشارة كتختفي
+        val fromApi = st?.let { com.etudiantsdroitmaroc.app.utils.YouTubeStats.formatDuration(it.durationSeconds) }.orEmpty()
+        val duration = fromApi.ifEmpty { video.duration.trim() }
         if (duration.isEmpty()) {
             b.tvDuration.visibility = View.GONE
         } else {

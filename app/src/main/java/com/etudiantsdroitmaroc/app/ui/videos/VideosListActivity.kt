@@ -77,7 +77,26 @@ class VideosListActivity : AppCompatActivity() {
         videos = list
         adapter.submitList(list)
         binding.tvEmpty.visibility = if (list.isEmpty()) View.VISIBLE else View.GONE
+        loadStats(list)
         return true
+    }
+
+    /**
+     * مشاهدات ومدة من YouTube Data API: الكاش المحلي أولا، والسيرفر غير لللي ناقص.
+     * إلا ما كانش المفتاح ولا الشبكة، البطاقات كتبقى بالعمر بلا مشاهدات.
+     */
+    private fun loadStats(list: List<VideoLesson>) {
+        val ids = list.map { it.youtubeId }.filter { it.isNotBlank() }
+        if (ids.isEmpty()) return
+        lifecycleScope.launch {
+            try {
+                adapter.stats = com.etudiantsdroitmaroc.app.utils.YouTubeStats.cached(this@VideosListActivity, ids)
+                val fresh = com.etudiantsdroitmaroc.app.utils.YouTubeStats.load(this@VideosListActivity, ids)
+                if (fresh.isNotEmpty()) adapter.stats = fresh
+            } catch (e: Exception) {
+                if (e is CancellationException) throw e
+            }
+        }
     }
 
     private fun openVideo(video: VideoLesson) {
