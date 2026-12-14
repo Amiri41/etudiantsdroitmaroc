@@ -13,16 +13,13 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.etudiantsdroitmaroc.app.databinding.ItemHomeSectionBinding
 import com.etudiantsdroitmaroc.app.databinding.ItemNavButtonBinding
-import com.etudiantsdroitmaroc.app.databinding.ItemPdfCardBinding
-import com.etudiantsdroitmaroc.app.ui.common.PdfCardState
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.File
 import java.io.FileOutputStream
 
 /**
- * فحص بصري فقط للشاشات اللي تعاودو فالستيل الجديد: كارط القسم فالرئيسية،
- * سطر الفصل، وكارط الملف بحالاتو (عادي / محمل / كيتحمل).
+ * فحص بصري فقط للشاشات اللي تعاودو فالستيل الجديد: كارط القسم فالرئيسية وسطر الفصل.
  * ما كيديرش تسجيل دخول، ما كيقراش Firestore، وما كيطلبش إعلانات: غير معطيات محلية.
  */
 @RunWith(AndroidJUnit4::class)
@@ -75,38 +72,6 @@ class RestyleRenderTest {
         return b.root
     }
 
-    private fun pdfCard(c: Context, title: String, meta: String, state: PdfCardState, progress: Int): View {
-        val b = ItemPdfCardBinding.inflate(LayoutInflater.from(c))
-        b.tvPdfTitle.text = title
-        b.tvPdfMeta.text = meta
-        val blue = ContextCompat.getColor(c, R.color.link_blue)
-        val green = ContextCompat.getColor(c, R.color.green)
-        val gold = ContextCompat.getColor(c, R.color.gold_brand)
-        when (state) {
-            PdfCardState.DOWNLOADED -> {
-                b.tvDownloadLabel.text = "تم التحميل"
-                b.tvDownloadLabel.setTextColor(green)
-                b.ivDownloadIcon.setImageResource(R.drawable.ic_check)
-                b.ivDownloadIcon.setColorFilter(green)
-                b.pbDownload.visibility = View.GONE
-            }
-            PdfCardState.DOWNLOADING -> {
-                b.tvDownloadLabel.text = "$progress%"
-                b.tvDownloadLabel.setTextColor(gold)
-                b.ivDownloadIcon.setColorFilter(gold)
-                b.pbDownload.visibility = View.VISIBLE
-                b.pbDownload.progress = progress
-            }
-            else -> {
-                b.tvDownloadLabel.text = "تحميل"
-                b.tvDownloadLabel.setTextColor(blue)
-                b.ivDownloadIcon.setColorFilter(blue)
-                b.pbDownload.visibility = View.GONE
-            }
-        }
-        return b.root
-    }
-
     @Test
     fun renderAll() {
         val sections = listOf(
@@ -127,11 +92,6 @@ class RestyleRenderTest {
                     "المدخل لدراسة الشريعة",
                     "علم الاجتماع القانوني"
                 ).forEach { root.addView(navCard(c, it)) }
-            }
-            shot("pdfs_$tag", night) { c, root ->
-                root.addView(pdfCard(c, "المحاضرة 1: مفهوم القانون وخصائص القاعدة القانونية", "2.4 م.ب · ملف PDF", PdfCardState.NONE, -1))
-                root.addView(pdfCard(c, "المحاضرة 2: مصادر القانون · التشريع والعرف", "1.8 م.ب · ملف PDF", PdfCardState.DOWNLOADED, -1))
-                root.addView(pdfCard(c, "ملخص المادة · مدخل لدراسة القانون", "0.9 م.ب · ملف PDF", PdfCardState.DOWNLOADING, 62))
             }
         }
     }

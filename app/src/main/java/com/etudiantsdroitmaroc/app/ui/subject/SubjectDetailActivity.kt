@@ -6,7 +6,7 @@ import android.view.View
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
-import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.GridLayoutManager
 import com.etudiantsdroitmaroc.app.R
 import com.etudiantsdroitmaroc.app.data.model.PdfDocument
 import com.etudiantsdroitmaroc.app.data.model.Subject
@@ -14,7 +14,6 @@ import com.etudiantsdroitmaroc.app.data.remote.PdfRepository
 import com.etudiantsdroitmaroc.app.databinding.ActivitySubjectDetailBinding
 import com.etudiantsdroitmaroc.app.ui.common.PdfCardAdapter
 import com.etudiantsdroitmaroc.app.ui.common.PdfCardItem
-import com.etudiantsdroitmaroc.app.ui.common.PdfCardState
 import com.etudiantsdroitmaroc.app.ui.pdf.PdfViewerActivity
 import com.etudiantsdroitmaroc.app.utils.AdManager
 import com.etudiantsdroitmaroc.app.utils.ErrorUtils
@@ -38,8 +37,6 @@ class SubjectDetailActivity : AppCompatActivity() {
     private lateinit var repository: PdfRepository
     private lateinit var adapter: PdfCardAdapter
     private val downloadedIds = mutableSetOf<String>()
-    private val downloadingIds = mutableSetOf<String>()
-    private val progressById = HashMap<String, Int>()
     private var pdfs: List<PdfDocument> = emptyList()
     private var lastPdfs: List<PdfDocument>? = null
     private var subjectId: String? = null
@@ -72,10 +69,15 @@ class SubjectDetailActivity : AppCompatActivity() {
                 pdfs.firstOrNull { it.id == card.id }?.let {
                     if (downloadedIds.contains(it.id)) openPdf(it) else downloadPdf(it)
                 }
+            },
+            onCoverMissing = { url ->
+                com.etudiantsdroitmaroc.app.utils.PdfCovers.markMissing(this, url)
             }
         )
-        // قائمة عمودية: كارط فكل صف، فيها الاسم والحجم وصف الأزرار
-        binding.rvPdfs.layoutManager = LinearLayoutManager(this)
+        // كارطات كحلين، جوج فالصف. فالسطوح الضيقة بزاف (أقل من 340dp) كنرجعو لواحد
+        // باش الاسم ما يتقصّش بزاف
+        val columns = if (resources.configuration.screenWidthDp < 340) 1 else 2
+        binding.rvPdfs.layoutManager = GridLayoutManager(this, columns)
         binding.rvPdfs.adapter = adapter
 
         load()
@@ -143,29 +145,31 @@ class SubjectDetailActivity : AppCompatActivity() {
     }
 
 
+    /**
+     * أغلفة الملف بالترتيب: اليدوي (coverImageUrl)، ومن بعد المشتق من معرّف الملف فـR2.
+     * كل رابط جربناه وما لقيناهش كيتسجل، فما كنعاودوش نطلبوه.
+     */
+    private fun coverUrlsFor(p: PdfDocument): List<String> {
+        val covers = com.etudiantsdroitmaroc.app.utils.PdfCovers
+        val list = ArrayList<String>(2)
+        val manual = p.coverImageUrl.trim()
+        if (manual.isNotEmpty() && !covers.isMissing(this, manual)) list.add(manual)
+        val derived = covers.derivedUrl(this, p.id)
+        if (derived.isNotBlank() && !covers.isMissing(this, derived)) list.add(derived)
+        return list
+    }
+
     private fun render() {
         adapter.submitList(pdfs.map { p ->
             val downloaded = downloadedIds.contains(p.id)
-            val state = when {
-                downloadingIds.contains(p.id) -> PdfCardState.DOWNLOADING
-                downloaded -> PdfCardState.DOWNLOADED
-                else -> PdfCardState.NONE
-            }
             PdfCardItem(
                 id = p.id,
                 title = p.title,
-                meta = metaLabel(p),
-                state = state,
-                progress = progressById[p.id] ?: -1
+                meta = sizeLabel(p) + if (downloaded) " · محمل" else "",
+                downloaded = downloaded,
+                coverUrls = coverUrlsFor(p)
             )
         })
-    }
-
-    /** سطر صغير تحت الاسم: الحجم، ونوع الرابط إلا كان خارجي */
-    private fun metaLabel(p: PdfDocument): String {
-        val size = sizeLabel(p)
-        val kind = if (p.linkOnly) "رابط خارجي" else "ملف PDF"
-        return if (size.isEmpty()) kind else "$size · $kind"
     }
 
     private fun downloadPdf(pdf: PdfDocument) {
@@ -185,24 +189,15 @@ class SubjectDetailActivity : AppCompatActivity() {
     }
 
     private fun doDownloadPdf(pdf: PdfDocument) {
-        if (!downloadingIds.add(pdf.id)) return
-        progressById[pdf.id] = -1
-        render()
-        val main = android.os.Handler(android.os.Looper.getMainLooper())
         lifecycleScope.launch {
-            val result = repository.downloadForOffline(pdf) { pct ->
-                progressById[pdf.id] = pct
-                main.post { adapter.updateProgress(pdf.id, pct) }
-            }
-            downloadingIds.remove(pdf.id)
-            progressById.remove(pdf.id)
+            Toast.makeText(this@SubjectDetailActivity, "جاري التحميل…", Toast.LENGTH_SHORT).show()
+            val result = repository.downloadForOffline(pdf)
             if (result.isSuccess) {
                 downloadedIds.add(pdf.id)
                 render()
                 Toast.makeText(this@SubjectDetailActivity, "تم التحميل ✅", Toast.LENGTH_SHORT).show()
                 com.etudiantsdroitmaroc.app.utils.ReviewHelper.recordPositiveAction(this@SubjectDetailActivity)
             } else {
-                render()
                 Toast.makeText(this@SubjectDetailActivity, "فشل التحميل، تأكد من الانترنت", Toast.LENGTH_SHORT).show()
             }
         }
