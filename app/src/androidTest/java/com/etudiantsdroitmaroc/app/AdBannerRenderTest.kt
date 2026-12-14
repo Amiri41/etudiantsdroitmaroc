@@ -60,6 +60,8 @@ class AdBannerRenderTest {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(ContextCompat.getColor(c, R.color.canvas))
             setPadding(dp(c, 8), dp(c, 8), dp(c, 8), dp(c, 8))
+            // التطبيق عربي RTL: بلا هاد السطر الصورة كتخرج معكوسة فالفحص
+            layoutDirection = View.LAYOUT_DIRECTION_RTL
         }
         build(c, root)
         val width = c.resources.displayMetrics.widthPixels
