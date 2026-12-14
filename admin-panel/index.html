@@ -1745,6 +1745,66 @@ let customAds = [];
 
 async function renderUi(view) {
   setCrumb([{ label: "الرئيسية والإعلانات" }]);
+
+  /* ---- بوابة النسخة (app_config/version): تحديث إجباري ---- */
+  const vCard = el("div", "card");
+  vCard.appendChild(el("h2", null, "🚦 بوابة النسخة — التحديث الإجباري"));
+  const vWarn = el("div", null, "⚠️ ما ترفعش هاد الرقم فوق النسخة اللي كاينة دابا فـ Google Play. إلا رفعتيه فوقها، كل طالب عندو النسخة القديمة غادي يتسد عليه التطبيق حتى ينزل التحديث الجديد من Play.");
+  vWarn.style.cssText = "background:#FDECEC;border:2px solid #B83232;color:#8E1F1F;font-weight:bold;border-radius:14px;padding:12px 14px;margin:8px 0 12px;line-height:1.8";
+  vCard.appendChild(vWarn);
+  const vNow = el("div", "muted", "جاري قراية القيمة الحالية…");
+  vCard.appendChild(vNow);
+  const vRef = el("div", "muted", "اللوحة ما كتقراش Google Play، فما كتقدرش تقول ليك شمن versionCode كاين دابا عند الطلبة. تأكد من Play Console قبل ما ترفع الرقم. فالريبو دابا: versionCode 51 · 1.3.102.");
+  vRef.style.fontSize = "12px";
+  vCard.appendChild(vRef);
+  const vBody = el("div", "body");
+  vBody.appendChild(el("div", "t1", "minVersionCode — أقل نسخة مسموحة"));
+  const vInp = document.createElement("input");
+  vInp.type = "number"; vInp.min = "0"; vInp.step = "1"; vInp.placeholder = "0";
+  vInp.style.cssText = "width:130px;margin-top:6px";
+  vBody.appendChild(vInp);
+  vBody.appendChild(el("div", "t2", "0 ولا خاوي = بلا بوابة (التطبيق كيدوز للجميع)."));
+  vCard.appendChild(vBody);
+  const mBody = el("div", "body");
+  mBody.style.marginTop = "10px";
+  mBody.appendChild(el("div", "t1", "رسالة شاشة الحجب (اختياري)"));
+  const vMsg = document.createElement("input");
+  vMsg.type = "text";
+  vMsg.placeholder = "خليها خاوية باش تبان الرسالة الافتراضية ديال التطبيق";
+  vMsg.style.marginTop = "6px";
+  mBody.appendChild(vMsg);
+  vCard.appendChild(mBody);
+  const vSave = el("button", "btn gold", "حفظ بوابة النسخة");
+  vSave.style.marginTop = "12px";
+  vCard.appendChild(vSave);
+  view.appendChild(vCard);
+
+  db.collection("app_config").doc("version").get().then(snap => {
+    countOne();
+    const d = snap.exists ? (snap.data() || {}) : {};
+    const cur = (typeof d.minVersionCode === "number" && isFinite(d.minVersionCode)) ? d.minVersionCode : 0;
+    vInp.value = String(cur);
+    vMsg.value = d.message || "";
+    vNow.textContent = snap.exists
+      ? ("القيمة الحالية: " + cur + (cur > 0 ? " (كيتمنع كل نسخة تحت " + cur + ")" : " (بلا بوابة)") + (d.message ? " · الرسالة: " + d.message : " · بلا رسالة مخصصة"))
+      : "ما كاينش وثيقة app_config/version — يعني ما كاين حتى حجب دابا.";
+  }).catch(e => { vNow.textContent = "ما قدرناش نقراو القيمة: " + (e.message || e.code || ""); });
+
+  vSave.onclick = async () => {
+    const raw = String(vInp.value || "").trim();
+    const n = raw === "" ? 0 : Number(raw);
+    if (!isFinite(n) || n < 0 || Math.floor(n) !== n) { toast("الرقم خاصو يكون عدد صحيح 0 ولا أكبر.", "err"); return; }
+    if (n > 0 && !confirm("غادي يتحبس كل من عندو نسخة تحت " + n + ". متأكد بلي النسخة " + n + " ولا أكبر كاينة دابا فـ Google Play؟")) return;
+    vSave.disabled = true;
+    try {
+      const msg = String(vMsg.value || "").trim();
+      await db.collection("app_config").doc("version").set({ minVersionCode: n, message: msg, updatedAt: Date.now() }, { merge: true });
+      toast("تحفظت ✅", "ok");
+      vNow.textContent = "القيمة الحالية: " + n + (n > 0 ? " (كيتمنع كل نسخة تحت " + n + ")" : " (بلا بوابة)") + (msg ? " · الرسالة: " + msg : " · بلا رسالة مخصصة");
+    } catch (e) { toast("ما قدرناش نحفظو: " + (e.message || e.code || ""), "err"); }
+    vSave.disabled = false;
+  };
+
   const card = el("div", "card");
   card.appendChild(el("h2", null, "🎛️ ترتيب الصفحة الرئيسية"));
   card.appendChild(el("div", "muted", "فعّل ✔ باش يبان القسم، ورتّب بالأسهم. المخفي كيتحيد والباقي كيتزحلق فبلاصتو."));
