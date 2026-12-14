@@ -109,16 +109,63 @@ class HomeFragment : Fragment() {
                 null
             }
             if (remote != null) {
-                val promo = Promo(
-                    title = remote.getString("title").orEmpty(),
-                    text = remote.getString("text").orEmpty(),
-                    imageUrl = remote.getString("imageUrl").orEmpty(),
-                    linkUrl = remote.getString("linkUrl").orEmpty(),
-                    active = remote.getBoolean("active") ?: false
-                )
-                renderPromo(promo)
+                val list = parsePromos(remote)
+                if (list.isEmpty()) {
+                    binding.promoInclude.promoCard.visibility = View.GONE
+                } else {
+                    renderNextPromo(list)
+                }
             }
         }
+    }
+
+    /**
+     * شكل الوثيقة app_config/home_promo:
+     *   items: [ { imageUrl, title, text, linkUrl, active } ]  (حتى 10)
+     * وإلا بقات الحقول القديمة (title/text/imageUrl/linkUrl/active) كنقروها كعنصر واحد.
+     * العناصر المطفية ولا الناقصة كيتخطاو.
+     */
+    private fun parsePromos(doc: com.google.firebase.firestore.DocumentSnapshot): List<Promo> {
+        val out = ArrayList<Promo>()
+        val raw = doc.get("items")
+        if (raw is List<*>) {
+            for (entry in raw) {
+                val map = entry as? Map<*, *> ?: continue
+                val promo = Promo(
+                    title = (map["title"] as? String).orEmpty(),
+                    text = (map["text"] as? String).orEmpty(),
+                    imageUrl = (map["imageUrl"] as? String).orEmpty(),
+                    linkUrl = (map["linkUrl"] as? String).orEmpty(),
+                    active = map["active"] as? Boolean ?: false
+                )
+                if (promo.active && promo.title.isNotBlank() && promo.linkUrl.isNotBlank()) out.add(promo)
+                if (out.size >= MAX_PROMOS) break
+            }
+        }
+        if (out.isEmpty()) {
+            val legacy = Promo(
+                title = doc.getString("title").orEmpty(),
+                text = doc.getString("text").orEmpty(),
+                imageUrl = doc.getString("imageUrl").orEmpty(),
+                linkUrl = doc.getString("linkUrl").orEmpty(),
+                active = doc.getBoolean("active") ?: false
+            )
+            if (legacy.active && legacy.title.isNotBlank() && legacy.linkUrl.isNotBlank()) out.add(legacy)
+        }
+        return out
+    }
+
+    /** كل مرة كتحل الرئيسية كيبان الإشهار اللي من بعد، بالترتيب، وكيدور */
+    private fun renderNextPromo(list: List<Promo>) {
+        if (list.isEmpty()) {
+            binding.promoInclude.promoCard.visibility = View.GONE
+            return
+        }
+        val prefs = requireContext().getSharedPreferences("home_prefs", android.content.Context.MODE_PRIVATE)
+        val stored = prefs.getInt(KEY_PROMO_INDEX, -1)
+        val next = if (stored + 1 >= list.size) 0 else stored + 1
+        prefs.edit().putInt(KEY_PROMO_INDEX, next).apply()
+        renderPromo(list[next])
     }
 
     private fun defaultPromo() = Promo(
@@ -372,6 +419,8 @@ class HomeFragment : Fragment() {
         /** قناة «شرح دروس القانون» على واتساب */
         const val WHATSAPP_CHANNEL_URL = "https://whatsapp.com/channel/0029Vb7ieLAGehEWRZ3cTq3X"
         const val KEY_PROMO_DISMISSED = "home_promo_dismissed"
+        const val KEY_PROMO_INDEX = "home_promo_index"
+        const val MAX_PROMOS = 10
     }
 
     override fun onDestroyView() {
