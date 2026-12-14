@@ -122,7 +122,12 @@ object EmojiPicker {
             onPick(emoji)
             saveRecent(activity, emoji)
         }
-        list.layoutManager = GridLayoutManager(activity, 8)
+        val glm = GridLayoutManager(activity, 8)
+        glm.spanSizeLookup = object : GridLayoutManager.SpanSizeLookup() {
+            override fun getSpanSize(position: Int): Int =
+                if (position in rows.indices && rows[position] is Row.Header) 8 else 1
+        }
+        list.layoutManager = glm
         list.adapter = adapter
         list.itemAnimator = null
 
@@ -191,13 +196,9 @@ object EmojiPicker {
 
         override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) {
             when (val row = rows[position]) {
-                is Row.Header -> (holder as HeaderVH).tv.apply {
-                    text = row.title
-                    (layoutParams as? GridLayoutManager.LayoutParams)?.spanSize = 8
-                }
+                is Row.Header -> (holder as HeaderVH).tv.apply { text = row.title }
                 is Row.Emoji -> (holder as EmojiVH).tv.apply {
                     text = row.emoji
-                    (layoutParams as? GridLayoutManager.LayoutParams)?.spanSize = 1
                     setOnClickListener { onPick(row.emoji) }
                 }
             }
