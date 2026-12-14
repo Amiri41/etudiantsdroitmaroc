@@ -4,7 +4,7 @@ service cloud.firestore {
 
     // الأدمين (نفس المعرّف لي فـ لوحة التحكم)
     function isAdmin() {
-      return request.auth != null && (request.auth.uid == "pndM3rNT9DRVCPxODaHFFnBO9jU2" || request.auth.uid == "zcSE6F8cMTM68kgKHM1SrH5KnX33");
+      return request.auth != null && request.auth.uid == "zcSE6F8cMTM68kgKHM1SrH5KnX33";
     }
 
     // عداد (likes/comments) يقدر يتبدل غير بـ +1 ولا -1 من طرف شي واحد آخر
@@ -25,7 +25,7 @@ service cloud.firestore {
     }
 
     match /debug_logs/{logId} {
-      allow read: if request.auth != null && (request.auth.uid == "pndM3rNT9DRVCPxODaHFFnBO9jU2" || request.auth.uid == "zcSE6F8cMTM68kgKHM1SrH5KnX33");
+      allow read: if request.auth != null && request.auth.uid == "zcSE6F8cMTM68kgKHM1SrH5KnX33";
       allow create: if request.auth != null &&
         request.resource.data.uid == request.auth.uid &&
         request.resource.data.keys().hasOnly(['uid', 'trace', 'timestamp', 'device']) &&
@@ -34,16 +34,16 @@ service cloud.firestore {
 
     match /pages/{pageId} {
       allow read: if true;
-      allow write: if request.auth != null && (request.auth.uid == "pndM3rNT9DRVCPxODaHFFnBO9jU2" || request.auth.uid == "zcSE6F8cMTM68kgKHM1SrH5KnX33");
+      allow write: if request.auth != null && request.auth.uid == "zcSE6F8cMTM68kgKHM1SrH5KnX33";
     }
 
     match /subjects/{subjectId} {
       allow read: if true;
-      allow write: if request.auth != null && (request.auth.uid == "pndM3rNT9DRVCPxODaHFFnBO9jU2" || request.auth.uid == "zcSE6F8cMTM68kgKHM1SrH5KnX33");
+      allow write: if request.auth != null && request.auth.uid == "zcSE6F8cMTM68kgKHM1SrH5KnX33";
 
       match /pdfs/{pdfId} {
         allow read: if true;
-        allow write: if request.auth != null && (request.auth.uid == "pndM3rNT9DRVCPxODaHFFnBO9jU2" || request.auth.uid == "zcSE6F8cMTM68kgKHM1SrH5KnX33");
+        allow write: if request.auth != null && request.auth.uid == "zcSE6F8cMTM68kgKHM1SrH5KnX33";
       }
     }
 
@@ -108,7 +108,7 @@ service cloud.firestore {
     // إبلاغات عن محتوى/مستخدمين - أي مستخدم يقدر يبعت إبلاغ، وغير الأدمين يقدر يشوفهم ويديرهم
     match /reports/{reportId} {
       allow create: if request.auth != null && request.auth.uid == request.resource.data.reporterUid;
-      allow read, update, delete: if request.auth != null && (request.auth.uid == "pndM3rNT9DRVCPxODaHFFnBO9jU2" || request.auth.uid == "zcSE6F8cMTM68kgKHM1SrH5KnX33");
+      allow read, update, delete: if request.auth != null && request.auth.uid == "zcSE6F8cMTM68kgKHM1SrH5KnX33";
     }
 
     match /chat_threads/{threadId} {
@@ -159,35 +159,35 @@ service cloud.firestore {
     // بانر/إعلان تحكم من الأدمين، يبان للمستخدمين ملي يحلو التطبيق
     match /app_announcement/{docId} {
       allow read: if true;
-      allow write: if request.auth != null && (request.auth.uid == "pndM3rNT9DRVCPxODaHFFnBO9jU2" || request.auth.uid == "zcSE6F8cMTM68kgKHM1SrH5KnX33");
+      allow write: if request.auth != null && request.auth.uid == "zcSE6F8cMTM68kgKHM1SrH5KnX33";
     }
 
     // فيديوهات تعليمية (يوتيوب) كيتحكم فيها الأدمين
     match /videos/{videoId} {
       allow read: if true;
-      allow write: if request.auth != null && (request.auth.uid == "pndM3rNT9DRVCPxODaHFFnBO9jU2" || request.auth.uid == "zcSE6F8cMTM68kgKHM1SrH5KnX33");
+      allow write: if request.auth != null && request.auth.uid == "zcSE6F8cMTM68kgKHM1SrH5KnX33";
     }
 
     // فصول ديناميكية (خاص بـ private/public)
     match /chapters/{chapterId} {
       allow read: if true;
-      allow write: if request.auth != null && (request.auth.uid == "pndM3rNT9DRVCPxODaHFFnBO9jU2" || request.auth.uid == "zcSE6F8cMTM68kgKHM1SrH5KnX33");
+      allow write: if request.auth != null && request.auth.uid == "zcSE6F8cMTM68kgKHM1SrH5KnX33";
     }
 
     match /videoChapters/{chapterId} {
       allow read: if true;
-      allow write: if request.auth != null && (request.auth.uid == "pndM3rNT9DRVCPxODaHFFnBO9jU2" || request.auth.uid == "zcSE6F8cMTM68kgKHM1SrH5KnX33");
+      allow write: if request.auth != null && request.auth.uid == "zcSE6F8cMTM68kgKHM1SrH5KnX33";
     }
 
     match /videoSubjects/{subjectId} {
       allow read: if true;
-      allow write: if request.auth != null && (request.auth.uid == "pndM3rNT9DRVCPxODaHFFnBO9jU2" || request.auth.uid == "zcSE6F8cMTM68kgKHM1SrH5KnX33");
+      allow write: if request.auth != null && request.auth.uid == "zcSE6F8cMTM68kgKHM1SrH5KnX33";
     }
 
     // إعدادات ظهور الأقسام الرئيسية
     match /app_config/{docId} {
       allow read: if true;
-      allow write: if request.auth != null && (request.auth.uid == "pndM3rNT9DRVCPxODaHFFnBO9jU2" || request.auth.uid == "zcSE6F8cMTM68kgKHM1SrH5KnX33");
+      allow write: if request.auth != null && request.auth.uid == "zcSE6F8cMTM68kgKHM1SrH5KnX33";
     }
 
     // مجموعات المنتدى (بحال مجموعات واتساب) - كل واحد يقدر ينشئ، منشئها هو الأدمين ديالها
