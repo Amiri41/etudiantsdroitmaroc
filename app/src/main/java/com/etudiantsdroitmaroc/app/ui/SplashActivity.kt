@@ -12,6 +12,8 @@ import android.view.View
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.updatePadding
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.launch
 import android.view.animation.OvershootInterpolator
 import androidx.appcompat.app.AppCompatActivity
 import com.etudiantsdroitmaroc.app.R
@@ -107,6 +109,28 @@ class SplashActivity : AppCompatActivity() {
     private fun navigateOnce() {
         if (navigated || isFinishing || isDestroyed) return
         navigated = true
+        // بوّابة النسخة: إلا كانت النسخة قديمة كنوقفو هنا. إلا فشلت القراية (كوطا، شبكة،
+        // قيمة ناقصة) كنكملو عادي: الطالب ما كيتقفلش عليه التطبيق.
+        androidx.lifecycle.lifecycleScope.launch {
+            val gate = try {
+                com.etudiantsdroitmaroc.app.utils.VersionGate.check(this@SplashActivity)
+            } catch (_: Throwable) {
+                null
+            }
+            if (isFinishing || isDestroyed) return@launch
+            if (gate != null) {
+                startActivity(
+                    Intent(this@SplashActivity, VersionGateActivity::class.java)
+                        .putExtra(VersionGateActivity.EXTRA_MESSAGE, gate.message)
+                )
+                finish()
+                return@launch
+            }
+            goNext()
+        }
+    }
+
+    private fun goNext() {
         val isLoggedIn = FirebaseAuth.getInstance().currentUser != null
         val destination = when {
             isLoggedIn -> MainActivity::class.java

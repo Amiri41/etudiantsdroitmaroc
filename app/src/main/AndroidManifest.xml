@@ -45,6 +45,11 @@
             android:exported="false" />
 
         <activity
+            android:name=".ui.VersionGateActivity"
+            android:exported="false"
+            android:excludeFromRecents="true" />
+
+        <activity
             android:name=".ui.MainActivity"
             android:exported="false" />
 

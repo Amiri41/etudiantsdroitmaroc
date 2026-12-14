@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- شاشة «خاصك تحديث»: كتاخد الشاشة كاملة، ما كتتسدش، وفيها زر واحد لـGoogle Play -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/gateRoot"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/bg_header_folded"
+    android:gravity="center"
+    android:orientation="vertical"
+    android:paddingStart="28dp"
+    android:paddingEnd="28dp">
+
+    <TextView
+        android:id="@+id/tvGateBadge"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:background="@drawable/bg_post_pill"
+        android:backgroundTint="@color/gold"
+        android:paddingStart="12dp"
+        android:paddingTop="4dp"
+        android:paddingEnd="12dp"
+        android:paddingBottom="4dp"
+        android:text="تحديث مطلوب"
+        android:textColor="@color/navy"
+        android:textSize="11sp"
+        android:textStyle="bold" />
+
+    <TextView
+        android:id="@+id/tvGateTitle"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="18dp"
+        android:gravity="center"
+        android:text="خاصك تحديث التطبيق"
+        android:textColor="@color/hdr_fg"
+        android:textSize="23sp"
+        android:textStyle="bold" />
+
+    <TextView
+        android:id="@+id/tvGateBody"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+        android:gravity="center"
+        android:lineSpacingExtra="5dp"
+        android:text="كاينة نسخة جديدة فيها إصلاحات مهمة. حدّث التطبيق من Google Play باش تكمل."
+        android:textColor="@color/hdr_fg"
+        android:textSize="14.5sp" />
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/btnGateUpdate"
+        android:layout_width="match_parent"
+        android:layout_height="52dp"
+        android:layout_marginTop="26dp"
+        android:backgroundTint="@color/gold"
+        android:text="حدّث من Google Play"
+        android:textAllCaps="false"
+        android:textColor="@color/navy"
+        android:textSize="16sp"
+        android:textStyle="bold"
+        app:cornerRadius="14dp" />
+</LinearLayout>

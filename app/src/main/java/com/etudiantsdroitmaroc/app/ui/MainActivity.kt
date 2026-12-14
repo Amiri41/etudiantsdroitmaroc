@@ -181,6 +181,8 @@ class MainActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         com.etudiantsdroitmaroc.app.utils.ReviewPrompt.onAppUsed(this)
+        // تحديث مرن من Google Play (زيادة على بوابة Firestore): كيبان غير إلا كانت النسخة من Play
+        com.etudiantsdroitmaroc.app.utils.InAppUpdate.check(this)
         // إعدادات الإعلانات كتتحدث عند الرجوع للتطبيق بفاصل 10 دقايق (قراية وحدة كل مرة)،
         // باش إعلان جديد يبان بلا ما يعاود يحل التطبيق، وبلا ما ناكلو الكوطا
         if (com.etudiantsdroitmaroc.app.utils.ReadThrottle.shouldHitServer(
