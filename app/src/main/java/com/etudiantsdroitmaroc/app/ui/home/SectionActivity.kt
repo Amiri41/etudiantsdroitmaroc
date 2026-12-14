@@ -116,6 +116,10 @@ class SectionActivity : AppCompatActivity() {
             } catch (e: Exception) {
                 if (e is CancellationException) throw e
             }
+            // السيرفر غير إلا كان الكاش خاوي، ولا دازت المدة (5 دقايق) على آخر قراية
+            val key = "section:$section:${chapterId.orEmpty()}"
+            val fresh = com.etudiantsdroitmaroc.app.utils.ReadThrottle.shouldHitServer(key)
+            if (shown && !fresh) return@launch
             try {
                 fetchAndRender(Source.SERVER)
             } catch (e: Exception) {

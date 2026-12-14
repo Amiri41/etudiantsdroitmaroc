@@ -80,6 +80,8 @@ class MainActivity : AppCompatActivity() {
     /** إلا الأدمين وقف الحساب: كنخرجو المستعمل ونرجعوه لصفحة الدخول */
     private fun checkNotBanned() {
         val user = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser ?: return
+        // قراية وحدة كل 10 دقايق بركة: هاد الفحص كان كيقرا وثيقة المستعمل فكل فتحة للتطبيق
+        if (!com.etudiantsdroitmaroc.app.utils.ReadThrottle.shouldHitServer("banned:${user.uid}", 10 * 60 * 1000L)) return
         com.google.firebase.firestore.FirebaseFirestore.getInstance()
             .collection("users").document(user.uid)
             .get(com.google.firebase.firestore.Source.SERVER)

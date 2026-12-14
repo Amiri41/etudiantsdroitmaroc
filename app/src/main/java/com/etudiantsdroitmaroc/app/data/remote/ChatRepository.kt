@@ -464,11 +464,24 @@ class ChatRepository {
         } catch (_: Exception) { }
     }
 
+    /**
+     * مجموع غير المقروء. كيتنادى من onResume ديال MainActivity، فما خاصوش يقرا
+     * كل المحادثات من السيرفر فكل مرة: الكاش أولا، والسيرفر مرة فالدقيقة بركة.
+     */
     suspend fun getTotalUnreadCount(): Int {
         return try {
-            val snapshot = firestore.collection("chat_threads")
+            val key = "unread:$myUid"
+            val source = if (com.etudiantsdroitmaroc.app.utils.ReadThrottle.shouldHitServer(key, 60_000L))
+                com.google.firebase.firestore.Source.SERVER
+            else com.google.firebase.firestore.Source.CACHE
+            val query = firestore.collection("chat_threads")
                 .whereArrayContains("participantUids", myUid)
-                .getFast()
+            val snapshot = try {
+                query.get(source).await()
+            } catch (e: Exception) {
+                if (e is kotlinx.coroutines.CancellationException) throw e
+                if (source == com.google.firebase.firestore.Source.CACHE) query.get().await() else throw e
+            }
             snapshot.toObjects<ChatThread>().sumOf { (it.unreadCounts[myUid] ?: 0L).toInt() }
         } catch (e: Exception) {
             if (e is kotlinx.coroutines.CancellationException) throw e
