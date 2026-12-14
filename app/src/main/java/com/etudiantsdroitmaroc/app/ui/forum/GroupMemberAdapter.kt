@@ -10,8 +10,8 @@ import com.etudiantsdroitmaroc.app.databinding.ItemGroupMemberBinding
 
 class GroupMemberAdapter(
     private var members: List<UserProfile>,
-    private val onRemove: (UserProfile) -> Unit,
-    private val onLongPress: ((UserProfile) -> Unit)? = null
+    /** النقر على العضو كيحل شيت الأفعال (بروفيل، أدمن، إزالة، حظر) */
+    private val onMemberClick: (UserProfile) -> Unit
 ) : RecyclerView.Adapter<GroupMemberAdapter.VH>() {
 
     /** معرّفات الأدمينات: باش الشارة تبان حداهم */
@@ -40,11 +40,8 @@ class GroupMemberAdapter(
         // الخط الرقيق بين الأعضاء، وما كاينش واحد تحت آخر عضو
         holder.binding.vDivider.visibility =
             if (position == itemCount - 1) android.view.View.GONE else android.view.View.VISIBLE
-        holder.binding.btnRemoveMember.setOnClickListener { onRemove(member) }
-        holder.binding.root.setOnLongClickListener {
-            onLongPress?.invoke(member)
-            onLongPress != null
-        }
+        holder.binding.root.setOnClickListener { onMemberClick(member) }
+        holder.binding.btnMemberMore.setOnClickListener { onMemberClick(member) }
     }
 
     override fun getItemCount() = members.size

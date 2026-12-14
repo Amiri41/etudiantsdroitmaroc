@@ -50,11 +50,7 @@ class GroupSettingsActivity : AppCompatActivity() {
         // ما كاينش بحث فهاد الشاشة
         binding.header.btnHeaderSearch.visibility = android.view.View.GONE
 
-        memberAdapter = GroupMemberAdapter(
-            emptyList(),
-            onRemove = { member -> confirmRemoveMember(member) },
-            onLongPress = { member -> confirmPromote(member) }
-        )
+        memberAdapter = GroupMemberAdapter(emptyList()) { member -> showMemberSheet(member) }
         binding.rvMembers.layoutManager = LinearLayoutManager(this)
         binding.rvMembers.adapter = memberAdapter
 
@@ -151,7 +147,92 @@ class GroupSettingsActivity : AppCompatActivity() {
         }
     }
 
-    /** ترقية عضو لأدمين (ضغطة طويلة على الاسم) */
+    /**
+     * شيت أفعال العضو: بروفيل، إضافة كأدمن، إزالة، حظر نهائي.
+     * كل فعل كيبان ولا كيتخبى حسب وثيقة المجموعة: الأدمينات، المالك، وراس المستعمل.
+     */
+    private fun showMemberSheet(member: UserProfile) {
+        lifecycleScope.launch {
+            val group = try {
+                repository.getGroup(groupId)
+            } catch (e: Exception) {
+                if (e is kotlinx.coroutines.CancellationException) throw e
+                null
+            }
+            val myUid = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.uid.orEmpty()
+            if (group == null) {
+                GroupMemberSheet.show(
+                    this@GroupSettingsActivity, member,
+                    isMemberAdmin = false, viewerIsAdmin = false,
+                    isSelf = member.uid == myUid, isOwner = false,
+                    onProfile = { openMemberProfile(member) },
+                    onPromote = {}, onRemove = {}, onBlock = {},
+                    onReport = { reportMember(member) }
+                )
+                return@launch
+            }
+            val isMemberAdmin = group.creatorUid == member.uid || group.adminUids.contains(member.uid)
+            GroupMemberSheet.show(
+                this@GroupSettingsActivity, member,
+                isMemberAdmin = isMemberAdmin,
+                viewerIsAdmin = repository.isGroupAdmin(group),
+                isSelf = member.uid == myUid,
+                isOwner = member.uid == group.creatorUid,
+                onProfile = { openMemberProfile(member) },
+                onPromote = { confirmPromote(member) },
+                onRemove = { confirmRemoveMember(member) },
+                onBlock = { confirmBlockMember(member) },
+                onReport = { reportMember(member) }
+            )
+        }
+    }
+
+    /** الإبلاغ: كيمشي لنفس مسار الإبلاغ اللي فالتطبيق (نافذة الأسباب + تسجيل البلاغ) */
+    private fun reportMember(member: UserProfile) {
+        com.etudiantsdroitmaroc.app.ui.moderation.ReportDialog.show(
+            this, lifecycleScope,
+            targetType = "user",
+            targetId = member.uid,
+            targetOwnerUid = member.uid,
+            targetOwnerName = member.name,
+            targetPath = "users/${member.uid}"
+        )
+    }
+
+    private fun openMemberProfile(member: UserProfile) {
+        startActivity(
+            android.content.Intent(this, com.etudiantsdroitmaroc.app.ui.userprofile.UserProfileActivity::class.java)
+                .putExtra("uid", member.uid)
+        )
+    }
+
+    /** حظر نهائي: كيتحيد من المجموعة وكيتحظر من التطبيق كامل، بتأكيد */
+    private fun confirmBlockMember(member: UserProfile) {
+        com.etudiantsdroitmaroc.app.ui.common.AppDialog.Builder(this)
+            .setTitle("حظر نهائي")
+            .setMessage("غادي يتحيد ${member.name} من المجموعة ويتحظر من التطبيق: ما غاديش يشوف منشوراتك ولا يقدر يصيفط ليك. هادشي ما كاينش فيه رجوع.")
+            .setPositiveButton("حظر نهائي") { _, _ ->
+                lifecycleScope.launch {
+                    try {
+                        com.etudiantsdroitmaroc.app.data.remote.ChatRepository().blockUser(member.uid)
+                        repository.removeMember(groupId, member.uid)
+                        Toast.makeText(this@GroupSettingsActivity, "تحظر وتحيّد من المجموعة", Toast.LENGTH_SHORT).show()
+                        loadMembers()
+                    } catch (e: Exception) {
+                        if (e is kotlinx.coroutines.CancellationException) throw e
+                        Toast.makeText(
+                            this@GroupSettingsActivity,
+                            com.etudiantsdroitmaroc.app.utils.ErrorUtils.friendly(e),
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    }
+                }
+            }
+            .setNegativeButton("إلغاء", null)
+            .show()
+    }
+
+    /** ترقية عضو لأدمين (من شيت الأفعال) */
     private fun confirmPromote(member: UserProfile) {
         com.etudiantsdroitmaroc.app.ui.common.AppDialog.Builder(this)
             .setTitle("ترقية لأدمين")
@@ -232,8 +313,8 @@ class GroupSettingsActivity : AppCompatActivity() {
 
     private fun confirmRemoveMember(member: UserProfile) {
         com.etudiantsdroitmaroc.app.ui.common.AppDialog.Builder(this)
-            .setTitle("حظر العضو")
-            .setMessage("هل تريد إزالة ${member.name} من المجموعة؟")
+            .setTitle("إزالة من المجموعة")
+            .setMessage("غادي يتحيد ${member.name} من المجموعة وماغاديش يقدر يقرا ولا يكتب فيها. تقدر تعاود تضيفو من بعد. واش متأكد؟")
             .setPositiveButton("إزالة") { _, _ ->
                 lifecycleScope.launch {
                     repository.removeMember(groupId, member.uid)

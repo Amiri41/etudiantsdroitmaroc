@@ -12,6 +12,9 @@
         android:layoutDirection="rtl"
         android:orientation="horizontal"
         android:gravity="center_vertical"
+        android:clickable="true"
+        android:focusable="true"
+        android:background="?attr/selectableItemBackground"
         android:minHeight="56dp"
         android:paddingTop="8dp"
         android:paddingBottom="8dp">
@@ -54,23 +57,15 @@
             android:layout_height="1dp"
             android:layout_weight="1" />
 
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnRemoveMember"
-            style="@style/Widget.MaterialComponents.Button.TextButton"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:minWidth="0dp"
-            android:paddingStart="8dp"
-            android:paddingEnd="8dp"
-            android:text="حظر"
-            android:textAllCaps="false"
-            android:textColor="@color/red_accent"
-            android:textSize="11sp"
-            app:icon="@drawable/ic_block"
-            app:iconGravity="textStart"
-            app:iconPadding="4dp"
-            app:iconSize="13dp"
-            app:iconTint="@color/red_accent" />
+        <ImageView
+            android:id="@+id/btnMemberMore"
+            android:layout_width="34dp"
+            android:layout_height="34dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="أفعال العضو"
+            android:padding="7dp"
+            android:src="@drawable/ic_more_vert"
+            app:tint="@color/icon_muted" />
     </LinearLayout>
 
     <View
