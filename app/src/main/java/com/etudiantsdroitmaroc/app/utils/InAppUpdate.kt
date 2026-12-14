@@ -29,7 +29,10 @@ object InAppUpdate {
                     val inProgress = availability == UpdateAvailability.DEVELOPER_TRIGGERED_UPDATE_IN_PROGRESS
                     val available = availability == UpdateAvailability.UPDATE_AVAILABLE
                     if ((available || inProgress) && info.isUpdateTypeAllowed(options)) {
-                        manager.startUpdateFlowForResult(info, options, activity, REQUEST_CODE)
+                        @Suppress("DEPRECATION")
+                        manager.startUpdateFlowForResult(
+                            info, AppUpdateType.FLEXIBLE, activity, REQUEST_CODE
+                        )
                     }
                 } catch (_: Exception) {
                     // ما نديرو والو: البوابة ديال Firestore كتفرض التحديث من جهة أخرى
