@@ -166,6 +166,29 @@ class ForumFeedAdapter(
         if (post.imageUrl.isNotEmpty()) {
             views.imageCard.visibility = android.view.View.VISIBLE
             com.etudiantsdroitmaroc.app.utils.ImageLoader.loadNatural(views.ivPostImage, post.imageUrl)
+            // الضغط المطول = تصوير الصورة فالمعرض
+            views.imageCard.setOnLongClickListener {
+                if (com.etudiantsdroitmaroc.app.utils.ImageSaver.needsPermission(context)) {
+                    val viewer = android.content.Intent(
+                        context,
+                        com.etudiantsdroitmaroc.app.ui.common.ImageFullscreenActivity::class.java
+                    )
+                    viewer.putExtra("url", post.imageUrl)
+                    viewer.putExtra("autoSave", true)
+                    context.startActivity(viewer)
+                } else {
+                    android.widget.Toast.makeText(
+                        context, "كنصورو الصورة…", android.widget.Toast.LENGTH_SHORT
+                    ).show()
+                    com.etudiantsdroitmaroc.app.utils.ImageSaver.save(context, post.imageUrl) { ok, msg ->
+                        android.widget.Toast.makeText(
+                            context, msg,
+                            if (ok) android.widget.Toast.LENGTH_SHORT else android.widget.Toast.LENGTH_LONG
+                        ).show()
+                    }
+                }
+                true
+            }
             views.imageCard.setOnClickListener {
                 if (postLink.isNotEmpty()) {
                     com.etudiantsdroitmaroc.app.utils.LinkOpener.open(context, postLink)

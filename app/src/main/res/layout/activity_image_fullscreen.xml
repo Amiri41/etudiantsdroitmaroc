@@ -27,6 +27,19 @@
         android:src="@drawable/ic_close"
         app:tint="#FFFFFF" />
 
+    <ImageView
+        android:id="@+id/btnSave"
+        android:layout_width="38dp"
+        android:layout_height="38dp"
+        android:layout_gravity="top|start"
+        android:layout_marginTop="14dp"
+        android:layout_marginStart="14dp"
+        android:background="@drawable/bg_close_circle"
+        android:contentDescription="تصوير الصورة"
+        android:padding="9dp"
+        android:src="@drawable/ic_download"
+        app:tint="#FFFFFF" />
+
     <TextView
         android:id="@+id/tvZoomHint"
         android:layout_width="wrap_content"
