@@ -626,6 +626,29 @@ function _whereClause(filters) {
   const [f, v] = filters[0];
   return { fieldFilter: { field: { fieldPath: f }, op: "EQUAL", value: { stringValue: String(v) } } };
 }
+/* عدّاد على مستوى المجموعة كاملة (collection group): قراية وحدة لكل ~1000 وثيقة.
+   كنستعملوه لعدد الملفات، بدل ما نحسبو كل مادة بوحدها. */
+async function countGroup(collectionId) {
+  const url = "https://firestore.googleapis.com/v1/projects/etudiants-droit-maroc/databases/(default)/documents:runAggregationQuery?key=" + encodeURIComponent(firebaseConfig.apiKey);
+  const headers = { "Content-Type": "application/json" };
+  try {
+    if (auth.currentUser) {
+      const tok = await auth.currentUser.getIdToken();
+      if (tok) headers.Authorization = "Bearer " + tok;
+    }
+  } catch (e) {}
+  try {
+    const res = await fetch(url, { method: "POST", headers, body: JSON.stringify({
+      structuredAggregationQuery: { structuredQuery: { from: [{ collectionId: collectionId, allDescendants: true }] }, aggregations: [{ alias: "c", count: {} }] }
+    }) });
+    countOne();
+    if (!res.ok) return null;
+    const j = await res.json();
+    const v = j && j[0] && j[0].result && j[0].result.aggregateFields && j[0].result.aggregateFields.c;
+    return v ? parseInt(v.integerValue, 10) : null;
+  } catch (e) { return null; }
+}
+
 async function countOf(parentPath, collectionId, filters) {
   const base = "https://firestore.googleapis.com/v1/projects/etudiants-droit-maroc/databases/(default)/documents";
   const url = base + (parentPath ? "/" + parentPath : "") + ":runAggregationQuery?key=" + encodeURIComponent(firebaseConfig.apiKey);
@@ -687,14 +710,8 @@ async function renderDashboard(view) {
   ];
   await Promise.all(tasks);
 
-  /* عدد الملفات: كيتحسب فصفحة المواد (تمّا فين كتحتاجو)، وهنا كنقراو غير الكاش. */
-  if (fileTotals.total !== null) {
-    kFiles.v.textContent = String(fileTotals.total);
-    kFiles.s.textContent = "مجموع الملفات";
-  } else {
-    kFiles.v.textContent = "—";
-    kFiles.s.textContent = "من صفحة «المواد والملفات»";
-  }
+  /* عدد الملفات: عدّاد واحد على المجموعة كاملة (collection group)، ماشي عدّاد لكل مادة. */
+  countGroup("pdfs").then(n => setNum(kFiles, n, "مجموع الملفات"));
 
   const quick = el("div", "card");
   quick.appendChild(el("h2", null, "⚡ إجراءات سريعة"));
@@ -774,41 +791,6 @@ function subjectsOfSection(sec) {
 }
 
 /* مجموع الملفات لكل مادة: قراية وحدة لكل مادة (REST aggregation)، مرة فالجلسة، ومكاشة. */
-const fileTotals = { bySubject: {}, total: null, running: false, failed: 0 };
-function _loadFileTotalsCache() {
-  try {
-    const raw = sessionStorage.getItem("edm.fileTotals");
-    if (!raw) return;
-    const s = JSON.parse(raw);
-    if (s && s.bySubject && typeof s.total === "number") {
-      fileTotals.bySubject = s.bySubject;
-      fileTotals.total = s.total;
-    }
-  } catch (e) {}
-}
-function _saveFileTotalsCache() {
-  try { sessionStorage.setItem("edm.fileTotals", JSON.stringify({ bySubject: fileTotals.bySubject, total: fileTotals.total })); } catch (e) {}
-}
-async function computeFileTotals(onProgress) {
-  if (fileTotals.total !== null || fileTotals.running) return fileTotals;
-  fileTotals.running = true;
-  const subjects = await ensureColl("subjects");
-  let total = 0;
-  for (let i = 0; i < subjects.length; i += 10) {
-    const batch = subjects.slice(i, i + 10);
-    const ns = await Promise.all(batch.map(sb => countOf("subjects/" + sb.id, "pdfs")));
-    ns.forEach((n, j) => {
-      if (n === null) { fileTotals.failed++; return; }
-      fileTotals.bySubject[batch[j].id] = n;
-      total += n;
-    });
-    if (onProgress) onProgress(total);
-  }
-  if (!fileTotals.failed) { fileTotals.total = total; _saveFileTotalsCache(); }
-  fileTotals.running = false;
-  return fileTotals;
-}
-
 async function renderContent(view) {
   const t = state.content;
   const [subjects, chapters] = await Promise.all([ensureColl("subjects"), ensureColl("chapters")]);
@@ -834,23 +816,6 @@ async function renderContent(view) {
     });
     view.appendChild(box);
 
-    const paintCounts = () => {
-      Object.keys(secRows).forEach(sec => {
-        const info = secRows[sec];
-        let files = 0, missing = false;
-        subjectsOfSection(sec).forEach(sb => {
-          const c = fileTotals.bySubject[sb.id];
-          if (typeof c === "number") files += c; else missing = true;
-        });
-        const sub = info.node.querySelector(".t2");
-        if (!sub) return;
-        const done = fileTotals.total !== null;
-        sub.textContent = (info.hasCh ? info.chapN + " فصل · " : "") + info.n + " مادة" +
-          (done ? " · " + files + " ملف" : "");
-      });
-    };
-    paintCounts();
-    if (fileTotals.total === null) computeFileTotals(paintCounts).then(paintCounts);
     return;
   }
 
@@ -933,12 +898,11 @@ async function renderContent(view) {
       }
       list.forEach(s => {
         const inactive = s.active === false;
-        const fc = fileTotals.bySubject[s.id];
         listBox.appendChild(row({
           icon: inactive ? "⏸️" : "📘",
           image: s.iconUrl,
           title: s.name + (inactive ? " (معطلة)" : ""),
-          sub: (typeof fc === "number" ? fc + " ملف" : "…") + (inactive ? " · مخبية من التطبيق" : ""),
+          sub: inactive ? "مخبية من التطبيق" : "افتح المادة باش تشوف الملفات",
           badge: inactive ? "معطلة" : "ظاهرة",
           badgeKind: inactive ? "off" : "on",
           onclick: () => { t.subject = s.id; go("content"); },
@@ -972,7 +936,6 @@ async function renderContent(view) {
   addBtn.onclick = () => addPdfSheet(subject);
   head.appendChild(addBtn);
   card.appendChild(head);
-  if (typeof fileTotals.bySubject[subject.id] !== "number") computeFileTotals();
 
   const info = el("div", "muted");
   info.textContent = (subject.active === false ? "المادة معطلة (ما كتبانش فالتطبيق). " : "") +
@@ -2774,7 +2737,6 @@ const RENDER = {
 };
 
 function boot() {
-  _loadFileTotalsCache();
   document.querySelectorAll(".nav-item").forEach(n => {
     n.onclick = () => go(n.dataset.route);
   });
