@@ -13,6 +13,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.etudiantsdroitmaroc.app.databinding.ItemHomeSectionBinding
 import com.etudiantsdroitmaroc.app.databinding.ItemNavButtonBinding
+import com.etudiantsdroitmaroc.app.databinding.ItemPdfCardBinding
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.File
@@ -72,6 +73,41 @@ class RestyleRenderTest {
         return b.root
     }
 
+    private fun pdfCard(
+        c: Context,
+        title: String,
+        author: String,
+        meta: String,
+        number: Int,
+        state: String,
+        progress: Int
+    ): View {
+        val b = ItemPdfCardBinding.inflate(LayoutInflater.from(c))
+        b.tvPdfTitle.text = title
+        b.tvPdfAuthor.text = author
+        b.tvPdfAuthor.visibility = View.VISIBLE
+        b.tvPdfMeta.text = meta
+        b.tvPdfThumbNum.text = number.toString()
+        when (state) {
+            "done" -> {
+                b.btnDownload.setBackgroundResource(R.drawable.bg_download_done)
+                b.ivDownloadIcon.setImageResource(R.drawable.ic_check)
+                b.ivDownloadIcon.setColorFilter(ContextCompat.getColor(c, R.color.green))
+                b.tvDownloadPercent.visibility = View.GONE
+                b.pbDownload.visibility = View.GONE
+            }
+            "loading" -> {
+                b.btnDownload.setBackgroundResource(R.drawable.bg_ring_gold)
+                b.ivDownloadIcon.visibility = View.GONE
+                b.tvDownloadPercent.visibility = View.VISIBLE
+                b.tvDownloadPercent.text = "$progress%"
+                b.pbDownload.visibility = View.VISIBLE
+                b.pbDownload.progress = progress
+            }
+        }
+        return b.root
+    }
+
     @Test
     fun renderAll() {
         val sections = listOf(
@@ -92,6 +128,11 @@ class RestyleRenderTest {
                     "المدخل لدراسة الشريعة",
                     "علم الاجتماع القانوني"
                 ).forEach { root.addView(navCard(c, it)) }
+            }
+            shot("pdfs_$tag", night) { c, root ->
+                root.addView(pdfCard(c, "المحاضرة 1 · مفهوم القانون وخصائص القاعدة القانونية", "د. عبد الله المنصوري", "2.4 م.ب", 1, "none", -1))
+                root.addView(pdfCard(c, "المحاضرة 2 · مصادر القانون: التشريع والعرف", "د. عبد الله المنصوري", "1.8 م.ب", 2, "done", -1))
+                root.addView(pdfCard(c, "ملخص المادة · مدخل لدراسة القانون", "د. عبد الله المنصوري", "0.9 م.ب", 3, "loading", 62))
             }
         }
     }

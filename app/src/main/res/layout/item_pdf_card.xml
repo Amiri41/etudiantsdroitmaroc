@@ -1,148 +1,188 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- كارط ملف فشبكة جوج فالصف: الغلاف فوق (إلا كان)، شارة PDF وزر تحميل ذهبي، الاسم، الحجم.
-     إلا ما كانش الغلاف كترجع الكارط بلا غلاف: شارة وزر فوق والاسم والحجم تحت. -->
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<!-- كارط ملف: غلاف 58×80 بإطار ذهبي (صفحة الملف الأولى)، الاسم، سطر الأستاذ،
+     شارة PDF والحجم، وعلى اليسار زر ⋮ وزر التحميل بحالاتو الثلاثة. -->
+<com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_margin="5dp"
-    android:minHeight="120dp"
-    android:layoutDirection="rtl"
-    android:orientation="vertical"
-    android:background="@drawable/bg_home_row"
-    android:clickable="true"
-    android:focusable="true"
-    android:foreground="?attr/selectableItemBackground"
-    android:padding="12dp">
+    android:layout_marginTop="10dp"
+    app:cardBackgroundColor="@color/card_bg"
+    app:cardCornerRadius="14dp"
+    app:cardElevation="0dp"
+    app:strokeColor="@color/divider"
+    app:strokeWidth="1dp">
 
-    <!-- الغلاف: كيبان غير إلا تحمل الصورة -->
-    <com.google.android.material.card.MaterialCardView
-        android:id="@+id/coverWrap"
+    <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="186dp"
-        android:layout_marginBottom="9dp"
-        android:visibility="gone"
-        app:cardBackgroundColor="@color/action_bg"
-        app:cardCornerRadius="14dp"
-        app:cardElevation="0dp"
-        app:strokeWidth="0dp">
+        android:layout_height="wrap_content"
+        android:orientation="vertical">
 
-        <FrameLayout
+        <LinearLayout
+            android:id="@+id/rowFile"
             android:layout_width="match_parent"
-            android:layout_height="match_parent">
+            android:layout_height="wrap_content"
+            android:layoutDirection="rtl"
+            android:background="?attr/selectableItemBackground"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="12dp"
+            android:paddingTop="12dp"
+            android:paddingEnd="10dp"
+            android:paddingBottom="12dp">
 
-            <ImageView
-                android:id="@+id/ivPdfCover"
-                android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:scaleType="centerCrop"
-                android:contentDescription=" " />
+            <com.google.android.material.card.MaterialCardView
+                android:layout_width="58dp"
+                android:layout_height="80dp"
+                app:cardBackgroundColor="@color/navy_dark"
+                app:cardCornerRadius="10dp"
+                app:cardElevation="0dp"
+                app:strokeColor="@color/gold_brand"
+                app:strokeWidth="1.5dp">
 
-            <!-- طبقة خفيفة باش الشارة والزر يبانو فوق أي غلاف -->
-            <View
-                android:layout_width="match_parent"
-                android:layout_height="48dp"
-                android:background="#330A1F3D" />
+                <FrameLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent">
+
+                    <ImageView
+                        android:id="@+id/ivPdfThumb"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:contentDescription=" "
+                        android:importantForAccessibility="no"
+                        android:scaleType="centerCrop"
+                        android:visibility="gone" />
+
+                    <TextView
+                        android:id="@+id/tvPdfThumbNum"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:gravity="center"
+                        android:textColor="@color/pdf_thumb_num"
+                        android:textSize="20sp"
+                        android:textStyle="bold" />
+                </FrameLayout>
+            </com.google.android.material.card.MaterialCardView>
 
             <LinearLayout
-                android:layout_width="match_parent"
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layoutDirection="rtl"
-                android:gravity="center_vertical"
-                android:orientation="horizontal"
-                android:paddingStart="9dp"
-                android:paddingTop="8dp"
-                android:paddingEnd="9dp">
+                android:layout_marginStart="12dp"
+                android:layout_weight="1"
+                android:orientation="vertical">
 
                 <TextView
-                    android:layout_width="wrap_content"
+                    android:id="@+id/tvPdfTitle"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:background="@drawable/bg_pdf_badge"
-                    android:paddingStart="7dp"
-                    android:paddingTop="2dp"
-                    android:paddingEnd="7dp"
-                    android:paddingBottom="2dp"
-                    android:text="PDF"
+                    android:ellipsize="end"
+                    android:gravity="start"
+                    android:maxLines="2"
                     android:textColor="@color/text_primary"
-                    android:textSize="9sp"
+                    android:textSize="13.5sp"
                     android:textStyle="bold" />
 
-                <View
-                    android:layout_width="0dp"
-                    android:layout_height="1dp"
-                    android:layout_weight="1" />
+                <TextView
+                    android:id="@+id/tvPdfAuthor"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="3dp"
+                    android:ellipsize="end"
+                    android:gravity="start"
+                    android:maxLines="1"
+                    android:textColor="@color/text_secondary"
+                    android:textSize="11sp"
+                    android:visibility="gone" />
 
-                <ImageButton
-                    android:id="@+id/btnDownloadCover"
-                    android:layout_width="30dp"
-                    android:layout_height="30dp"
-                    android:background="@drawable/bg_gold_circle"
-                    android:padding="7dp"
-                    android:src="@drawable/ic_download"
-                    android:contentDescription="تحميل"
-                    app:tint="#0A1F3D" />
+                <LinearLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layoutDirection="rtl"
+                    android:layout_marginTop="7dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:background="@drawable/bg_pdf_badge_navy"
+                        android:paddingStart="7dp"
+                        android:paddingTop="2dp"
+                        android:paddingEnd="7dp"
+                        android:paddingBottom="2dp"
+                        android:text="PDF"
+                        android:textColor="@color/white"
+                        android:textSize="9sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tvPdfMeta"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="6dp"
+                        android:textColor="@color/text_secondary"
+                        android:textSize="11sp" />
+                </LinearLayout>
             </LinearLayout>
-        </FrameLayout>
-    </com.google.android.material.card.MaterialCardView>
 
-    <!-- بلا غلاف: نفس السطر فوق -->
-    <LinearLayout
-        android:id="@+id/topRow"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layoutDirection="rtl"
-        android:gravity="center_vertical"
-        android:orientation="horizontal">
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="6dp"
+                android:gravity="center_horizontal"
+                android:orientation="vertical">
 
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:background="@drawable/bg_pdf_badge"
-            android:paddingStart="7dp"
-            android:paddingTop="2dp"
-            android:paddingEnd="7dp"
-            android:paddingBottom="2dp"
-            android:text="PDF"
-            android:textColor="@color/text_secondary"
-            android:textSize="9sp"
-            android:textStyle="bold" />
+                <ImageView
+                    android:id="@+id/btnMore"
+                    android:layout_width="28dp"
+                    android:layout_height="24dp"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="خيارات الملف"
+                    android:padding="4dp"
+                    android:src="@drawable/ic_more_vert"
+                    app:tint="@color/icon_muted" />
 
-        <View
-            android:layout_width="0dp"
-            android:layout_height="1dp"
-            android:layout_weight="1" />
+                <FrameLayout
+                    android:id="@+id/btnDownload"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
+                    android:layout_marginTop="8dp"
+                    android:background="@drawable/bg_download_circle"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:contentDescription="تحميل الملف">
 
-        <ImageButton
-            android:id="@+id/btnDownload"
-            android:layout_width="32dp"
-            android:layout_height="32dp"
-            android:background="@drawable/bg_gold_circle"
-            android:padding="7dp"
-            android:src="@drawable/ic_download"
-            android:contentDescription="تحميل"
-            app:tint="#0A1F3D" />
+                    <ImageView
+                        android:id="@+id/ivDownloadIcon"
+                        android:layout_width="18dp"
+                        android:layout_height="18dp"
+                        android:layout_gravity="center"
+                        android:importantForAccessibility="no"
+                        android:src="@drawable/ic_download"
+                        app:tint="@color/white" />
+
+                    <TextView
+                        android:id="@+id/tvDownloadPercent"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_gravity="center"
+                        android:textColor="@color/gold_brand"
+                        android:textSize="10.5sp"
+                        android:textStyle="bold"
+                        android:visibility="gone" />
+                </FrameLayout>
+            </LinearLayout>
+        </LinearLayout>
+
+        <ProgressBar
+            android:id="@+id/pbDownload"
+            style="?android:attr/progressBarStyleHorizontal"
+            android:layout_width="match_parent"
+            android:layout_height="3dp"
+            android:max="100"
+            android:progress="0"
+            android:progressDrawable="@drawable/pdf_progress"
+            android:visibility="gone" />
     </LinearLayout>
-
-    <TextView
-        android:id="@+id/tvPdfTitle"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
-        android:ellipsize="end"
-        android:maxLines="2"
-        android:minLines="1"
-        android:textColor="@color/text_primary"
-        android:textSize="13sp"
-        android:textStyle="bold" />
-
-    <TextView
-        android:id="@+id/tvPdfMeta"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="3dp"
-        android:ellipsize="end"
-        android:maxLines="1"
-        android:textColor="@color/text_secondary"
-        android:textSize="10sp"
-        android:visibility="gone" />
-</LinearLayout>
+</com.google.android.material.card.MaterialCardView>

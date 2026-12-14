@@ -48,6 +48,8 @@
     <color name="pill_bg">#1E2C44</color>
     <color name="pinned_bg">#4A3A16</color>
     <color name="pinned_fg">#F5D48A</color>
+    <color name="pdf_done_bg">#16311F</color>
+    <color name="pdf_thumb_num">#F5B324</color>
     <color name="action_bg">#1E2C44</color>
     <color name="chip_off_bg">#1E2C44</color>
     <color name="chip_off_line">#2A3A54</color>

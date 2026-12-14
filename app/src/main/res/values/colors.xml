@@ -72,6 +72,8 @@
     <color name="badge_bg">#FFF4DC</color>
     <color name="badge_line">#F0D9A6</color>
     <color name="ripple">#220B2A4A</color>
+    <color name="pdf_done_bg">#E7F6EC</color>
+    <color name="pdf_thumb_num">#F5B324</color>
     <color name="ad_pill_bg">#FBF0D9</color>
     <color name="ad_pill_fg">#9C6C16</color>
     <!-- سطر «متصل دابا» فوق الهيدر: غامق فالنهار باش يتقرا على أبيض، ونفس اللون الليلي بلا تبديل -->
