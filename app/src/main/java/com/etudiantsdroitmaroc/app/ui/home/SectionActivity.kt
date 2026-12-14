@@ -51,6 +51,7 @@ class SectionActivity : AppCompatActivity() {
         binding.tvBreadcrumb.text = parentName
         binding.tvBreadcrumb.visibility = if (chapterId != null && parentName.isNotEmpty()) View.VISIBLE else View.GONE
 
+        com.etudiantsdroitmaroc.app.utils.BannerAdHelper.attach(this, binding.bannerAdContainer)
         adapter = NavButtonAdapter { onItemClick(it) }
         binding.rvItems.layoutManager = LinearLayoutManager(this)
         binding.rvItems.adapter = adapter
