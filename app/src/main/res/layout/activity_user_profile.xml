@@ -431,6 +431,62 @@
                         android:background="@color/action_bg" />
 
                     <LinearLayout
+                        android:id="@+id/btnRowYoutube"
+                        android:layout_width="match_parent"
+                        android:layout_height="54dp"
+                        android:layoutDirection="rtl"
+                        android:orientation="horizontal"
+                        android:gravity="center_vertical"
+                        android:paddingStart="14dp"
+                        android:paddingEnd="14dp"
+                        android:visibility="gone">
+
+                        <FrameLayout
+                            android:layout_width="29dp"
+                            android:layout_height="29dp"
+                            android:background="@drawable/bg_row_icon">
+
+                            <ImageView
+                                android:layout_width="16dp"
+                                android:layout_height="16dp"
+                                android:layout_gravity="center"
+                                android:importantForAccessibility="no"
+                                android:src="@drawable/ic_play_circle"
+                                app:tint="@color/text_secondary" />
+                        </FrameLayout>
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="11dp"
+                            android:text="قناة يوتيوب"
+                            android:textColor="@color/text_primary"
+                            android:textSize="13.5sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/tvYoutubeHandle"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:layout_marginStart="8dp"
+                            android:ellipsize="end"
+                            android:maxLines="1"
+                            android:gravity="end"
+                            android:textColor="@color/text_secondary"
+                            android:textSize="11.5sp" />
+                    </LinearLayout>
+
+                    <View
+                        android:id="@+id/dividerYoutube"
+                        android:layout_width="match_parent"
+                        android:layout_height="1dp"
+                        android:layout_marginStart="14dp"
+                        android:layout_marginEnd="14dp"
+                        android:background="@color/action_bg"
+                        android:visibility="gone" />
+
+                    <LinearLayout
                         android:id="@+id/btnRowPosts"
                         android:layout_width="match_parent"
                         android:layout_height="54dp"

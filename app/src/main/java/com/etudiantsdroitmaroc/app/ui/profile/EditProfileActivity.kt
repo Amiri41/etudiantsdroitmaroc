@@ -57,6 +57,7 @@ class EditProfileActivity : AppCompatActivity() {
                 binding.etName.setText(profile?.name ?: FirebaseAuth.getInstance().currentUser?.displayName)
                 binding.etUniversity.setText(profile?.university)
                 binding.etLevel.setText(profile?.level)
+                binding.etYoutube.setText(profile?.youtubeUrl)
                 val photoUrl = profile?.photoUrl ?: FirebaseAuth.getInstance().currentUser?.photoUrl?.toString()
                 if (!photoUrl.isNullOrEmpty()) {
                     Glide.with(this@EditProfileActivity).load(photoUrl).into(binding.ivProfilePhoto)
@@ -70,6 +71,11 @@ class EditProfileActivity : AppCompatActivity() {
         val name = binding.etName.text?.toString()?.trim().orEmpty()
         val university = binding.etUniversity.text?.toString()?.trim().orEmpty()
         val level = binding.etLevel.text?.toString()?.trim().orEmpty()
+        val youtube = binding.etYoutube.text?.toString()?.trim().orEmpty()
+        // كنقبلو غير روابط يوتيوب (قناة ولا فيديو)، وإلا كنمسحو الخانة
+        val youtubeClean = if (youtube.isEmpty()) "" else
+            if (youtube.contains("youtube.com") || youtube.contains("youtu.be"))
+                (if (youtube.startsWith("http")) youtube else "https://$youtube") else ""
 
         if (name.isEmpty()) {
             Toast.makeText(this, "دخل الاسم", Toast.LENGTH_SHORT).show()
@@ -102,7 +108,8 @@ class EditProfileActivity : AppCompatActivity() {
                     "name" to name,
                     "email" to com.google.firebase.firestore.FieldValue.delete(),
                     "university" to university,
-                    "level" to level
+                    "level" to level,
+                    "youtubeUrl" to youtubeClean
                 )
                 if (photoUrl != null) data["photoUrl"] = photoUrl
 

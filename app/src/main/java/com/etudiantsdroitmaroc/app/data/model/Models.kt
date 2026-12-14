@@ -138,7 +138,8 @@ data class UserProfile(
     var level: String = "",
     var isOnline: Boolean = false,   // قديم: الحالة دابا فـ presence/{uid}
     var lastSeen: Long = 0L,
-    var coverUrl: String = ""        // صورة الغلاف فالبروفايل (فارغة = الشريط الكحلي)
+    var coverUrl: String = "",       // صورة الغلاف فالبروفايل (فارغة = الشريط الكحلي)
+    var youtubeUrl: String = ""      // رابط قناة يوتيوب (فارغ = ما كيبانش فالبروفايل)
 )
 
 /** بانر/إعلان كيتحكم فيه الأدمين، كيبان للمستخدم ملي يحل التطبيق */
@@ -230,6 +231,8 @@ data class VideoLesson(
     var description: String = "",
     var youtubeId: String = "",
     var thumbnailUrl: String = "",
+    /** مدة الفيديو كنص جاهز ("12:30") - اختيارية: كتبان فالشارة غير إلا كانت مسجلة */
+    var duration: String = "",
     @get:PropertyName("active") @set:PropertyName("active")
     var active: Boolean = true,
     var orderIndex: Int = 0,

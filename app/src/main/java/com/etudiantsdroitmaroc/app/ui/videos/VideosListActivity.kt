@@ -11,8 +11,6 @@ import com.etudiantsdroitmaroc.app.R
 import com.etudiantsdroitmaroc.app.data.model.VideoLesson
 import com.etudiantsdroitmaroc.app.data.remote.VideosRepository
 import com.etudiantsdroitmaroc.app.databinding.ActivityVideosListBinding
-import com.etudiantsdroitmaroc.app.ui.common.ContentCard
-import com.etudiantsdroitmaroc.app.ui.common.ContentCardAdapter
 import com.etudiantsdroitmaroc.app.utils.AdManager
 import com.etudiantsdroitmaroc.app.utils.BannerAdHelper
 import com.etudiantsdroitmaroc.app.utils.ErrorUtils
@@ -26,7 +24,7 @@ class VideosListActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityVideosListBinding
     private val repository = VideosRepository()
-    private lateinit var adapter: ContentCardAdapter
+    private lateinit var adapter: VideoRowAdapter
     private var videos: List<VideoLesson> = emptyList()
     private var lastVideos: List<VideoLesson>? = null
 
@@ -41,9 +39,9 @@ class VideosListActivity : AppCompatActivity() {
         BannerAdHelper.attach(this, binding.bannerAdContainer)
         AdManager.loadRewarded(this)
 
-        adapter = ContentCardAdapter(onClick = { card ->
-            videos.firstOrNull { it.id == card.id }?.let { openVideo(it) }
-        })
+        // سمية المادة هي "القناة" فالبطاقة (بحال يوتيوب)
+        val channelName = intent.getStringExtra("videoSubjectName") ?: "فيديوهات"
+        adapter = VideoRowAdapter(emptyList(), channelName) { video -> openVideo(video) }
         binding.rvVideos.layoutManager = LinearLayoutManager(this)
         binding.rvVideos.adapter = adapter
 
@@ -77,17 +75,7 @@ class VideosListActivity : AppCompatActivity() {
         if (list == lastVideos) return true
         lastVideos = list
         videos = list
-        adapter.submitList(list.map { v ->
-            ContentCard(
-                id = v.id,
-                title = v.title,
-                description = v.description,
-                imageUrl = v.thumbnailUrl.ifEmpty { "https://img.youtube.com/vi/${v.youtubeId}/hqdefault.jpg" },
-                placeholderRes = R.drawable.ic_play_circle,
-                isVideo = true,
-                meta = "فيديو"
-            )
-        })
+        adapter.submitList(list)
         binding.tvEmpty.visibility = if (list.isEmpty()) View.VISIBLE else View.GONE
         return true
     }

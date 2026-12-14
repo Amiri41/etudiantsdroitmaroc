@@ -277,6 +277,7 @@ class ProfileFragment : Fragment() {
                     )
                     binding.tvUniversityLevel.text = parts.joinToString(" · ")
                     binding.tvInfoState.text = parts.joinToString(" · ")
+                    bindYoutubeLink(profile.youtubeUrl)
                     if (profile.photoUrl.isNotEmpty()) {
                         Glide.with(this@ProfileFragment).load(profile.photoUrl).into(binding.ivProfilePhoto)
                     }
@@ -385,4 +386,37 @@ class ProfileFragment : Fragment() {
         sheet.tvTermsLink.setOnClickListener { dialog.dismiss(); openLink(terms) }
         dialog.show()
     }
+
+    /**
+     * رابط قناة يوتيوب فالبروفايل: كيبان غير إلا كان مسجل، وكيتفتح ف تطبيق يوتيوب
+     * (ولا المتصفح إلا ما كانش)، بلا ما نعرضو روابط غير يوتيوب.
+     */
+    private fun bindYoutubeLink(url: String) {
+        val link = url.trim()
+        if (link.isEmpty() || !isYoutubeLink(link)) {
+            binding.btnRowYoutube.visibility = android.view.View.GONE
+            binding.dividerYoutube.visibility = android.view.View.GONE
+            return
+        }
+        binding.btnRowYoutube.visibility = android.view.View.VISIBLE
+        binding.dividerYoutube.visibility = android.view.View.VISIBLE
+        binding.tvYoutubeHandle.text = link
+            .removePrefix("https://").removePrefix("http://")
+            .removePrefix("www.").trimEnd('/')
+        binding.btnRowYoutube.setOnClickListener {
+            val full = if (link.startsWith("http")) link else "https://$link"
+            try {
+                startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(full)))
+            } catch (e: Exception) {
+                if (e is kotlinx.coroutines.CancellationException) throw e
+                android.widget.Toast.makeText(requireContext(), "ما قدرناش نفتحو الرابط", android.widget.Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+
+    private fun isYoutubeLink(url: String): Boolean {
+        val u = url.lowercase()
+        return u.contains("youtube.com") || u.contains("youtu.be")
+    }
+
 }
