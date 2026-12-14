@@ -63,6 +63,13 @@ object BannerAdHelper {
                 // (adaptive) كيقدر يكون أعلى من البلاصة، وكان كيتقطع من تحت شريط التنقل.
                 adView.post {
                     val measured = adView.height
+                    val minPx = (40 * context.resources.displayMetrics.density).toInt()
+                    if (measured in 1 until minPx) {
+                        // إعلان مضغوط بزاف: ما كنخليوهش يبان مقصوص تحت الهيدر
+                        container.visibility = View.GONE
+                        AdDiag.log(context, "ad_skip", "banner_too_short")
+                        return@post
+                    }
                     if (measured > 0) {
                         val lp = container.layoutParams
                         if (lp != null && lp.height != measured) {

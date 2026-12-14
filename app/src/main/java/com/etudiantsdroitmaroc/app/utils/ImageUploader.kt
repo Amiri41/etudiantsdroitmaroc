@@ -27,9 +27,9 @@ import java.io.ByteArrayOutputStream
 object ImageUploader {
 
     private const val UPLOAD_URL = "https://etudiants-notify.wamiri459.workers.dev/upload"
-    private const val MAX_DIM = 1080
-    private const val TARGET_BYTES = 100 * 1024
-    private const val MIN_QUALITY = 40
+    private const val MAX_DIM = 2000
+    private const val TARGET_BYTES = 700 * 1024
+    private const val MIN_QUALITY = 70
     private val client = OkHttpClient()
 
     suspend fun uploadImage(context: Context, uri: Uri): Result<String> = withContext(Dispatchers.IO) {
@@ -91,7 +91,7 @@ object ImageUploader {
         val ready = rotate(scaled, orientation)
 
         val out = ByteArrayOutputStream()
-        var quality = 85
+        var quality = 92
         ready.compress(Bitmap.CompressFormat.JPEG, quality, out)
         while (out.size() > TARGET_BYTES && quality > MIN_QUALITY) {
             out.reset()

@@ -90,7 +90,7 @@ object EmojiPicker {
         )
     )
 
-    fun show(activity: AppCompatActivity, onPick: (String) -> Unit) {
+    fun show(activity: AppCompatActivity, target: android.widget.EditText?, onPick: (String) -> Unit) {
         // الكيبورد كيتخبى قبل ما تبان اللوحة، باش الشيت ما يتحركش ويبقى ثابت
         try {
             val imm = activity.getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
@@ -121,6 +121,15 @@ object EmojiPicker {
         val adapter = EmojiAdapter(rows) { emoji ->
             onPick(emoji)
             saveRecent(activity, emoji)
+            // اللوحة كتسد باش تبان خانة الكتابة بالرمز اللي تزاد، والكيبورد كيرجع
+            dialog.dismiss()
+            target?.let { et ->
+                et.requestFocus()
+                et.post {
+                    val imm = activity.getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
+                    imm.showSoftInput(et, InputMethodManager.SHOW_IMPLICIT)
+                }
+            }
         }
         val glm = GridLayoutManager(activity, 8)
         glm.spanSizeLookup = object : GridLayoutManager.SpanSizeLookup() {

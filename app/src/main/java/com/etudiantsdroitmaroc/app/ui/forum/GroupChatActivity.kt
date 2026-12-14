@@ -113,7 +113,7 @@ class GroupChatActivity : AppCompatActivity() {
         binding.btnAttachImage.setOnClickListener { pickImageLauncher.launch("image/*") }
         binding.btnCancelReply.setOnClickListener { clearReply() }
         binding.btnGroupEmoji.setOnClickListener {
-            com.etudiantsdroitmaroc.app.ui.chat.EmojiPicker.show(this) { emoji -> insertEmoji(emoji) }
+            com.etudiantsdroitmaroc.app.ui.chat.EmojiPicker.show(this, binding.etMessage) { emoji -> insertEmoji(emoji) }
         }
         binding.btnGroupSearch.setOnClickListener { openSearch() }
         binding.btnCloseGroupSearch.setOnClickListener { closeSearch() }
@@ -612,12 +612,14 @@ class GroupChatActivity : AppCompatActivity() {
             et.setSelection(emoji.length)
             return
         }
-        val start = et.selectionStart.coerceAtLeast(0)
-        val end = et.selectionEnd.coerceAtLeast(0)
+        // إلا ما كانش المؤشر داخل فالخانة، الرمز كيتزاد فآخر النص
+        val start = if (et.selectionStart < 0) text.length else et.selectionStart
+        val end = if (et.selectionEnd < 0) text.length else et.selectionEnd
         val from = minOf(start, end)
         val to = maxOf(start, end)
         text.replace(from, to, emoji)
-        et.setSelection(from + emoji.length)
+        et.requestFocus()
+        et.setSelection((from + emoji.length).coerceAtMost(et.text?.length ?: 0))
     }
 
     private fun sendText() {
