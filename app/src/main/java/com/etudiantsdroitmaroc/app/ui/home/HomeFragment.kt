@@ -449,17 +449,14 @@ class HomeFragment : Fragment() {
         const val KEY_PROMO_DISMISSED = "home_promo_dismissed"
         const val KEY_PROMO_INDEX = "home_promo_index"
         const val MAX_PROMOS = 10
+        /** مفاتيح كابح القراءات: أعداد الفصول ولائحة المواد فالرئيسية */
+        const val KEY_CHAPTERS = "home:chapters"
+        const val KEY_SUBJECTS = "home:subjects"
     }
 
     override fun onDestroyView() {
         rotateHandler.removeCallbacks(rotateRunnable)
         super.onDestroyView()
         _binding = null
-    }
-
-    private companion object {
-        /** مفاتيح الكابح: أعداد الفصول ولائحة المواد فالرئيسية */
-        const val KEY_CHAPTERS = "home:chapters"
-        const val KEY_SUBJECTS = "home:subjects"
     }
 }
