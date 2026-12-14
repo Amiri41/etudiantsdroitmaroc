@@ -68,12 +68,17 @@ class HomeFragment : Fragment() {
         binding.homeRowsList.itemAnimator = null
         binding.homeRowsList.adapter = rowsAdapter
 
+        com.etudiantsdroitmaroc.app.utils.BannerAdHelper.attach(requireContext(), binding.bannerAdContainer)
+
         viewLifecycleOwner.lifecycleScope.launch {
             // قراية وحدة: الترتيب المحفوظ من لوحة التحكم (كاش أولا، وإلا السيرفر)
             val order = appConfigRepository.getHomeOrder(Source.CACHE)
                 ?: appConfigRepository.getHomeOrder(Source.SERVER)
-            rowsAdapter.submit(buildItems(order))
+            rowsAdapter.submit(buildItems(order), sectionSubtitles(emptyMap()))
             startCustomAdRotation()
+            // الأعداد الحقيقية للفصول كتوصل من بعد، وكتعمر السطر الباهت بلا ما تعاود الشاشة تترسم
+            val counts = chapterCounts()
+            if (counts.isNotEmpty()) rowsAdapter.updateSubtitles(sectionSubtitles(counts))
         }
     }
 
@@ -94,6 +99,44 @@ class HomeFragment : Fragment() {
         if (rowsAdapter.customAdCount() > 1) {
             rotateHandler.postDelayed(rotateRunnable, AdsConfig.customRotateSeconds(ctx) * 1000L)
         }
+    }
+
+    /**
+     * السطر الباهت تحت كل قسم. الأعداد ديال الفصول كتجي من مجموعة chapters،
+     * وإلا ما توصلاتش كنخليو غير الكلمات بلا رقم (باش ما نكذبوش على المستعمل).
+     */
+    private fun sectionSubtitles(chapterCounts: Map<String, Int>): Map<String, String> {
+        fun lawLine(section: String): String {
+            val n = chapterCounts[section] ?: 0
+            val chapters = when {
+                n <= 0 -> "فصول"
+                n == 1 -> "فصل واحد"
+                n == 2 -> "فصلان"
+                else -> "$n " + com.etudiantsdroitmaroc.app.utils.Plural.label(n, "فصل", "فصول")
+            }
+            return "$chapters · محاضرات وملخصات"
+        }
+        return mapOf(
+            "private" to lawLine("private"),
+            "public" to lawLine("public"),
+            "videos" to "مقاطع يوتيوب لمواد القانون",
+            "research" to "ماستر · دكتوراه · مواضيع عامة"
+        )
+    }
+
+    /** عدد الفصول النشيطة فكل قسم (قراية وحدة صغيرة، كاش أولا) */
+    private suspend fun chapterCounts(): Map<String, Int> = try {
+        val db = Firebase.firestore
+        val cached = db.collection("chapters").get(Source.CACHE).await()
+        val snap = if (cached.isEmpty) db.collection("chapters").get(Source.SERVER).await() else cached
+        snap.documents
+            .mapNotNull { it.toObject(com.etudiantsdroitmaroc.app.data.model.Chapter::class.java) }
+            .filter { it.active && it.section.isNotBlank() }
+            .groupingBy { it.section }
+            .eachCount()
+    } catch (e: Exception) {
+        if (e is CancellationException) throw e
+        emptyMap()
     }
 
     /** سطر قسم حسب المعرّف اللي كتحفظو لوحة التحكم */

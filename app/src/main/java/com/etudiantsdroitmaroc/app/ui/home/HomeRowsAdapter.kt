@@ -52,20 +52,42 @@ class HomeRowsAdapter(private val context: Context) :
     private val loadingSlots = mutableSetOf<Int>()
     private val animatedPositions = HashSet<Int>()
     private var customIndex = 0
+    /** سطر باهت تحت اسم كل قسم، مفتاحو معرّف القسم */
+    private val subtitles = HashMap<String, String>()
 
     // الحركة كتبقى مطفية إلا طفاها الأدمين من اللوحة، ولا إلا كان النظام طافي الأنيماسيون
     private val entranceOn: Boolean =
         AdsConfig.homeAnimEnabled(context) && animationsAllowed()
 
-    fun submit(newItems: List<HomeItem>) {
+    fun submit(newItems: List<HomeItem>, newSubtitles: Map<String, String> = emptyMap()) {
         items.clear()
         items.addAll(newItems)
+        subtitles.clear()
+        subtitles.putAll(newSubtitles)
         loadedAds.clear()
         failedSlots.clear()
         loadingSlots.clear()
         animatedPositions.clear()
         customIndex = 0
         notifyDataSetChanged()
+    }
+
+    /**
+     * تحديث السطور الباهتة بعد ما توصلو الأعداد من السيرفر (شحال من فصل فكل قسم).
+     * كيبدل غير النص، بلا ما يعاود يرسم الكارط ولا يعاود يدير الحركة.
+     */
+    fun updateSubtitles(newSubtitles: Map<String, String>) {
+        var changed = false
+        newSubtitles.forEach { (token, text) ->
+            if (subtitles[token] != text) {
+                subtitles[token] = text
+                changed = true
+            }
+        }
+        if (!changed) return
+        items.forEachIndexed { index, item ->
+            if (item is HomeItem.Section) notifyItemChanged(index, PAYLOAD_SUBTITLE)
+        }
     }
 
     /** شحال من إعلان مخصص عند الأدمين (باش نعرفو واش نبدلو بالدور) */
@@ -108,6 +130,10 @@ class HomeRowsAdapter(private val context: Context) :
         position: Int,
         payloads: MutableList<Any>
     ) {
+        if (payloads.contains(PAYLOAD_SUBTITLE) && holder is SectionVH) {
+            (items.getOrNull(position) as? HomeItem.Section)?.let { holder.bindSubtitle(it) }
+            return
+        }
         val rotate = payloads.isNotEmpty() && payloads[0] == PAYLOAD_ROTATE
         bind(holder, position, fadeOnly = rotate)
     }
@@ -173,12 +199,20 @@ class HomeRowsAdapter(private val context: Context) :
         RecyclerView.ViewHolder(b.root) {
         fun bind(item: HomeItem.Section) {
             b.tvSectionTitle.text = item.title
+            bindSubtitle(item)
             b.ivSectionIcon.setImageResource(item.photo)
             // الإطار كيتبع الثيم (ذهبي نهار / هادي ليل) بدل لون خاص بكل قسم
             b.cardIcon.strokeColor = androidx.core.content.ContextCompat.getColor(
                 b.root.context, com.etudiantsdroitmaroc.app.R.color.section_ring
             )
             b.root.setOnClickListener { item.onClick() }
+        }
+
+        /** السطر الباهت: كيتخبى إلا ما كانش نص */
+        fun bindSubtitle(item: HomeItem.Section) {
+            val sub = subtitles[item.token].orEmpty().trim()
+            b.tvSectionSubtitle.text = sub
+            b.tvSectionSubtitle.visibility = if (sub.isEmpty()) View.GONE else View.VISIBLE
         }
     }
 
@@ -311,5 +345,6 @@ class HomeRowsAdapter(private val context: Context) :
         private const val TYPE_AD = 1
         private const val TYPE_CUSTOM = 2
         private const val PAYLOAD_ROTATE = "rotate"
+        private const val PAYLOAD_SUBTITLE = "subtitle"
     }
 }

@@ -24,11 +24,18 @@ class GroupAdapter(
 
     override fun onBindViewHolder(holder: VH, position: Int) {
         val group = groups[position]
-        holder.binding.tvGroupName.text = group.name
-        holder.binding.tvGroupDescription.text = group.description
+        // الاسم: إلا كان ناقص كنحطو نص واضح، باش ما تبقاش كارط خاوية فيها غير شي حرف
+        val name = group.name.trim()
+        holder.binding.tvGroupName.text = if (name.isEmpty()) "مجموعة بلا اسم" else name
+        holder.binding.tvGroupDescription.text = group.description.trim()
 
-        if (group.iconUrl.isNotEmpty()) {
-            Glide.with(holder.itemView).load(group.iconUrl).into(holder.binding.ivGroupIcon)
+        // الأيقونة: الافتراضية أولا، ومن بعد الصورة إلا كانت (باش ما تبقاش دائرة خاوية)
+        holder.binding.ivGroupIcon.setImageResource(R.drawable.ic_forum)
+        if (group.iconUrl.isNotBlank()) {
+            Glide.with(holder.itemView)
+                .load(group.iconUrl)
+                .error(R.drawable.ic_forum)
+                .into(holder.binding.ivGroupIcon)
         }
 
         // آخر رسالة + عداد غير مقروء (غير للأعضاء)

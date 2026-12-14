@@ -21,6 +21,19 @@
         android:textColor="@color/text_secondary"
         android:visibility="gone" />
 
+    <TextView
+        android:id="@+id/tvBreadcrumb"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="start"
+        android:paddingStart="18dp"
+        android:paddingTop="12dp"
+        android:paddingEnd="18dp"
+        android:paddingBottom="2dp"
+        android:textColor="@color/text_secondary"
+        android:textSize="12sp"
+        android:visibility="gone" />
+
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/rvItems"
         android:layout_width="match_parent"
@@ -30,7 +43,7 @@
         android:paddingStart="14dp"
         android:paddingTop="6dp"
         android:paddingEnd="14dp"
-        android:paddingBottom="24dp" />
+        android:paddingBottom="18dp" />
 
     <FrameLayout
         android:id="@+id/bannerAdContainer"

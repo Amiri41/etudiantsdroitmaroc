@@ -50,7 +50,12 @@ class GroupRepository {
             .orderBy("createdAt", Query.Direction.DESCENDING)
         val publicDocs = if (source != null) publicQ.get(source).await() else publicQ.getFast()
         val mineDocs = if (source != null) mineQ.get(source).await() else mineQ.getFast()
-        return (publicDocs.toObjects<ForumGroup>() + mineDocs.toObjects<ForumGroup>())
+        // المعرّف كيتاخد من الوثيقة نفسها إلا كان الحقل id ناقص.
+        // بلا هادشي كل المجموعات اللي بلا id كتولي "" وdistinctBy كتخلي وحدة بركة فالشاشة.
+        return (publicDocs.documents + mineDocs.documents)
+            .mapNotNull { doc ->
+                doc.toObject(ForumGroup::class.java)?.also { if (it.id.isBlank()) it.id = doc.id }
+            }
             .distinctBy { it.id }
             .sortedByDescending { it.createdAt }
     }

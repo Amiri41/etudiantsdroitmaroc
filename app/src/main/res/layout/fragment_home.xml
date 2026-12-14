@@ -22,7 +22,13 @@
         android:paddingStart="14dp"
         android:paddingTop="10dp"
         android:paddingEnd="14dp"
-        android:paddingBottom="10dp"
+        android:paddingBottom="14dp"
         android:scrollbars="none" />
+
+    <!-- شريط البانر: بلاصة محجوزة فوق شريط التنقل، ماشي فوق الكارطات -->
+    <FrameLayout
+        android:id="@+id/bannerAdContainer"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content" />
 
 </LinearLayout>

@@ -99,7 +99,11 @@ class PdfRepository(private val context: Context) {
     }
 
     /** تحميل PDF من Firebase Storage وتخزينه محليا باش يتقرا بلا انترنت */
-    suspend fun downloadForOffline(pdf: PdfDocument): Result<String> = withContext(Dispatchers.IO) {
+    suspend fun downloadForOffline(
+        pdf: PdfDocument,
+        /** نسبة التحميل 0..100، كتتنادى من الخيط ديال الخلفية */
+        onProgress: ((Int) -> Unit)? = null
+    ): Result<String> = withContext(Dispatchers.IO) {
         try {
             // بلا معرف ما نقدروش نخزنو الملف فبلاصتو: كل الملفات غادي تتخلط
             if (pdf.id.isBlank()) {
@@ -121,9 +125,29 @@ class PdfRepository(private val context: Context) {
             val localFile = File(pdfDir, "${pdf.id}.pdf")
             val partFile = File(pdfDir, "${pdf.id}.pdf.part")
 
-            response.body?.byteStream()?.use { input ->
-                partFile.outputStream().use { output -> input.copyTo(output) }
+            val body = response.body
+            val total = body?.contentLength() ?: -1L
+            body?.byteStream()?.use { input ->
+                partFile.outputStream().use { output ->
+                    val buf = ByteArray(16 * 1024)
+                    var done = 0L
+                    var lastPct = -1
+                    while (true) {
+                        val read = input.read(buf)
+                        if (read <= 0) break
+                        output.write(buf, 0, read)
+                        done += read
+                        if (onProgress != null && total > 0L) {
+                            val pct = ((done * 100L) / total).toInt().coerceIn(0, 99)
+                            if (pct != lastPct) {
+                                lastPct = pct
+                                onProgress(pct)
+                            }
+                        }
+                    }
+                }
             }
+            onProgress?.invoke(100)
 
             // كنتأكدو بلي الملف PDF قبل ما نسجلو السطر فالقاعدة
             if (!isRealPdf(partFile.absolutePath)) {

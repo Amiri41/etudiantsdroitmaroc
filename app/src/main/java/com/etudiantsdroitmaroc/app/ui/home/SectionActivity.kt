@@ -46,6 +46,11 @@ class SectionActivity : AppCompatActivity() {
         binding.header.btnHeaderBack.setOnClickListener { finish() }
         binding.header.btnHeaderSearch.setOnClickListener { showFilterDialog() }
 
+        // سطر فوق اللائحة: اسم القسم اللي جينا منو (بلا عدد، بلا نقطة)
+        val parentName = sectionDisplayName(section)
+        binding.tvBreadcrumb.text = parentName
+        binding.tvBreadcrumb.visibility = if (chapterId != null && parentName.isNotEmpty()) View.VISIBLE else View.GONE
+
         com.etudiantsdroitmaroc.app.utils.BannerAdHelper.attach(this, binding.bannerAdContainer)
         adapter = NavButtonAdapter { onItemClick(it) }
         binding.rvItems.layoutManager = LinearLayoutManager(this)
@@ -122,10 +127,9 @@ class SectionActivity : AppCompatActivity() {
 
     private suspend fun fetchAndRender(source: Source): Boolean {
         val cid = chapterId
-        val ring = sectionColor()
         val items: List<NavItem> = if (cid == null) {
-            chaptersRepository.getChaptersForSection(section, source).mapIndexed { i, ch ->
-                NavItem(ch.id, ch.name, ringColor = ring, badge = (i + 1).toString())
+            chaptersRepository.getChaptersForSection(section, source).map { ch ->
+                NavItem(ch.id, ch.name)
             }
         } else {
             val subjects = Firebase.firestore.collection("subjects")
@@ -135,13 +139,7 @@ class SectionActivity : AppCompatActivity() {
                 .mapNotNull { doc -> doc.toObject(Subject::class.java)?.also { it.id = doc.id } }
                 .filter { it.active && it.section == section && it.id.isNotBlank() }
                 .sortedBy { it.orderIndex }
-            val counts = pdfCounts(subjects.map { it.id })
-            subjects.map { subj ->
-                NavItem(
-                    subj.id, subj.name, filesLabel(counts[subj.id] ?: 0),
-                    ringColor = ring, badge = subj.name.trim().take(1)
-                )
-            }
+            subjects.map { subj -> NavItem(subj.id, subj.name) }
         }
         if (source == Source.CACHE && items.isEmpty()) return false
         if (items == lastItems) return true
@@ -151,40 +149,12 @@ class SectionActivity : AppCompatActivity() {
         return true
     }
 
-    /** لون حلقة السطر: نفس لون القسم فالرئيسية */
-    private fun sectionColor(): String = when (section) {
-        "private" -> "#8138DF"
-        "public" -> "#30B284"
-        "videos" -> "#2B6CDF"
-        "research" -> "#0F9AA8"
-        else -> "#5B7FB9"
-    }
-
-    /** عدد الملفات فكل مادة: قراية وحدة صغيرة لكل مادة، محدودة فـ12 باش ما نكتروش */
-    private suspend fun pdfCounts(ids: List<String>): Map<String, Long> {
-        if (ids.isEmpty()) return emptyMap()
-        val out = HashMap<String, Long>()
-        for (id in ids.take(12)) {
-            val n = try {
-                Firebase.firestore.collection("subjects").document(id)
-                    .collection("pdfs")
-                    .count()
-                    .get(com.google.firebase.firestore.AggregateSource.SERVER)
-                    .await().count
-            } catch (e: Exception) {
-                if (e is CancellationException) throw e
-                0L
-            }
-            out[id] = n
-        }
-        return out
-    }
-
-    /** "ملف واحد" / "ملفان" / "5 ملفات" / بلا سطر */
-    private fun filesLabel(count: Long): String = when (count) {
-        0L -> ""
-        1L -> "ملف واحد"
-        2L -> "ملفان"
-        else -> count.toString() + " " + com.etudiantsdroitmaroc.app.utils.Plural.label(count.toInt(), "ملف", "ملفات")
+    /** اسم القسم اللي كيبان فالسطر اللي فوق اللائحة */
+    private fun sectionDisplayName(section: String): String = when (section) {
+        "private" -> "القانون الخاص"
+        "public" -> "القانون العام"
+        "videos" -> "الفيديوهات"
+        "research" -> "بحوث ومقالات"
+        else -> ""
     }
 }

@@ -17,7 +17,7 @@ data class NavItem(
     val badge: String = ""
 )
 
-/** أزرار عمودية عريضة (بحال صفحة "حسابي")، والعنوان الطويل كيتحرك marquee */
+/** أسطر بسيطة (فصل/مادة/نتيجة بحث): كارط أبيض، الاسم والسهم، بلا شارات ولا مربعات حروف */
 class NavButtonAdapter(
     private val onClick: (NavItem) -> Unit
 ) : ListAdapter<NavItem, NavButtonAdapter.VH>(Diff) {
@@ -30,16 +30,9 @@ class NavButtonAdapter(
     override fun onBindViewHolder(holder: VH, position: Int) {
         val item = getItem(position)
         holder.b.tvNavTitle.text = item.title
-        holder.b.tvNavBadge.text = item.badge.ifBlank { item.title.trim().take(1) }
-        try {
-            holder.b.cardRing.strokeColor = android.graphics.Color.parseColor(item.ringColor)
-        } catch (_: IllegalArgumentException) {
-            holder.b.cardRing.strokeColor = android.graphics.Color.parseColor("#5B7FB9")
-        }
         val sub = item.subtitle.trim()
         holder.b.tvNavSub.text = sub
         holder.b.tvNavSub.visibility = if (sub.isEmpty()) android.view.View.GONE else android.view.View.VISIBLE
-        holder.b.tvNavTitle.isSelected = true
         holder.b.root.setOnClickListener { onClick(item) }
     }
 

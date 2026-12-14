@@ -1,5 +1,5 @@
 #!/bin/sh
-# فحص بصري لكارت فيد المنتدى (fixtures فقط): كيبني APK ديال الفحص، كيشغلو فالـemulator، وكيجبد الصور.
+# فحص بصري للكارطات (fixtures فقط): كيبني APK ديال الفحص، كيشغلو فالـemulator، وكيجبد الصور.
 # ما كيديرش تسجيل دخول، ما كيقراش Firestore، ما كيطلبش إعلانات، وما كيبدلش حتى إذن.
 # كنشغلو بـam instrument يدوياً حيت gradle connectedDebugAndroidTest كيحيد التطبيق من الـemulator من بعد التشغيل،
 # وبلا التطبيق ما نقدرش نجبد الصور من files/shots.
@@ -14,7 +14,7 @@ if [ "$status" -ne 0 ]; then
 fi
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 adb install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
-OUT=$(adb shell am instrument -w -e class com.etudiantsdroitmaroc.app.PostCardRenderTest "$RUNNER" 2>&1)
+OUT=$(adb shell am instrument -w "$RUNNER" 2>&1)
 echo "$OUT"
 case "$OUT" in
   *"FAILURES!!!"*|*"Process crashed"*|*"Error:"*) status=1 ;;
@@ -23,8 +23,9 @@ rm -rf ui-card-shots
 mkdir -p ui-card-shots
 echo "--- files/shots:"
 adb shell run-as "$PKG" ls -l files/shots 2>&1 || true
-for n in light_text_only light_with_image light_long_rtl_title dark_text_only dark_with_image; do
-  adb exec-out run-as "$PKG" cat "files/shots/$n.png" > "ui-card-shots/$n.png" 2>/dev/null || true
+NAMES=$(adb shell run-as "$PKG" ls files/shots 2>/dev/null | tr -d '\r')
+for n in $NAMES; do
+  adb exec-out run-as "$PKG" cat "files/shots/$n" > "ui-card-shots/$n" 2>/dev/null || true
 done
 echo "--- pulled:"
 ls -l ui-card-shots || true
