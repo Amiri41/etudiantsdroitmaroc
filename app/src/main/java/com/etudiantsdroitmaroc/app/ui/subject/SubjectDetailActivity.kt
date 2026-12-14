@@ -6,15 +6,19 @@ import android.view.View
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
+import androidx.recyclerview.widget.ConcatAdapter
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.etudiantsdroitmaroc.app.R
 import com.etudiantsdroitmaroc.app.data.model.PdfDocument
 import com.etudiantsdroitmaroc.app.data.model.Subject
 import com.etudiantsdroitmaroc.app.data.remote.PdfRepository
 import com.etudiantsdroitmaroc.app.databinding.ActivitySubjectDetailBinding
+import com.etudiantsdroitmaroc.app.ui.common.AdBannerAdapter
 import com.etudiantsdroitmaroc.app.ui.common.PdfCardAdapter
 import com.etudiantsdroitmaroc.app.ui.common.PdfCardItem
 import com.etudiantsdroitmaroc.app.ui.common.PdfCardState
+import com.etudiantsdroitmaroc.app.utils.AdsConfig
+import com.etudiantsdroitmaroc.app.utils.CustomAd
 import com.etudiantsdroitmaroc.app.utils.PdfThumbs
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -40,6 +44,9 @@ class SubjectDetailActivity : AppCompatActivity() {
     private lateinit var binding: ActivitySubjectDetailBinding
     private lateinit var repository: PdfRepository
     private lateinit var adapter: PdfCardAdapter
+    private lateinit var bannerAdapter: AdBannerAdapter
+    /** إعلان واحد كيتختار مرة فكل مرة كتتحل الشاشة، وكيبان غير إلا كانت الملفات */
+    private var listBannerAd: CustomAd? = null
     private val downloadedIds = mutableSetOf<String>()
     private val downloadingIds = mutableSetOf<String>()
     private val progressById = HashMap<String, Int>()
@@ -80,7 +87,10 @@ class SubjectDetailActivity : AppCompatActivity() {
         )
         // قائمة عمودية: كارط فكل صف (غلاف، اسم، أستاذ، شارة PDF والحجم، زر التحميل)
         binding.rvPdfs.layoutManager = LinearLayoutManager(this)
-        binding.rvPdfs.adapter = adapter
+        // شريط إعلان الأدمين فوق اللائحة: سطر زايد كيبان غير إلا كان إعلان والملفات كاينين
+        listBannerAd = AdsConfig.nextCustomAd(this)
+        bannerAdapter = AdBannerAdapter { ad -> openAdLink(ad) }
+        binding.rvPdfs.adapter = ConcatAdapter(bannerAdapter, adapter)
 
         load()
     }
@@ -177,7 +187,21 @@ class SubjectDetailActivity : AppCompatActivity() {
                 coverUrl = coverUrlFor(p)
             )
         })
+        // ما كاين حتى إعلان فوق لائحة خاوية: بلا ملفات ما كاين حتى سطر
+        bannerAdapter.show(if (pdfs.isEmpty()) null else listBannerAd)
         loadThumbs()
+    }
+
+    /** كليك على شريط الإعلان: كيفتح رابط الأدمين فالمتصفح، وإلا ما كانش رابط ما كاين والو */
+    private fun openAdLink(ad: CustomAd) {
+        val raw = ad.linkUrl.trim()
+        if (raw.isEmpty()) return
+        val url = if (raw.startsWith("http://") || raw.startsWith("https://")) raw else "https://$raw"
+        try {
+            startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url)))
+        } catch (_: Exception) {
+            // ما كاينش تطبيق كيحل الروابط
+        }
     }
 
     /**

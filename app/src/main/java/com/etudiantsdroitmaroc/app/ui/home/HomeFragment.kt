@@ -319,6 +319,11 @@ class HomeFragment : Fragment() {
         // بالأدمين كيجي مباشرة تحته، يعني أول سطر فاللائحة، كيفما كان ترتيبو فاللوحة
         val customPos = out.indexOfFirst { it is HomeItem.CustomAdSlot }
         if (customPos > 0) out.add(0, out.removeAt(customPos))
+        // إلا كان عندو إعلان مخصص والترتيب المحفوظ ما فيهش خانة «custom» (ترتيب قديم)،
+        // كنزيدوه فوق اللائحة باش الإعلان ما يبقاش مخبي بلا ما يبان سبب
+        if (customAds.isNotEmpty() && out.none { it is HomeItem.CustomAdSlot }) {
+            out.add(0, HomeItem.CustomAdSlot("custom", customAds))
+        }
         // إلا كان الترتيب المحفوظ ما فيهش حتى قسم، كنرجعو للأربعة الافتراضية
         if (out.none { it is HomeItem.Section }) {
             DEFAULT_ORDER.forEach { token ->

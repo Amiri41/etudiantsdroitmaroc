@@ -181,6 +181,14 @@ class MainActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         com.etudiantsdroitmaroc.app.utils.ReviewPrompt.onAppUsed(this)
+        // إعدادات الإعلانات كتتحدث عند الرجوع للتطبيق بفاصل 10 دقايق (قراية وحدة كل مرة)،
+        // باش إعلان جديد يبان بلا ما يعاود يحل التطبيق، وبلا ما ناكلو الكوطا
+        if (com.etudiantsdroitmaroc.app.utils.ReadThrottle.shouldHitServer(
+                "app_config:ads", 10 * 60 * 1000L
+            )
+        ) {
+            com.etudiantsdroitmaroc.app.utils.AdsConfig.syncFromServer(this)
+        }
         updateUnreadBadge()
     }
 

@@ -71,50 +71,8 @@ class EtudiantsApp : Application() {
         getSharedPreferences("ad_prefs", MODE_PRIVATE).let {
             it.edit().putInt("session_count", it.getInt("session_count", 0) + 1).apply()
         }
-        // إعدادات الإعلانات من لوحة الأدمين (قراءة فقط، إلا فشلات كنبقاو بالقيم القديمة)
-        try {
-            com.google.firebase.firestore.FirebaseFirestore.getInstance()
-                .collection("app_config").document("ads").get()
-                .addOnSuccessListener { d ->
-                    if (d != null && d.exists()) {
-                        val e = getSharedPreferences("ad_prefs", MODE_PRIVATE).edit()
-                        d.getLong("gapMinutes")?.let { e.putInt("gap_min", it.toInt()) }
-                        d.getLong("everyN")?.let { e.putInt("every_n", it.toInt()) }
-                        d.getLong("skipSessions")?.let { e.putInt("skip_sessions", it.toInt()) }
-                        d.getBoolean("interstitialEnabled")?.let { e.putBoolean("interstitial_on", it) }
-                        // إعدادات الإعلانات اللي كتتحكم فيها من لوحة التحكم
-                        d.getBoolean("bannerEnabled")?.let { e.putBoolean("banner_on", it) }
-                        d.getBoolean("feedAdEnabled")?.let { e.putBoolean("feed_ad_on", it) }
-                        d.getBoolean("groupsAdEnabled")?.let { e.putBoolean("groups_ad_on", it) }
-                        d.getLong("postsBetweenAds")?.let { e.putInt("posts_between_ads", it.toInt()) }
-                        d.getString("bannerUnitId")?.let { if (it.isNotBlank()) e.putString("banner_unit_id", it) }
-                        d.getString("nativeUnitId")?.let { if (it.isNotBlank()) e.putString("native_unit_id", it) }
-                        // حركة دخول أسطر الرئيسية + مدة تبديل الإعلان المخصص
-                        d.getBoolean("homeAnimEnabled")?.let { e.putBoolean("home_anim_on", it) }
-                        d.getLong("customRotateSeconds")?.let { e.putInt("custom_rotate_sec", it.toInt()) }
-                        // الإعلانات المخصصة (صورة + رابط + سطر نص) كيتخزنو JSON فنفس الـ prefs
-                        val customRows = d.get("customAds") as? List<*>
-                        if (customRows != null) {
-                            val arr = org.json.JSONArray()
-                            customRows.forEach { row ->
-                                val m = row as? Map<*, *> ?: return@forEach
-                                if (m["active"] == false) return@forEach
-                                val image = (m["imageUrl"] as? String)?.trim().orEmpty()
-                                if (image.isEmpty()) return@forEach
-                                arr.put(
-                                    org.json.JSONObject()
-                                        .put("id", (m["id"] as? String).orEmpty())
-                                        .put("title", (m["title"] as? String).orEmpty())
-                                        .put("imageUrl", image)
-                                        .put("linkUrl", (m["linkUrl"] as? String).orEmpty())
-                                )
-                            }
-                            e.putString("custom_ads_json", arr.toString())
-                        }
-                        e.apply()
-                    }
-                }
-        } catch (_: Exception) {}
+        // إعدادات الإعلانات والإعلانات المخصصة من لوحة الأدمين (قراية وحدة، والباقي من الكاش)
+        com.etudiantsdroitmaroc.app.utils.AdsConfig.syncFromServer(this)
         registerActivityLifecycleCallbacks(com.etudiantsdroitmaroc.app.utils.EdgeToEdgeHelper)
         com.etudiantsdroitmaroc.app.utils.NetworkStatus.init(this)
 

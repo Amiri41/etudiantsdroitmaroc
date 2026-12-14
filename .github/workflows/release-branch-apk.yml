@@ -3,7 +3,7 @@ name: Release-signed APK (branch test build)
 on:
   workflow_dispatch:
   push:
-    branches: [ forum-redesign-1.3.103 ]
+    branches: [ forum-redesign-1.3.103, ads-banner-206 ]
 
 jobs:
   release-apk:
