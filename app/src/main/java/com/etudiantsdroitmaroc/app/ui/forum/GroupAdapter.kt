@@ -5,6 +5,7 @@ import android.view.View
 import android.view.ViewGroup
 import androidx.recyclerview.widget.RecyclerView
 import com.bumptech.glide.Glide
+import com.etudiantsdroitmaroc.app.R
 import com.etudiantsdroitmaroc.app.data.model.ForumGroup
 import com.etudiantsdroitmaroc.app.databinding.ItemGroupCardBinding
 
