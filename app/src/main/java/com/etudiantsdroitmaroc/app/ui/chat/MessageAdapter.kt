@@ -136,11 +136,12 @@ class MessageAdapter(
         if (isMine) {
             b.ivStatus.visibility = View.VISIBLE
             // النجوم ديال الحالة: واحدة رمادية (صيفطات)، جوج رماديين (وصلات)،
-            // خضرا بنقطة حمرا (تقرات)، وحمرا (ما صيفطاتش). الألوان داخلة فالـvector.
+            // جوج نجمة وحدة خضرا ووحدة حمرا (تقرات).
+            // ملي ما تصيفطش: ما كايناش نجمة، كاين غير علامة حمرا (والضغط عليها كيعاود يرسل).
             b.ivStatus.clearColorFilter()
             b.ivStatus.setImageResource(
                 when {
-                    message.failed -> R.drawable.ic_star_failed
+                    message.failed -> R.drawable.ic_send_failed
                     message.pending -> R.drawable.ic_star_sent
                     message.seen -> R.drawable.ic_star_read
                     message.deliveredAt > 0L -> R.drawable.ic_star_delivered
