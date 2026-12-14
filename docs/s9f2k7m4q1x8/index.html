@@ -626,6 +626,28 @@ function _whereClause(filters) {
   const [f, v] = filters[0];
   return { fieldFilter: { field: { fieldPath: f }, op: "EQUAL", value: { stringValue: String(v) } } };
 }
+/* عدّاد بشرط (aggregation): قراية وحدة مهما كان العدد. */
+async function countWhere(collectionId, fieldPath, op, valueObj) {
+  const url = "https://firestore.googleapis.com/v1/projects/etudiants-droit-maroc/databases/(default)/documents:runAggregationQuery?key=" + encodeURIComponent(firebaseConfig.apiKey);
+  const headers = { "Content-Type": "application/json" };
+  try {
+    if (auth.currentUser) {
+      const tok = await auth.currentUser.getIdToken();
+      if (tok) headers.Authorization = "Bearer " + tok;
+    }
+  } catch (e) {}
+  const sq = { from: [{ collectionId: collectionId }] };
+  if (fieldPath) sq.where = { fieldFilter: { field: { fieldPath: fieldPath }, op: op, value: valueObj } };
+  try {
+    const res = await fetch(url, { method: "POST", headers, body: JSON.stringify({ structuredAggregationQuery: { structuredQuery: sq, aggregations: [{ alias: "c", count: {} }] } }) });
+    countOne();
+    if (!res.ok) return null;
+    const j = await res.json();
+    const v = j && j[0] && j[0].result && j[0].result.aggregateFields && j[0].result.aggregateFields.c;
+    return v ? parseInt(v.integerValue, 10) : null;
+  } catch (e) { return null; }
+}
+
 /* عدّاد على مستوى المجموعة كاملة (collection group): قراية وحدة لكل ~1000 وثيقة.
    كنستعملوه لعدد الملفات، بدل ما نحسبو كل مادة بوحدها. */
 async function countGroup(collectionId) {
@@ -2626,34 +2648,46 @@ async function renderUsers(view) {
     return;
   }
 
-  let pres = {};
-  let presErr = "";
-  try {
-    const ps = await db.collection("presence").get();
-    countReads(ps.size);
-    ps.forEach(d => { const o = d.data() || {}; pres[d.id] = { online: o.isOnline === true, lastSeen: Number(o.lastSeen || 0) }; });
-  } catch (e) { pres = null; presErr = (e.message || e.code || ""); }
+  /* الحضور: غير على السطور اللي كتبان (50)، ومحفوظ فالميموري باش ما نعاودوش نقراوه.
+     العدادات كتجي من عدّادين مفلترين، ماشي من قراية كل وثائق presence. */
+  const presCache = new Map();
+  async function loadPresence(list) {
+    const todo = list.filter(u => !presCache.has(u._id));
+    if (!todo.length) return;
+    const got = await Promise.all(todo.map(u => db.collection("presence").doc(u._id).get().catch(() => null)));
+    got.forEach((snap, i) => {
+      const id = todo[i]._id;
+      if (!snap || !snap.exists) { presCache.set(id, null); return; }
+      const o = snap.data() || {};
+      presCache.set(id, { online: o.isOnline === true, lastSeen: Number(o.lastSeen || 0) });
+    });
+    countReads(got.length);
+  }
 
-  const pSeen = (u) => { const p = pres && pres[u._id]; return p ? p.lastSeen : 0; };
-  all.sort((a, b) => (pSeen(b) - pSeen(a)) ||
-    (Number(b.lastSeen || 0) - Number(a.lastSeen || 0)) ||
+  all.sort((a, b) => (Number(b.lastSeen || 0) - Number(a.lastSeen || 0)) ||
     String(a.name || "").localeCompare(String(b.name || ""), "ar"));
 
   const withEmail = all.filter(u => u.email && String(u.email).trim()).length;
-  const withSeen = all.filter(u => pSeen(u) > 0).length;
-  const onlineNow = all.filter(u => { const p = pres && pres[u._id]; return !!(p && p.online && p.lastSeen > 0); }).length;
   const refreshKpis = () => {
     kTotal.textContent = String(all.length);
-    kOnline.textContent = pres ? String(onlineNow) : "—";
-    kSeen.textContent = pres ? String(withSeen) : "—";
     kEmail.textContent = String(withEmail);
     kBanned.textContent = String(all.filter(u => u.banned === true).length);
   };
   refreshKpis();
-  if (!pres) {
-    const w = el("div", "muted", "ما قدرناش نقراو presence: " + presErr);
-    w.style.color = "#B83232"; w.style.fontSize = "12px";
-    card.insertBefore(w, kpis.nextSibling);
+  countWhere("presence", "isOnline", "EQUAL", { booleanValue: true }).then(n => { kOnline.textContent = (n === null) ? "—" : String(n); });
+  countWhere("presence", "lastSeen", "GREATER_THAN", { integerValue: "0" }).then(n => { kSeen.textContent = (n === null) ? "—" : String(n); });
+
+  function paintPresence(u, line) {
+    if (!presCache.has(u._id)) return;
+    const p = presCache.get(u._id);
+    if (!p) { line.textContent = "الحضور: بلا تسجيل"; line.style.color = ""; line.style.fontWeight = ""; return; }
+    if (p.online && p.lastSeen > 0) {
+      line.textContent = "🟢 متصل الآن"; line.style.color = "#177A46"; line.style.fontWeight = "bold";
+    } else if (p.lastSeen > 0) {
+      line.textContent = "آخر ظهور: " + dateStr(p.lastSeen); line.style.color = ""; line.style.fontWeight = "";
+    } else {
+      line.textContent = "الحضور مخفي"; line.style.color = ""; line.style.fontWeight = "";
+    }
   }
 
   inp.oninput = () => { q = inp.value.trim().toLowerCase(); shown = 50; renderList(); };
@@ -2687,20 +2721,10 @@ async function renderUsers(view) {
       if (u.level) bits.push(u.level);
       if (bits.length) body.appendChild(el("div", "items", bits.join(" · ")));
       if (u.email && String(u.email).trim()) body.appendChild(el("div", "items", u.email));
-      const p = pres ? pres[u._id] : undefined;
-      if (!pres) {
-        body.appendChild(el("div", "items", "الحضور: ما قدرناش نقراوه"));
-      } else if (!p) {
-        body.appendChild(el("div", "items", "الحضور: بلا تسجيل"));
-      } else if (p.online && p.lastSeen > 0) {
-        const on = el("div", "items", "🟢 متصل الآن");
-        on.style.color = "#177A46"; on.style.fontWeight = "bold";
-        body.appendChild(on);
-      } else if (p.lastSeen > 0) {
-        body.appendChild(el("div", "items", "آخر ظهور: " + dateStr(p.lastSeen)));
-      } else {
-        body.appendChild(el("div", "items", "الحضور مخفي")); 
-      }
+      const pLine = el("div", "items", "الحضور: …");
+      pLine.setAttribute("data-pres", u._id);
+      body.appendChild(pLine);
+      paintPresence(u, pLine);
       item.appendChild(body);
       const acts = el("div", "btn-row");
       const btn = el("button", "btn mini" + (u.banned === true ? "" : " danger"), u.banned === true ? "رفع الإيقاف" : "إيقاف");
@@ -2720,6 +2744,15 @@ async function renderUsers(view) {
       item.appendChild(acts);
       listBox.appendChild(item);
     });
+    const need = slice.filter(u => !presCache.has(u._id));
+    if (need.length) {
+      loadPresence(need).then(() => {
+        listBox.querySelectorAll("[data-pres]").forEach(n => {
+          const u = all.find(x => x._id === n.getAttribute("data-pres"));
+          if (u) paintPresence(u, n);
+        });
+      });
+    }
     if (list.length > slice.length) {
       const more = el("button", "btn mini", "عرض المزيد (" + (list.length - slice.length) + ")");
       more.onclick = () => { shown += 50; renderList(); };
