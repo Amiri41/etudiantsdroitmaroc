@@ -36,6 +36,7 @@ data class LocalMessage(
     val replyToId: String = "",
     val replyText: String = "",
     val pending: Boolean,          // مكتوبة محليا وما تأكدتش من السيرفر بعد
+    val failed: Boolean = false,   // ما صيفطاتش: كتبان غير العلامة الحمرا، والضغط عليها كيعاود يرسل
     val participantUids: String    // UID مفصولة بفاصلة
 )
 
@@ -59,7 +60,7 @@ interface LocalMessageDao {
     suspend fun clearThread(threadId: String)
 }
 
-@Database(entities = [LocalMessage::class], version = 2, exportSchema = false)
+@Database(entities = [LocalMessage::class], version = 3, exportSchema = false)
 abstract class ChatLocalDatabase : RoomDatabase() {
 
     abstract fun messageDao(): LocalMessageDao
@@ -87,7 +88,7 @@ abstract class ChatLocalDatabase : RoomDatabase() {
     }
 }
 
-fun ChatMessage.toLocal(threadId: String, pending: Boolean) = LocalMessage(
+fun ChatMessage.toLocal(threadId: String, pending: Boolean, failed: Boolean = false) = LocalMessage(
     id = id,
     threadId = threadId,
     senderUid = senderUid,
@@ -101,6 +102,7 @@ fun ChatMessage.toLocal(threadId: String, pending: Boolean) = LocalMessage(
     replyToId = replyToId,
     replyText = replyText,
     pending = pending,
+    failed = failed,
     participantUids = participantUids.joinToString(",")
 )
 
@@ -117,5 +119,6 @@ fun LocalMessage.toChatMessage() = ChatMessage(
     replyToId = replyToId,
     replyText = replyText,
     participantUids = if (participantUids.isEmpty()) emptyList() else participantUids.split(","),
-    pending = pending
+    pending = pending,
+    failed = failed
 )

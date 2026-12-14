@@ -349,13 +349,28 @@ class ChatRepository {
         notifyOtherParticipant(threadId, "📷 صورة", message.id)
     }
 
+    /**
+     * معرّف رسالة جديدة قبل الكتابة، باش الواجهة تقدر تخزن الرسالة محليا بحالة "ما صيفطاتش"
+     * بنفس المعرّف وإلا فشل الإرسال (وإلا عاودات، كتبقى نفس الوثيقة، بلا تكرار).
+     */
+    fun newMessageId(threadId: String): String =
+        firestore.collection("chat_threads").document(threadId)
+            .collection("messages").document().id
+
+    /**
+     * إرسال نص. [messageId] فارغ = معرّف جديد.
+     * ملي كتكون الشبكة مقطوعة، Firestore كيحط الكتابة فالطابور ديالو ويعاود يرسلها بوحدو ملي ترجع،
+     * بنفس المعرّف: ما كيتزادش تكرار. اللي كيرجع بخطأ هو غير الرفض (صلاحيات، بيانات) وهادشي
+     * اللي كيتسجل بحالة failed فالتخزين المحلي.
+     */
     suspend fun sendMessage(
         threadId: String,
         text: String,
         replyToId: String = "",
         replyText: String = "",
-        forwarded: Boolean = false
-    ) {
+        forwarded: Boolean = false,
+        messageId: String = ""
+    ): String {
         val otherUid = getOtherParticipantUid(threadId)
         val message = ChatMessage(
             senderUid = myUid,
@@ -365,22 +380,29 @@ class ChatRepository {
             forwarded = forwarded,
             participantUids = listOfNotNull(myUid, otherUid)
         )
-        val docRef = firestore.collection("chat_threads").document(threadId)
-            .collection("messages").document()
+        val collection = firestore.collection("chat_threads").document(threadId).collection("messages")
+        val docRef = if (messageId.isEmpty()) collection.document() else collection.document(messageId)
         message.id = docRef.id
         docRef.set(message).await()
 
-        val updates = mutableMapOf<String, Any>(
-            "lastMessage" to text,
-            "lastMessageAt" to System.currentTimeMillis(),
-            "lastSenderUid" to myUid
-        )
-        if (otherUid != null) {
-            updates["unreadCounts.$otherUid"] = com.google.firebase.firestore.FieldValue.increment(1)
+        // الرسالة تسجلت: هاد الخطوات (آخر رسالة، العداد، الإشعار) ما خاصهاش تعتبر الرسالة فاشلة
+        try {
+            val updates = mutableMapOf<String, Any>(
+                "lastMessage" to text,
+                "lastMessageAt" to System.currentTimeMillis(),
+                "lastSenderUid" to myUid
+            )
+            if (otherUid != null) {
+                updates["unreadCounts.$otherUid"] = com.google.firebase.firestore.FieldValue.increment(1)
+            }
+            firestore.collection("chat_threads").document(threadId).update(updates).await()
+        } catch (e: Exception) {
+            if (e is kotlinx.coroutines.CancellationException) throw e
+            android.util.Log.w("EDM", "thread update after send failed", e)
         }
-        firestore.collection("chat_threads").document(threadId).update(updates).await()
 
         notifyOtherParticipant(threadId, text, message.id)
+        return docRef.id
     }
 
     /**

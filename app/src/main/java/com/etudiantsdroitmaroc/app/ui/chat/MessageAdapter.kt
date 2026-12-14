@@ -36,6 +36,10 @@ class MessageAdapter(
     var onRowClick: ((ChatMessage) -> Unit)? = null
     /** أول رسالة ما قراتش منين تحلات المحادثة: فوقها كيبان فاصل "رسائل جديدة" */
     var firstUnreadId: String? = null
+    /** الضغط على العلامة الحمرا (ما صيفطاتش) كيعاود يرسل الرسالة */
+    var onRetry: ((ChatMessage) -> Unit)? = null
+    /** إشعارات القراءة مطفية: ما كتبانش نجمة القراية، كتبان غير اللي وصلات */
+    var showReadState: Boolean = true
     private var darkBackground = false
     private val timeFormat = SimpleDateFormat("HH:mm", Locale.US)
     private val dateFormat = SimpleDateFormat("d MMMM yyyy", Locale("ar"))
@@ -139,11 +143,12 @@ class MessageAdapter(
             // جوج نجمة وحدة خضرا ووحدة حمرا (تقرات).
             // ملي ما تصيفطش: ما كايناش نجمة، كاين غير علامة حمرا (والضغط عليها كيعاود يرسل).
             b.ivStatus.clearColorFilter()
+            val read = message.seen && showReadState
             b.ivStatus.setImageResource(
                 when {
                     message.failed -> R.drawable.ic_send_failed
                     message.pending -> R.drawable.ic_star_sent
-                    message.seen -> R.drawable.ic_star_read
+                    read -> R.drawable.ic_star_read
                     message.deliveredAt > 0L -> R.drawable.ic_star_delivered
                     else -> R.drawable.ic_star_sent
                 }
@@ -152,10 +157,13 @@ class MessageAdapter(
             b.ivStatus.contentDescription = when {
                 message.failed -> "ما صيفطاتش، عاود جرب"
                 message.pending -> "كتصيفط"
-                message.seen -> "تقرات"
+                read -> "تقرات"
                 message.deliveredAt > 0L -> "وصلات"
                 else -> "صيفطات"
             }
+            b.ivStatus.setOnClickListener(
+                if (message.failed) View.OnClickListener { onRetry?.invoke(message) } else null
+            )
         } else {
             b.ivStatus.visibility = View.GONE
         }

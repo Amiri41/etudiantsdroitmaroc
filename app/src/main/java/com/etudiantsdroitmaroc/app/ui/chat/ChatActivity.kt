@@ -113,7 +113,10 @@ class ChatActivity : AppCompatActivity() {
             onInfoClick = { message -> showMessageInfo(message) },
             onLongPress = { v, message, mine -> showMessageMenu(v, message, mine) },
             onImageClick = { message -> openFullImage(message.imageUrl) }
-        )
+        ).apply {
+            onRetry = { message -> retrySend(message) }
+            showReadState = com.etudiantsdroitmaroc.app.utils.ChatPrefs.readReceiptsEnabled(this@ChatActivity)
+        }
         binding.rvMessages.layoutManager = LinearLayoutManager(this)
         binding.rvMessages.setHasFixedSize(true)
         binding.rvMessages.adapter = adapter
@@ -248,6 +251,8 @@ class ChatActivity : AppCompatActivity() {
     private fun markSeenIfVisible(messages: List<ChatMessage> = lastMessages) {
         captureNewDivider(messages)
         if (!inForeground) return
+        // إشعارات القراية مطفية: ما كنكتبوش "تقرات" فحتى رسالة
+        if (!com.etudiantsdroitmaroc.app.utils.ChatPrefs.readReceiptsEnabled(this)) return
         if (messages.none { it.senderUid != currentUid() && !it.seen }) return
         val snapshot = messages
         lifecycleScope.launch { repository.markIncomingMessagesSeen(threadId, snapshot) }
@@ -485,8 +490,56 @@ class ChatActivity : AppCompatActivity() {
         val r = replyTo
         clearReply()
         lifecycleScope.launch {
-            repository.sendMessage(threadId, text, r?.id.orEmpty(),
-                r?.let { (if (it.type == "image") "📷 صورة" else it.text).take(120) }.orEmpty())
+            sendTextMessage(
+                text,
+                r?.id.orEmpty(),
+                r?.let { (if (it.type == "image") "📷 صورة" else it.text).take(120) }.orEmpty()
+            )
+        }
+    }
+
+    /**
+     * الإرسال، وإلا فشل (رفض من السيرفر، صلاحيات، بلا شبكة فالكتابة الأولى) كنسجلو الرسالة
+     * محليا بحالة "ما صيفطاتش" بنفس المعرّف، باش تبان بالعلامة الحمرا وبلا نجمة.
+     * الضغط على العلامة كيعاود يرسل نفس الوثيقة (ما كيتزادش تكرار).
+     */
+    private suspend fun sendTextMessage(text: String, replyToId: String, replyText: String, messageId: String = "") {
+        val id = messageId.ifEmpty { repository.newMessageId(threadId) }
+        try {
+            repository.sendMessage(
+                threadId, text, replyToId, replyText,
+                messageId = id
+            )
+        } catch (e: Exception) {
+            if (e is kotlinx.coroutines.CancellationException) throw e
+            android.util.Log.e("EDM", "send failed: ${e.message}", e)
+            val row = com.etudiantsdroitmaroc.app.data.local.LocalMessage(
+                id = id,
+                threadId = threadId,
+                senderUid = currentUid(),
+                text = text,
+                type = "text",
+                imageUrl = "",
+                sentAt = System.currentTimeMillis(),
+                seen = false,
+                deliveredAt = 0L,
+                seenAt = 0L,
+                replyToId = replyToId,
+                replyText = replyText,
+                pending = false,
+                failed = true,
+                participantUids = listOfNotNull(currentUid().ifEmpty { null }, otherUid.ifEmpty { null }).joinToString(",")
+            )
+            localDao.upsertAll(listOf(row))
+            Toast.makeText(this, "ما تصيفطاتش، اضغط على العلامة الحمرا باش تعاود", Toast.LENGTH_LONG).show()
+        }
+    }
+
+    /** الضغط على العلامة الحمرا: كنحيدو السطر الفاشل ونعاودو الإرسال بنفس معرّف الرسالة */
+    private fun retrySend(message: com.etudiantsdroitmaroc.app.data.model.ChatMessage) {
+        lifecycleScope.launch {
+            localDao.deleteByIds(listOf(message.id))
+            sendTextMessage(message.text, message.replyToId, message.replyText, messageId = message.id)
         }
     }
 
@@ -584,6 +637,19 @@ class ChatActivity : AppCompatActivity() {
         }
     }
 
+    /** إشعارات القراية: ملي تطفي، ما كتكتبش "تقرات" وما كتبانش نجمة القراية عندك */
+    private fun toggleReadReceipts() {
+        val next = !com.etudiantsdroitmaroc.app.utils.ChatPrefs.readReceiptsEnabled(this)
+        com.etudiantsdroitmaroc.app.utils.ChatPrefs.setReadReceiptsEnabled(this, next)
+        if (::adapter.isInitialized) adapter.showReadState = next
+        renderMessages()
+        Toast.makeText(
+            this,
+            if (next) "إشعارات القراية مفعّلة" else "إشعارات القراية مطفية",
+            Toast.LENGTH_SHORT
+        ).show()
+    }
+
     private fun toggleMute() {
         val next = !chatSettings.muted
         chatSettings = chatSettings.copy(muted = next)
@@ -637,8 +703,10 @@ class ChatActivity : AppCompatActivity() {
             name = binding.tvOtherName.text.toString(),
             muted = chatSettings.muted,
             backgroundLabel = ChatWallpapers.find(chatSettings.background)?.label ?: "الأصلية",
+            readReceipts = com.etudiantsdroitmaroc.app.utils.ChatPrefs.readReceiptsEnabled(this),
             onBackground = { showBackgroundPicker() },
             onMute = { toggleMute() },
+            onReadReceipts = { toggleReadReceipts() },
             onMedia = { ChatMediaSheet.show(this, threadId, lastMessages) },
             onClear = { confirmClearChat() },
             onReport = { reportConversation() },

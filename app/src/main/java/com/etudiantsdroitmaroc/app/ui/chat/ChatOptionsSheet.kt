@@ -23,8 +23,10 @@ object ChatOptionsSheet {
         name: String,
         muted: Boolean,
         backgroundLabel: String,
+        readReceipts: Boolean,
         onBackground: () -> Unit,
         onMute: () -> Unit,
+        onReadReceipts: () -> Unit,
         onMedia: () -> Unit,
         onClear: () -> Unit,
         onReport: () -> Unit,
@@ -47,6 +49,12 @@ object ChatOptionsSheet {
 
         row(R.drawable.ic_palette, "تغيير الخلفية", backgroundLabel, false, false, onBackground)
         row(R.drawable.ic_bell, "كتم الإشعارات", if (muted) "مكتوم" else "", false, true, onMute)
+        row(
+            R.drawable.ic_tick_double,
+            "إشعارات القراية",
+            if (readReceipts) "مفعّلة" else "مطفية",
+            false, true, onReadReceipts
+        )
         row(R.drawable.ic_image, "وسائط وروابط ومستندات", "", false, true, onMedia)
         row(R.drawable.ic_trash, "مسح محتوى الدردشة", "", false, true, onClear)
         row(R.drawable.ic_flag, "إبلاغ", "", true, true, onReport)
