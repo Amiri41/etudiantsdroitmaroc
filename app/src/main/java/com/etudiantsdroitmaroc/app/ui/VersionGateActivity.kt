@@ -31,12 +31,11 @@ class VersionGateActivity : AppCompatActivity() {
         val custom = intent.getStringExtra(EXTRA_MESSAGE).orEmpty().trim()
         if (custom.isNotEmpty()) binding.tvGateBody.text = custom
 
+        // الزر كيحل صفحة التطبيق فـGoogle Play: market:// أولاً، وإلا المتصفح (https)
         binding.btnGateUpdate.setOnClickListener {
-            try {
-                startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(VersionGate.PLAY_URL)))
-            } catch (_: Exception) {
-                // ما كاينش متصفح/Play: ما نديرو والو، الشاشة كتبقى
-            }
+            com.etudiantsdroitmaroc.app.utils.LinkOpener.open(
+                this, com.etudiantsdroitmaroc.app.utils.LinkOpener.PLAY_WEB
+            )
         }
     }
 

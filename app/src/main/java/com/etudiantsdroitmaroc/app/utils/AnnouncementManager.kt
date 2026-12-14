@@ -75,7 +75,9 @@ object AnnouncementManager : DefaultLifecycleObserver, Application.ActivityLifec
         val root: View = activity.findViewById(android.R.id.content) ?: return false
         val subject = ann.title.ifBlank { ann.message }.trim().take(60).ifBlank { "جديد" }
         Snackbar.make(root, "🚀 تحديث جديد: $subject", 10_000)
-            .setAction("عرض") { openFullscreen(activity, ann) }
+            // إعلان «update» كيحل صفحة Google Play دايما: حتى إلا حط الأدمين رابط آخر
+            // (بحال GitHub)، الطالب ما كيتوجهش ليه من هنا
+            .setAction("عرض") { LinkOpener.open(activity, LinkOpener.PLAY_WEB) }
             .show()
         return true
     }
