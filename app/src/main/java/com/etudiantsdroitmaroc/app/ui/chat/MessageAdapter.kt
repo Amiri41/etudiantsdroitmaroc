@@ -46,7 +46,11 @@ class MessageAdapter(
 
     inner class VH(val binding: ItemMessageBinding) : RecyclerView.ViewHolder(binding.root)
 
-    /** كنبدلو ألوان الفقاعات حسب الخلفية (فاتحة/داكنة) باش النص يبقى واضح */
+    /**
+     * خلفية المحادثة ما كتبدلش ألوان الفقاعات: الفقاعة والنص كيتبعو الوضع الليلي بوحدو
+     * (bubble_me/bubble_other فـ values-night). قبل كانت الخلفية الداكنة كتخلي النص أبيض
+     * والفقاعة كتبقى فاتحة، فالرسالة كانت كتبان خاوية.
+     */
     fun setDarkBackground(dark: Boolean) {
         if (darkBackground != dark) {
             darkBackground = dark
@@ -63,11 +67,12 @@ class MessageAdapter(
         val b = holder.binding
         val message = messages[position]
         val isMine = message.senderUid == myUid
-        // الوضع الليلي كيتبع النظام حتى إلا ما كانش والبيپر غامق
+        // الوضع الليلي كيتبع النظام. هو اللي كيبدل لوحة الفقاعات (bubble_me/bubble_other
+        // فـ values-night)، والنص كيتبع نفس اللوحة: أبيض فوق فقاعة داكنة، غامق فوق فقاعة فاتحة.
         val night = (b.root.context.resources.configuration.uiMode and
             android.content.res.Configuration.UI_MODE_NIGHT_MASK) ==
             android.content.res.Configuration.UI_MODE_NIGHT_YES
-        val dark = darkBackground || night
+        val darkBubbles = night
         val rtl = b.root.layoutDirection == View.LAYOUT_DIRECTION_RTL
 
         b.rootContainer.gravity = if (isMine) Gravity.END else Gravity.START
@@ -87,15 +92,13 @@ class MessageAdapter(
             if (isMine) com.etudiantsdroitmaroc.app.R.color.bubble_me
             else com.etudiantsdroitmaroc.app.R.color.bubble_other
         )
-        val textColor = when {
-            !dark -> androidx.core.content.ContextCompat.getColor(
-                b.root.context,
-                if (isMine) com.etudiantsdroitmaroc.app.R.color.navy_dark
-                else com.etudiantsdroitmaroc.app.R.color.text_primary
-            )
-            else -> Color.WHITE
-        }
-        val metaColor = if (dark || (isMine && dark)) 0xFFC9D6EA.toInt() else 0xFF6B7C93.toInt()
+        val textColor = if (darkBubbles) Color.WHITE
+        else androidx.core.content.ContextCompat.getColor(
+            b.root.context,
+            if (isMine) com.etudiantsdroitmaroc.app.R.color.navy_dark
+            else com.etudiantsdroitmaroc.app.R.color.text_primary
+        )
+        val metaColor = if (darkBubbles) 0xFFC9D6EA.toInt() else 0xFF6B7C93.toInt()
         b.bubble.background = bubbleBackground(bubbleColor, isMine, rtl, b.root.resources.displayMetrics.density)
 
         if (message.type == "image" && message.imageUrl.isNotEmpty()) {
@@ -117,7 +120,7 @@ class MessageAdapter(
             com.etudiantsdroitmaroc.app.utils.LinkifyHelper.setText(
                 b.tvMessageText,
                 message.text,
-                if (dark) 0xFF9CC8FF.toInt() else 0xFF1F63D6.toInt()
+                if (darkBubbles) 0xFF9CC8FF.toInt() else 0xFF1F63D6.toInt()
             )
         }
 
