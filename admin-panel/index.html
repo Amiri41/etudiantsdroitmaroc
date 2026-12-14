@@ -161,6 +161,23 @@
     #menuBtn{display:block}
     .view{padding:12px}
   }
+
+  /* ---------- nav tree ---------- */
+  .nav-group-title{display:flex;align-items:center;gap:8px;width:100%;background:none;border:none;cursor:pointer;
+    font:inherit;font-size:10.5px;color:#8FA8C9;letter-spacing:.6px;padding:10px 10px 8px;text-align:right;min-height:38px}
+  .nav-group-title:hover{color:#CFE0FA}
+  .nav-group-title .chev{margin-right:auto;font-size:11px;opacity:.85;transition:transform .18s ease}
+  .nav-group[data-open="0"] > .nav-group-title .chev{transform:rotate(-90deg)}
+  .nav-group[data-open="0"] > .nav-body{display:none}
+  .nav-item .chev{margin-right:auto;font-size:11px;opacity:.85;transition:transform .18s ease}
+  .nav-sub{display:none;margin:0 0 8px;padding:2px 10px 2px 0;border-right:2px solid rgba(255,255,255,.16)}
+  .nav-sub[data-open="1"]{display:block}
+  .nav-sub-item{display:flex;align-items:center;gap:10px;width:100%;min-height:46px;padding:0 12px;margin-bottom:5px;
+    border:none;border-radius:12px;background:rgba(255,255,255,.035);color:#EAF1FB;font:inherit;font-size:13.5px;
+    font-weight:bold;cursor:pointer;text-align:right}
+  .nav-sub-item:hover{background:rgba(255,255,255,.11)}
+  .nav-sub-item .sico{font-size:15px;flex:none;width:22px;text-align:center}
+  .nav-sub-item.active{background:rgba(245,179,36,.20);color:#fff}
 </style>
 </head>
 <body>
@@ -190,30 +207,48 @@
         <div class="brand-sub">ETUDIANTS EN DROIT - MAROC</div>
       </div>
     </div>
-    <div class="nav-group">
-      <div class="nav-group-title">المحتوى</div>
-      <button class="nav-item" data-route="dashboard"><span class="ico">🏠</span><span>نظرة عامة</span></button>
-      <button class="nav-item" data-route="content"><span class="ico">📚</span><span>المواد والملفات</span></button>
-      <button class="nav-item" data-route="videos"><span class="ico">🎥</span><span>الفيديوهات</span></button>
-      <button class="nav-item" data-route="pages"><span class="ico">📄</span><span>الصفحات</span></button>
+
+    <div class="nav-group" data-grp="content">
+      <button class="nav-group-title" data-grp-toggle="content"><span>المحتوى</span><span class="chev">▾</span></button>
+      <div class="nav-body">
+        <button class="nav-item" data-route="dashboard"><span class="ico">🏠</span><span>نظرة عامة</span></button>
+        <button class="nav-item" data-route="content"><span class="ico">📚</span><span>المواد والملفات</span><span class="chev">▾</span></button>
+        <div class="nav-sub" id="contentSub">
+          <button class="nav-sub-item" data-sec="private"><span class="sico">⚖️</span><span>القانون الخاص</span></button>
+          <button class="nav-sub-item" data-sec="public"><span class="sico">🏛️</span><span>القانون العام</span></button>
+          <button class="nav-sub-item" data-sec="research"><span class="sico">🎓</span><span>بحوث ومقالات</span></button>
+        </div>
+        <button class="nav-item" data-route="videos"><span class="ico">🎥</span><span>الفيديوهات</span></button>
+        <button class="nav-item" data-route="pages"><span class="ico">📄</span><span>الصفحات</span></button>
+      </div>
     </div>
-    <div class="nav-group">
-      <div class="nav-group-title">الواجهة</div>
-      <button class="nav-item" data-route="ui"><span class="ico">🎛️</span><span>الرئيسية والإعلانات</span></button>
-      <button class="nav-item" data-route="notify"><span class="ico">📢</span><span>الإشعارات والبانر</span></button>
+
+    <div class="nav-group" data-grp="ui">
+      <button class="nav-group-title" data-grp-toggle="ui"><span>الواجهة</span><span class="chev">▾</span></button>
+      <div class="nav-body">
+        <button class="nav-item" data-route="ui"><span class="ico">🎛️</span><span>الرئيسية والإعلانات</span></button>
+        <button class="nav-item" data-route="notify"><span class="ico">📢</span><span>الإشعارات والبانر</span></button>
+      </div>
     </div>
-    <div class="nav-group">
-      <div class="nav-group-title">المجتمع</div>
-      <button class="nav-item" data-route="users"><span class="ico">👥</span><span>المستخدمون</span></button>
-      <button class="nav-item" data-route="forum"><span class="ico">📌</span><span>منشورات المنتدى</span></button>
-      <button class="nav-item" data-route="promo"><span class="ico">💼</span><span>طلبات الترويج</span><span class="nav-badge zero" id="badgePromo">0</span></button>
-      <button class="nav-item" data-route="reports"><span class="ico">🚨</span><span>الإبلاغات</span><span class="nav-badge zero" id="badgeReports">0</span></button>
+
+    <div class="nav-group" data-grp="community">
+      <button class="nav-group-title" data-grp-toggle="community"><span>المجتمع</span><span class="chev">▾</span></button>
+      <div class="nav-body">
+        <button class="nav-item" data-route="users"><span class="ico">👥</span><span>المستخدمون</span></button>
+        <button class="nav-item" data-route="forum"><span class="ico">📌</span><span>منشورات المنتدى</span></button>
+        <button class="nav-item" data-route="promo"><span class="ico">💼</span><span>طلبات الترويج</span><span class="nav-badge zero" id="badgePromo">0</span></button>
+        <button class="nav-item" data-route="reports"><span class="ico">🚨</span><span>الإبلاغات</span><span class="nav-badge zero" id="badgeReports">0</span></button>
+      </div>
     </div>
-    <div class="nav-group">
-      <div class="nav-group-title">النظام</div>
-      <button class="nav-item" data-route="audit"><span class="ico">🩺</span><span>فحص البيانات</span></button>
-      <button class="nav-item" data-route="account"><span class="ico">🔐</span><span>حساب المدير</span></button>
+
+    <div class="nav-group" data-grp="system">
+      <button class="nav-group-title" data-grp-toggle="system"><span>النظام</span><span class="chev">▾</span></button>
+      <div class="nav-body">
+        <button class="nav-item" data-route="audit"><span class="ico">🩺</span><span>فحص البيانات</span></button>
+        <button class="nav-item" data-route="account"><span class="ico">🔐</span><span>حساب المدير</span></button>
+      </div>
     </div>
+
     <div class="side-foot">
       قراءات هاد الجلسة: <span class="num" id="readCount">0</span><br>
       <span style="opacity:.75">لوحة كتقرا غير اللي كتبان فالشاشة. الهدف: ما ناكلوش كوطا Firestore.</span>
@@ -611,6 +646,60 @@ function setCrumb(parts) {
 }
 function markNav() {
   document.querySelectorAll(".nav-item").forEach(n => n.classList.toggle("active", n.dataset.route === state.route));
+  navReveal();
+}
+
+/* ---------- شجرة التنقل: قسم كيتفتح وكتسد، ودخول مباشر للقسم ---------- */
+const NAV_KEY = "panel_nav_v1";
+function navSaved() { try { return JSON.parse(localStorage.getItem(NAV_KEY) || "{}"); } catch (e) { return {}; } }
+function navSave(o) { try { localStorage.setItem(NAV_KEY, JSON.stringify(o)); } catch (e) {} }
+function navApply() {
+  const s = navSaved();
+  document.querySelectorAll(".nav-group").forEach(g => {
+    const k = g.dataset.grp;
+    const def = window.innerWidth > 900;
+    const v = s["g:" + k];
+    g.dataset.open = (v === undefined ? def : !!v) ? "1" : "0";
+  });
+  const sub = $("contentSub");
+  if (sub) sub.dataset.open = s["sub:content"] ? "1" : "0";
+}
+function navSetGroup(k, open) { const s = navSaved(); s["g:" + k] = open; navSave(s); navApply(); }
+function navSetSub(open) { const s = navSaved(); s["sub:content"] = open; navSave(s); navApply(); }
+function navReveal() {
+  const active = document.querySelector(".nav-item.active");
+  if (active) {
+    const g = active.closest(".nav-group");
+    if (g && g.dataset.open === "0") { const s = navSaved(); s["g:" + g.dataset.grp] = true; navSave(s); g.dataset.open = "1"; }
+  }
+  const sub = $("contentSub");
+  if (sub) {
+    const inContent = state.route === "content";
+    if (inContent && sub.dataset.open !== "1") navSetSub(true);
+    document.querySelectorAll(".nav-sub-item").forEach(b => {
+      b.classList.toggle("active", inContent && !!state.content && state.content.section === b.dataset.sec);
+    });
+  }
+}
+function navBind() {
+  document.querySelectorAll("[data-grp-toggle]").forEach(b => {
+    b.onclick = () => { const g = b.closest(".nav-group"); navSetGroup(g.dataset.grp, g.dataset.open !== "1"); };
+  });
+  const subBtn = document.querySelector('.nav-item[data-route="content"]');
+  if (subBtn) {
+    const chev = subBtn.querySelector(".chev");
+    if (chev) {
+      chev.style.pointerEvents = "auto";
+      chev.onclick = (e) => { e.stopPropagation(); const sub = $("contentSub"); navSetSub(sub.dataset.open !== "1"); };
+    }
+  }
+  document.querySelectorAll(".nav-sub-item").forEach(b => {
+    b.onclick = () => {
+      state.content.section = b.dataset.sec; state.content.chapter = null; state.content.subject = null; state.content.q = "";
+      go("content");
+    };
+  });
+  navApply();
 }
 async function go(route, patch) {
   if (!ROUTES.includes(route)) route = "dashboard";
@@ -2871,6 +2960,7 @@ function boot() {
   document.querySelectorAll(".nav-item").forEach(n => {
     n.onclick = () => go(n.dataset.route);
   });
+  navBind();
   $("menuBtn").onclick = () => {
     $("sidebar").classList.add("open");
     $("overlay").classList.add("open");
@@ -2943,4 +3033,4 @@ auth.onAuthStateChanged(user => {
 });
 </script>
 </body>
-</html>
+  </html>
