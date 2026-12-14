@@ -62,6 +62,6 @@
             android:alpha="0.7"
             android:importantForAccessibility="no"
             android:src="@drawable/ic_chevron_left"
-            app:tint="@color/icon_muted" />
+            android:tint="@color/icon_muted" />
     </LinearLayout>
 </com.google.android.material.card.MaterialCardView>

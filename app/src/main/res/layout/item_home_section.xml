@@ -26,24 +26,21 @@
         android:paddingEnd="14dp"
         android:paddingBottom="13dp">
 
-        <com.google.android.material.card.MaterialCardView
+        <!-- الصورة الدائرية: حلقة ذهبية والخاتم كيقص الصورة لدائرة -->
+        <FrameLayout
             android:id="@+id/cardIcon"
             android:layout_width="48dp"
             android:layout_height="48dp"
-            app:cardBackgroundColor="@color/action_bg"
-            app:cardCornerRadius="24dp"
-            app:cardElevation="0dp"
-            app:strokeColor="@color/section_ring"
-            app:strokeWidth="2.5dp">
+            android:background="@drawable/bg_avatar_gold_ring">
 
-            <ImageView
+            <de.hdodenhof.circleimageview.CircleImageView
                 android:id="@+id/ivSectionIcon"
-                android:layout_width="match_parent"
-                android:layout_height="match_parent"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:layout_gravity="center"
                 android:contentDescription=" "
-                android:importantForAccessibility="no"
                 android:scaleType="centerCrop" />
-        </com.google.android.material.card.MaterialCardView>
+        </FrameLayout>
 
         <LinearLayout
             android:layout_width="0dp"
@@ -57,7 +54,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:ellipsize="end"
-                android:gravity="start"
+                android:gravity="center"
                 android:maxLines="1"
                 android:textColor="@color/text_primary"
                 android:textSize="16.5sp"
@@ -69,7 +66,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="3dp"
                 android:ellipsize="end"
-                android:gravity="start"
+                android:gravity="center"
                 android:maxLines="1"
                 android:textColor="@color/text_secondary"
                 android:textSize="11.5sp"
@@ -83,6 +80,6 @@
             android:alpha="0.8"
             android:importantForAccessibility="no"
             android:src="@drawable/ic_chevron_left"
-            app:tint="@color/icon_muted" />
+            android:tint="@color/icon_muted" />
     </LinearLayout>
 </com.google.android.material.card.MaterialCardView>
