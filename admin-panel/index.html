@@ -2628,10 +2628,11 @@ async function renderUsers(view) {
     return v;
   };
   const kTotal = kpi("المستخدمون");
+  const kOnline = kpi("متصل الآن");
+  const kSeen = kpi("فيهم آخر ظهور");
   const kEmail = kpi("عندهم إيميل مسجل");
-  const kSeen = kpi("فيهم آخر ظهور مسجل");
   const kBanned = kpi("موقوفون");
-  const note = el("div", "muted", "«آخر ظهور مسجل» هو آخر قيمة مسجلة فوثيقة المستخدم. التطبيق كيسجل الحضور دابا فـ presence/{uid}، وهاد اللوحة ما كتقراهاش، يعني الرقم ماشي «دابا».");
+  const note = el("div", "muted", "«متصل الآن» و«آخر ظهور» كيجيو من presence/{uid}: التطبيق كيحدثهم كل 30 ثانية مادام محلول، و«متصل» كتعني آخر تحديث أقل من دقيقتين. اللي كيخبي الحضور من «حسابي» كيبان «الحضور مخفي». ما كاين حتى تحديث فـ الخلفية: غير ملي كتضغط «تحديث».");
   note.style.fontSize = "12px";
   card.appendChild(note);
 
@@ -2661,18 +2662,35 @@ async function renderUsers(view) {
     return;
   }
 
-  all.sort((a, b) => (Number(b.lastSeen || 0) - Number(a.lastSeen || 0)) ||
+  let pres = {};
+  let presErr = "";
+  try {
+    const ps = await db.collection("presence").get();
+    countReads(ps.size);
+    ps.forEach(d => { const o = d.data() || {}; pres[d.id] = { online: o.isOnline === true, lastSeen: Number(o.lastSeen || 0) }; });
+  } catch (e) { pres = null; presErr = (e.message || e.code || ""); }
+
+  const pSeen = (u) => { const p = pres && pres[u._id]; return p ? p.lastSeen : 0; };
+  all.sort((a, b) => (pSeen(b) - pSeen(a)) ||
+    (Number(b.lastSeen || 0) - Number(a.lastSeen || 0)) ||
     String(a.name || "").localeCompare(String(b.name || ""), "ar"));
 
   const withEmail = all.filter(u => u.email && String(u.email).trim()).length;
-  const withSeen = all.filter(u => Number(u.lastSeen || 0) > 0).length;
+  const withSeen = all.filter(u => pSeen(u) > 0).length;
+  const onlineNow = all.filter(u => { const p = pres && pres[u._id]; return !!(p && p.online && p.lastSeen > 0); }).length;
   const refreshKpis = () => {
     kTotal.textContent = String(all.length);
+    kOnline.textContent = pres ? String(onlineNow) : "—";
+    kSeen.textContent = pres ? String(withSeen) : "—";
     kEmail.textContent = String(withEmail);
-    kSeen.textContent = String(withSeen);
     kBanned.textContent = String(all.filter(u => u.banned === true).length);
   };
   refreshKpis();
+  if (!pres) {
+    const w = el("div", "muted", "ما قدرناش نقراو presence: " + presErr);
+    w.style.color = "#B83232"; w.style.fontSize = "12px";
+    card.insertBefore(w, kpis.nextSibling);
+  }
 
   inp.oninput = () => { q = inp.value.trim().toLowerCase(); shown = 50; renderList(); };
 
@@ -2705,8 +2723,20 @@ async function renderUsers(view) {
       if (u.level) bits.push(u.level);
       if (bits.length) body.appendChild(el("div", "items", bits.join(" · ")));
       if (u.email && String(u.email).trim()) body.appendChild(el("div", "items", u.email));
-      const ls = Number(u.lastSeen || 0);
-      body.appendChild(el("div", "items", "آخر ظهور مسجل: " + (ls ? dateStr(ls) : "ما تسجلش")));
+      const p = pres ? pres[u._id] : undefined;
+      if (!pres) {
+        body.appendChild(el("div", "items", "الحضور: ما قدرناش نقراوه"));
+      } else if (!p) {
+        body.appendChild(el("div", "items", "الحضور: بلا تسجيل"));
+      } else if (p.online && p.lastSeen > 0) {
+        const on = el("div", "items", "🟢 متصل الآن");
+        on.style.color = "#177A46"; on.style.fontWeight = "bold";
+        body.appendChild(on);
+      } else if (p.lastSeen > 0) {
+        body.appendChild(el("div", "items", "آخر ظهور: " + dateStr(p.lastSeen)));
+      } else {
+        body.appendChild(el("div", "items", "الحضور مخفي")); 
+      }
       item.appendChild(body);
       const acts = el("div", "btn-row");
       const btn = el("button", "btn mini" + (u.banned === true ? "" : " danger"), u.banned === true ? "رفع الإيقاف" : "إيقاف");
