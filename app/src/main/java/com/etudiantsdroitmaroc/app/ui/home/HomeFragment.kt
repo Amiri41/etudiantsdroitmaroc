@@ -80,12 +80,12 @@ class HomeFragment : Fragment() {
      * الرئيسية: الترتيب المحفوظ + أعداد الفصول. الكاش أولا دايما، والسيرفر غير إلا دازت ساعة
      * (ولا فاش الكاش خاوي، بحال أول تثبيت ولا بعد ما تمسح الكاش).
      */
+    /** إلا كان true كنقرو أعداد الفصول من السيرفر فهاد المرة (سحب للأسفل) */
+    private var forceChapters = false
+
     private fun loadHome(force: Boolean) {
         viewLifecycleOwner.lifecycleScope.launch {
-            if (force) {
-                com.etudiantsdroitmaroc.app.utils.ReadThrottle.invalidate(KEY_CHAPTERS)
-                com.etudiantsdroitmaroc.app.utils.ReadThrottle.invalidate(KEY_SUBJECTS)
-            }
+            forceChapters = force
             // قراية وحدة: الترتيب المحفوظ من لوحة التحكم (كاش أولا، وإلا السيرفر)
             val order = appConfigRepository.getHomeOrder(Source.CACHE)
                 ?: appConfigRepository.getHomeOrder(Source.SERVER)
@@ -277,11 +277,8 @@ class HomeFragment : Fragment() {
     private suspend fun chapterCounts(): Map<String, Int> = try {
         val db = Firebase.firestore
         val cached = db.collection("chapters").get(Source.CACHE).await()
-        // السيرفر غير إلا كان الكاش خاوي، ولا دازت ساعة على آخر قراية
-        val fresh = com.etudiantsdroitmaroc.app.utils.ReadThrottle.shouldHitServer(
-            KEY_CHAPTERS, com.etudiantsdroitmaroc.app.utils.ReadThrottle.CONTENT_TTL_MS
-        )
-        val snap = if (cached.isEmpty || fresh) db.collection("chapters").get(Source.SERVER).await() else cached
+        // السيرفر غير إلا كان الكاش خاوي، ولا إلا سحب المستخدم للأسفل
+        val snap = if (cached.isEmpty || forceChapters) db.collection("chapters").get(Source.SERVER).await() else cached
         snap.documents
             .mapNotNull { it.toObject(com.etudiantsdroitmaroc.app.data.model.Chapter::class.java) }
             .filter { it.active && it.section.isNotBlank() }
@@ -426,10 +423,7 @@ class HomeFragment : Fragment() {
             }
         return try {
             val cached = fetch(Source.CACHE)
-            val fresh = com.etudiantsdroitmaroc.app.utils.ReadThrottle.shouldHitServer(
-                KEY_SUBJECTS, com.etudiantsdroitmaroc.app.utils.ReadThrottle.CONTENT_TTL_MS
-            )
-            if (cached.isNotEmpty() && !fresh) cached else fetch(Source.SERVER)
+            if (cached.isNotEmpty()) cached else fetch(Source.SERVER)
         } catch (e: Exception) {
             if (e is CancellationException) throw e
             try {

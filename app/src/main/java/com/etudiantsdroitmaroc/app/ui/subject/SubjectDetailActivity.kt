@@ -47,6 +47,8 @@ class SubjectDetailActivity : AppCompatActivity() {
     private lateinit var bannerAdapter: AdBannerAdapter
     /** إعلان واحد كيتختار مرة فكل مرة كتتحل الشاشة، وكيبان غير إلا كانت الملفات */
     private var listBannerAd: CustomAd? = null
+    /** إلا كان true كنقرو من السيرفر فهاد المرة (سحب للأسفل) */
+    private var forceRefresh = false
     private val downloadedIds = mutableSetOf<String>()
     private val downloadingIds = mutableSetOf<String>()
     private val progressById = HashMap<String, Int>()
@@ -93,9 +95,7 @@ class SubjectDetailActivity : AppCompatActivity() {
         binding.rvPdfs.adapter = ConcatAdapter(bannerAdapter, adapter)
         // سحب للأسفل = قراية جديدة من السيرفر بلا ما نستناو الساعة
         binding.swipePdfs.setOnRefreshListener {
-            com.etudiantsdroitmaroc.app.utils.ReadThrottle.invalidate(
-                "pdfs:${subjectId.orEmpty()}:${section.orEmpty()}"
-            )
+            forceRefresh = true
             lastPdfs = emptyList()
             load()
         }
@@ -115,12 +115,10 @@ class SubjectDetailActivity : AppCompatActivity() {
             }
             // السيرفر غير إلا كان الكاش خاوي، ولا دازت المدة (5 دقايق) على آخر قراية
             val key = "pdfs:${subjectId.orEmpty()}:${section.orEmpty()}"
-            // 60 دقيقة: نفس الملفات ما كتتبدلش كل 5 دقايق. الكاش كيبان فورا، والسيرفر كيتسأل
-            // غير إلا دازت ساعة (ولا فاش الكاش خاوي، بحال أول تثبيت)
-            val fresh = com.etudiantsdroitmaroc.app.utils.ReadThrottle.shouldHitServer(
-                key, com.etudiantsdroitmaroc.app.utils.ReadThrottle.CONTENT_TTL_MS
-            )
-            if (shown && !fresh) return@launch
+            // السيرفر غير إلا كان الكاش خاوي (أول تثبيت/شاشة ما تحلاتش) ولا إلا سحب المستخدم.
+            // بلا تحديث أوتوماتيكي بالوقت.
+            if (shown && !forceRefresh) { binding.swipePdfs.isRefreshing = false; return@launch }
+            forceRefresh = false
             try {
                 fetchAndRender(Source.SERVER)
             } catch (e: Exception) {

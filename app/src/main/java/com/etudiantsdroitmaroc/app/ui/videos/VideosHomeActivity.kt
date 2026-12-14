@@ -44,6 +44,11 @@ class VideosHomeActivity : AppCompatActivity() {
         adapter = NavButtonAdapter { onItemClick(it) }
         binding.rvVideoChapters.layoutManager = LinearLayoutManager(this)
         binding.rvVideoChapters.adapter = adapter
+        binding.swipeVideosHome.setOnRefreshListener {
+            forceRefresh = true
+            lastItems = emptyList()
+            load()
+        }
 
         if (section == null) {
             adapter.submitList(listOf(
@@ -72,6 +77,9 @@ class VideosHomeActivity : AppCompatActivity() {
         }
     }
 
+    /** إلا كان true كنقرو من السيرفر فهاد المرة (سحب للأسفل) */
+    private var forceRefresh = false
+
     private fun load() {
         lifecycleScope.launch {
             var shown = false
@@ -80,12 +88,16 @@ class VideosHomeActivity : AppCompatActivity() {
             } catch (e: Exception) {
                 if (e is CancellationException) throw e
             }
+            // السيرفر غير إلا كان الكاش خاوي ولا إلا سحب المستخدم
+            if (shown && !forceRefresh) { binding.swipeVideosHome.isRefreshing = false; return@launch }
+            forceRefresh = false
             try {
                 fetchAndRender(Source.SERVER)
             } catch (e: Exception) {
                 if (e is CancellationException) throw e
                 if (!shown) Toast.makeText(this@VideosHomeActivity, ErrorUtils.friendly(e), Toast.LENGTH_SHORT).show()
             }
+            binding.swipeVideosHome.isRefreshing = false
         }
     }
 

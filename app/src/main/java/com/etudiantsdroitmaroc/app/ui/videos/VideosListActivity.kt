@@ -44,6 +44,11 @@ class VideosListActivity : AppCompatActivity() {
         adapter = VideoRowAdapter(emptyList(), channelName) { video -> openVideo(video) }
         binding.rvVideos.layoutManager = LinearLayoutManager(this)
         binding.rvVideos.adapter = adapter
+        binding.swipeVideosList.setOnRefreshListener {
+            forceRefresh = true
+            lastVideos = emptyList()
+            load(videoSubjectId.orEmpty())
+        }
 
         if (videoSubjectId.isNullOrEmpty()) {
             binding.tvEmpty.visibility = View.VISIBLE
@@ -51,6 +56,9 @@ class VideosListActivity : AppCompatActivity() {
         }
         load(videoSubjectId)
     }
+
+    /** إلا كان true كنقرو من السيرفر فهاد المرة (سحب للأسفل) */
+    private var forceRefresh = false
 
     private fun load(videoSubjectId: String) {
         lifecycleScope.launch {
@@ -60,12 +68,16 @@ class VideosListActivity : AppCompatActivity() {
             } catch (e: Exception) {
                 if (e is CancellationException) throw e
             }
+            // السيرفر غير إلا كان الكاش خاوي ولا إلا سحب المستخدم
+            if (shown && !forceRefresh) { binding.swipeVideosList.isRefreshing = false; return@launch }
+            forceRefresh = false
             try {
                 fetchAndRender(videoSubjectId, Source.SERVER)
             } catch (e: Exception) {
                 if (e is CancellationException) throw e
                 if (!shown) Toast.makeText(this@VideosListActivity, ErrorUtils.friendly(e), Toast.LENGTH_SHORT).show()
             }
+            binding.swipeVideosList.isRefreshing = false
         }
     }
 

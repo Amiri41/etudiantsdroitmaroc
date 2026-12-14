@@ -55,6 +55,12 @@ class SectionActivity : AppCompatActivity() {
         adapter = NavButtonAdapter { onItemClick(it) }
         binding.rvItems.layoutManager = LinearLayoutManager(this)
         binding.rvItems.adapter = adapter
+        // سحب للأسفل = قراية جديدة من السيرفر، هي الطريقة الوحيدة باش يتحدث المحتوى
+        binding.swipeSection.setOnRefreshListener {
+            forceRefresh = true
+            lastItems = emptyList()
+            load()
+        }
 
         load()
     }
@@ -108,6 +114,9 @@ class SectionActivity : AppCompatActivity() {
         }
     }
 
+    /** إلا كان true كنقرو من السيرفر فهاد المرة (سحب للأسفل) */
+    private var forceRefresh = false
+
     private fun load() {
         lifecycleScope.launch {
             var shown = false
@@ -116,18 +125,17 @@ class SectionActivity : AppCompatActivity() {
             } catch (e: Exception) {
                 if (e is CancellationException) throw e
             }
-            // السيرفر غير إلا كان الكاش خاوي، ولا دازت ساعة على آخر قراية (نفس قاعدة لائحة المادة)
-            val key = "section:$section:${chapterId.orEmpty()}"
-            val fresh = com.etudiantsdroitmaroc.app.utils.ReadThrottle.shouldHitServer(
-                key, com.etudiantsdroitmaroc.app.utils.ReadThrottle.CONTENT_TTL_MS
-            )
-            if (shown && !fresh) return@launch
+            // السيرفر غير إلا كان الكاش خاوي (أول فتح) ولا إلا سحب المستخدم للأسفل.
+            // ما كاين حتى تحديث أوتوماتيكي بالوقت: الشاشة كتقرا من اللي محفوظ فالهاتف.
+            if (shown && !forceRefresh) { binding.swipeSection.isRefreshing = false; return@launch }
+            forceRefresh = false
             try {
                 fetchAndRender(Source.SERVER)
             } catch (e: Exception) {
                 if (e is CancellationException) throw e
                 if (!shown) Toast.makeText(this@SectionActivity, ErrorUtils.friendly(e), Toast.LENGTH_SHORT).show()
             }
+            binding.swipeSection.isRefreshing = false
         }
     }
 
