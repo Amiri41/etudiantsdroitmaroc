@@ -172,11 +172,13 @@
     <h1>لوحة تحكم الأدمين</h1>
     <p class="sub">ÉTUDIANTS EN DROIT MAROC</p>
     <label class="f">الإيميل</label>
-    <input type="email" id="loginEmail" autocomplete="username" placeholder="admin@...">
+    <input type="email" id="loginEmail" autocomplete="username" placeholder="wamiri459@gmail.com" dir="ltr" style="text-align:left">
     <label class="f">كلمة السر</label>
     <input type="password" id="loginPassword" autocomplete="current-password" placeholder="••••••••">
     <button class="btn primary" id="loginBtn" style="margin-top:16px">تسجيل الدخول</button>
     <p id="loginError" class="muted" style="color:#B83232;margin-top:12px;min-height:16px"></p>
+    <button class="btn" id="resetBtn" style="margin-top:6px;width:100%;height:auto;padding:10px 12px;white-space:normal;line-height:1.5;font-size:13px;background:#EEF2FA;color:#123A70;border:1px solid #C9D7EC">🔑 نسيت كلمة السر؟ صيفط لي رابط التعيين</button>
+    <p id="resetMsg" class="muted" style="margin-top:8px;min-height:16px"></p>
   </div>
 </div>
 
@@ -256,7 +258,15 @@
 firebase.initializeApp(firebaseConfig);
 const auth = firebase.auth();
 const db = firebase.firestore();
-const ADMIN_UID = "pndM3rNT9DRVCPxODaHFFnBO9jU2";
+/* الإيميل الوحيد لي كيدخل للوحة. ADMIN_UID باقي كـ fallback مؤقت
+   باش ما يتقفلش عليه الباب وسط التبديل — تحيد هاد السطر ملي يدخل بنجاح. */
+const ADMIN_EMAILS = ["wamiri459@gmail.com"];
+const ADMIN_UID = "pndM3rNT9DRVCPxODaHFFnBO9jU2"; // ← fallback مؤقت، تحيدو من بعد
+function isAdminUser(u) {
+  if (!u) return false;
+  const email = (u.email || "").trim().toLowerCase();
+  return ADMIN_EMAILS.indexOf(email) >= 0 || u.uid === ADMIN_UID;
+}
 
 /* ---------------- عداد القراءات ---------------- */
 const reads = { n: 0 };
@@ -2648,14 +2658,30 @@ function doLogin() {
 $("loginBtn").onclick = doLogin;
 $("loginPassword").addEventListener("keydown", e => { if (e.key === "Enter") doLogin(); });
 
+function doReset() {
+  const msg = $("resetMsg");
+  const email = ADMIN_EMAILS[0];
+  msg.style.color = "#6B7280";
+  msg.textContent = "جاري الإرسال…";
+  $("resetBtn").disabled = true;
+  auth.sendPasswordResetEmail(email).then(() => {
+    msg.style.color = "#177A46";
+    msg.textContent = "صيفطنا رابط لـ " + email + ". حلّ الإيميل ديالك (وحتى السبام) وحدد كلمة السر، ومن بعد رجع هنا ودخل بالإيميل وكلمة السر الجديدة.";
+  }).catch(e => {
+    msg.style.color = "#B83232";
+    msg.textContent = "ما قدرناش نرسلو الرابط: " + (e.message || e.code || "");
+  }).finally(() => { $("resetBtn").disabled = false; });
+}
+$("resetBtn").onclick = doReset;
+
 auth.onAuthStateChanged(user => {
-  if (user && user.uid === ADMIN_UID) {
+  if (isAdminUser(user)) {
     $("loginScreen").classList.add("hidden");
     $("app").classList.remove("hidden");
     restoreCache();
     boot();
   } else if (user) {
-    alert("هاد الحساب ماشي أدمن.");
+    alert("هاد الحساب ماشي أدمن: " + (user.email || "") + "\nاللوحة كتبقى مسدودة حتى تدخل بالإيميل المسموح.");
     auth.signOut();
   } else {
     $("app").classList.add("hidden");
