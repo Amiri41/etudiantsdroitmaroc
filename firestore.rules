@@ -147,7 +147,9 @@ service cloud.firestore {
 
     // حالة الاتصال وآخر ظهور: كتبان غير لصاحبها وللأصدقاء (قائمة أصدقاء صاحبها فيها القارئ)
     match /presence/{uid} {
+      // الأدمين كيقرا الحضور باش يشوف شكون متصل فلوحة التحكم. الكتابة باقية لصاحبها فقط.
       allow read: if request.auth != null && (
+        isAdmin() ||
         request.auth.uid == uid ||
         exists(/databases/$(database)/documents/users/$(uid)/friends/$(request.auth.uid))
       );
