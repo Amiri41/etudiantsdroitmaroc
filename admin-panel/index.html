@@ -2207,6 +2207,8 @@ async function renderForum(view) {
 
   const listCard = el("div", "card");
   listCard.appendChild(el("h2", null, "📋 آخر المنشورات"));
+  const postsCount = el("div", "muted");
+  listCard.appendChild(postsCount);
   const listBox = el("div");
   listCard.appendChild(listBox);
   view.appendChild(listCard);
@@ -2241,15 +2243,24 @@ async function renderForum(view) {
     const snap = await db.collection("posts").orderBy("createdAt", "desc").limit(12).get();
     countReads(snap.size);
     clear(listBox);
-    if (snap.empty) { listBox.appendChild(el("div", "empty", "ما كاين حتى منشور.")); return; }
+    if (snap.empty) { postsCount.textContent = "0 منشور"; listBox.appendChild(el("div", "empty", "ما كاين حتى منشور.")); return; }
+    let pinnedN = 0;
+    snap.forEach(d => { if ((d.data() || {}).announcement) pinnedN++; });
+    postsCount.textContent = "آخر " + snap.size + " منشور" + (pinnedN ? " · " + pinnedN + " مثبت" : "");
+    let postIdx = 0;
     snap.forEach(doc => {
       const p = doc.data() || {};
+      postIdx++;
       const r = el("div", "row light");
+      const pnum = el("span", "badge info", String(postIdx));
+      pnum.style.cssText = "flex:none;min-width:26px;text-align:center;font-size:12.5px";
+      r.appendChild(pnum);
       r.appendChild(el("div", "ring", p.announcement ? "📌" : "📝"));
       const b = el("div", "body");
       b.appendChild(el("div", "t1", (p.content || "").split("\n")[0].slice(0, 70) || "بلا نص"));
       b.appendChild(el("div", "t2", (p.authorName || "—") + " · " + relTime(p.createdAt)));
       r.appendChild(b);
+      r.appendChild(el("span", "badge " + (p.announcement ? "warn" : "on"), p.announcement ? "مثبت" : "عادي"));
       const pin = el("button", "btn mini", p.announcement ? "إلغاء التثبيت" : "تثبيت");
       pin.onclick = async () => {
         try { await db.collection("posts").doc(doc.id).update({ announcement: !p.announcement }); paintPosts(); }
@@ -2284,6 +2295,8 @@ async function renderPromo(view) {
   view.appendChild(tabs);
   const card = el("div", "card");
   card.appendChild(el("h2", null, "💼 الطلبات"));
+  const promoCount = el("div", "muted");
+  card.appendChild(promoCount);
   const box = el("div");
   card.appendChild(box);
   view.appendChild(card);
@@ -2297,6 +2310,7 @@ async function renderPromo(view) {
   clear(box);
   if (snap.empty) { box.appendChild(el("div", "empty", "ما كاين حتى طلب فهاد الحالة.")); return; }
   const docs = snap.docs.slice().sort((a, b) => ((b.data().createdAt || 0) - (a.data().createdAt || 0)));
+  promoCount.textContent = docs.length + " طلب" + (promoFilter ? " · الحالة: " + promoFilter : " · كل الحالات");
   docs.forEach(doc => {
     const r = doc.data() || {};
     const status = r.status || "جديد";
@@ -2350,6 +2364,8 @@ async function renderReports(view) {
   setCrumb([{ label: "الإبلاغات" }]);
   const card = el("div", "card");
   card.appendChild(el("h2", null, "🚨 الإبلاغات"));
+  const repCount = el("div", "muted");
+  card.appendChild(repCount);
   const box = el("div");
   card.appendChild(box);
   view.appendChild(card);
@@ -2357,7 +2373,10 @@ async function renderReports(view) {
   const snap = await db.collection("reports").orderBy("createdAt", "desc").limit(100).get();
   countReads(snap.size);
   clear(box);
-  if (snap.empty) { box.appendChild(el("div", "empty", "ما كاين حتى إبلاغ ✅")); return; }
+  if (snap.empty) { repCount.textContent = "0 إبلاغ"; box.appendChild(el("div", "empty", "ما كاين حتى إبلاغ ✅")); return; }
+  const pendN = snap.docs.filter(d => ((d.data() || {}).status || "pending") === "pending").length;
+  repCount.textContent = snap.size + " إبلاغ · " + pendN + " قيد المراجعة" +
+    (snap.size - pendN ? " · " + (snap.size - pendN) + " تمت المراجعة" : "");
   const labels = { post: "منشور", comment: "تعليق", message: "رسالة", user: "مستخدم" };
   snap.forEach(doc => {
     const r = doc.data() || {};
