@@ -1,6 +1,7 @@
 package com.etudiantsdroitmaroc.app.ui.common
 
 import android.graphics.Bitmap
+import android.graphics.drawable.Drawable
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -8,6 +9,11 @@ import androidx.core.content.ContextCompat
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
+import com.bumptech.glide.Glide
+import com.bumptech.glide.load.DataSource
+import com.bumptech.glide.load.engine.GlideException
+import com.bumptech.glide.request.RequestListener
+import com.bumptech.glide.request.target.Target
 import com.etudiantsdroitmaroc.app.R
 import com.etudiantsdroitmaroc.app.databinding.ItemPdfCardBinding
 
@@ -30,14 +36,18 @@ data class PdfCardItem(
     val progress: Int = -1,
     /** رقم الملف فالقائمة، كيبان فالغلاف حتى يترسم */
     val number: Int = 0,
-    /** صفحة الملف الأولى إلا كانت مرسومة من قبل */
-    val thumb: Bitmap? = null
+    /** صفحة الملف الأولى إلا كانت مرسومة من قبل (ملف محمل) */
+    val thumb: Bitmap? = null,
+    /** غلاف الملف من R2، مشتق من مفتاح الملف (فارغ إلا كان رابط خارجي) */
+    val coverUrl: String = ""
 )
 
 class PdfCardAdapter(
     private val onClick: (PdfCardItem) -> Unit,
     private val onDownload: (PdfCardItem) -> Unit,
-    private val onMore: (PdfCardItem, View) -> Unit
+    private val onMore: (PdfCardItem, View) -> Unit,
+    /** كيتنادى مرة وحدة لكل غلاف ما تحملش، باش ما نعاودوش نطلبوه */
+    private val onCoverMissing: (String) -> Unit = {}
 ) : ListAdapter<PdfCardItem, PdfCardAdapter.VH>(Diff) {
 
     class VH(val b: ItemPdfCardBinding) : RecyclerView.ViewHolder(b.root)
@@ -54,17 +64,7 @@ class PdfCardAdapter(
         b.tvPdfAuthor.visibility = if (author.isEmpty()) View.GONE else View.VISIBLE
         b.tvPdfMeta.text = item.meta.trim()
 
-        val thumb = item.thumb
-        if (thumb != null) {
-            b.ivPdfThumb.setImageBitmap(thumb)
-            b.ivPdfThumb.visibility = View.VISIBLE
-            b.tvPdfThumbNum.visibility = View.GONE
-        } else {
-            b.ivPdfThumb.setImageDrawable(null)
-            b.ivPdfThumb.visibility = View.GONE
-            b.tvPdfThumbNum.text = if (item.number > 0) item.number.toString() else ""
-            b.tvPdfThumbNum.visibility = View.VISIBLE
-        }
+        bindCover(b, item)
 
         bindState(b, item.state, item.progress)
 
@@ -88,6 +88,48 @@ class PdfCardAdapter(
     fun updateProgress(id: String, progress: Int) {
         val index = currentList.indexOfFirst { it.id == id }
         if (index >= 0) notifyItemChanged(index, progress)
+    }
+
+    /**
+     * الغلاف: صفحة الملف المرسومة محليا (ملف محمل) أولا، وإلا صورة الغلاف من R2،
+     * وإلا المربع الكحلي بالرقم. الرقم كيبقى باين حتى توصل الصورة، فما كاين حتى فراغ.
+     */
+    private fun bindCover(b: ItemPdfCardBinding, item: PdfCardItem) {
+        val number = if (item.number > 0) item.number.toString() else ""
+        b.tvPdfThumbNum.text = number
+        val thumb = item.thumb
+        if (thumb != null) {
+            b.ivPdfThumb.setImageBitmap(thumb)
+            b.ivPdfThumb.visibility = View.VISIBLE
+            b.tvPdfThumbNum.visibility = View.GONE
+            return
+        }
+        b.ivPdfThumb.setImageDrawable(null)
+        b.ivPdfThumb.visibility = View.GONE
+        b.tvPdfThumbNum.visibility = View.VISIBLE
+        val url = item.coverUrl.trim()
+        if (url.isEmpty()) return
+        Glide.with(b.ivPdfThumb)
+            .load(url)
+            .centerCrop()
+            .addListener(object : RequestListener<Drawable> {
+                override fun onLoadFailed(
+                    e: GlideException?, model: Any?, target: Target<Drawable>, isFirstResource: Boolean
+                ): Boolean {
+                    onCoverMissing(url)
+                    return false
+                }
+
+                override fun onResourceReady(
+                    resource: Drawable, model: Any, target: Target<Drawable>,
+                    dataSource: DataSource, isFirstResource: Boolean
+                ): Boolean {
+                    b.ivPdfThumb.visibility = View.VISIBLE
+                    b.tvPdfThumbNum.visibility = View.GONE
+                    return false
+                }
+            })
+            .into(b.ivPdfThumb)
     }
 
     private fun bindState(b: ItemPdfCardBinding, state: PdfCardState, progress: Int) {

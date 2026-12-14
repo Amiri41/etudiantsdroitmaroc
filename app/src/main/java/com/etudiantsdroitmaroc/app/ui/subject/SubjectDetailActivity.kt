@@ -76,7 +76,8 @@ class SubjectDetailActivity : AppCompatActivity() {
                     if (downloadedIds.contains(it.id)) openPdf(it) else downloadPdf(it)
                 }
             },
-            onMore = { card, anchor -> showFileMenu(card, anchor) }
+            onMore = { card, anchor -> showFileMenu(card, anchor) },
+            onCoverMissing = { url -> com.etudiantsdroitmaroc.app.utils.PdfCovers.markMissing(this, url) }
         )
         // قائمة عمودية: كارط فكل صف (غلاف، اسم، أستاذ، شارة PDF والحجم، زر التحميل)
         binding.rvPdfs.layoutManager = LinearLayoutManager(this)
@@ -162,7 +163,8 @@ class SubjectDetailActivity : AppCompatActivity() {
                 state = state,
                 progress = progressById[p.id] ?: -1,
                 number = index + 1,
-                thumb = PdfThumbs.cached(p.id)
+                thumb = PdfThumbs.cached(p.id),
+                coverUrl = coverUrlFor(p)
             )
         })
         loadThumbs()

@@ -38,6 +38,30 @@ object PdfCovers {
         return base.trimEnd('/') + "/" + id + ".jpg"
     }
 
+    /**
+     * غلاف الملف مشتق من مفتاح الملف نفسو فـR2: نفس المسار، والاسم كياخد .cover.jpg
+     * بدل .pdf. هكا ما كنحتاجو حتى حقل جديد فـFirestore ولا حتى قراية زايدة،
+     * والخدمة اللي كتوجد الأغلفة كتكتب فنفس المفتاح.
+     * كترجع "" إلا كان الرابط ماشي من الدومين العام ديال البوكت (رابط خارجي مثلا).
+     */
+    fun coverUrlForStorage(context: Context?, storageUrl: String): String {
+        val url = storageUrl.trim()
+        if (url.isEmpty()) return ""
+        val base = try {
+            context?.let { prefs(it).getString(KEY_BASE, null) }?.takeIf { it.isNotBlank() }
+                ?.substringBefore("/covers", "") ?: DEFAULT_BASE.substringBefore("/covers")
+        } catch (e: Exception) {
+            DEFAULT_BASE.substringBefore("/covers")
+        }
+        val host = base.trimEnd('/')
+        if (!url.startsWith(host + "/", ignoreCase = true)) return ""
+        val path = url.substring(host.length)
+        val query = path.indexOf('?')
+        val clean = if (query >= 0) path.substring(0, query) else path
+        if (!clean.lowercase().endsWith(".pdf")) return ""
+        return host + clean.dropLast(4) + ".cover.jpg"
+    }
+
     /** تبديل العنوان (من الإعدادات ولا من الأدمين): خاصو يكون https */
     fun setBaseUrl(context: Context, url: String?) {
         try {
