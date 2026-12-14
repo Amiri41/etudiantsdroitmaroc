@@ -112,6 +112,7 @@ data class ChatMessage(
     var replyText: String = "", // نص مختصر من الرسالة المردود عليها
     var forwarded: Boolean = false, // رسالة محوّلة من محادثة أخرى
     @get:com.google.firebase.firestore.Exclude var pending: Boolean = false, // محلي فقط: قيد الإرسال (ما كيتكتبش فـ Firestore)
+    @get:com.google.firebase.firestore.Exclude var failed: Boolean = false,  // محلي فقط: ما صيفطاتش (بلا انترنت)
     var participantUids: List<String> = emptyList() // مكررة عمدا هنا باش قواعد الأمان تتحقق بلا ما تحتاج تقرا الوثيقة الأصل (كيفادي مشكل السباق مع المحادثات الجداد)
 )
 

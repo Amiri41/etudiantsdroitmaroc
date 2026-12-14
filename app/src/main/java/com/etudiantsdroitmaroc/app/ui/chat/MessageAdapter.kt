@@ -135,20 +135,26 @@ class MessageAdapter(
         b.tvTime.setTextColor(metaColor)
         if (isMine) {
             b.ivStatus.visibility = View.VISIBLE
-            val seen = message.seen
-            val delivered = message.deliveredAt > 0L
+            // النجوم ديال الحالة: واحدة رمادية (صيفطات)، جوج رماديين (وصلات)،
+            // خضرا بنقطة حمرا (تقرات)، وحمرا (ما صيفطاتش). الألوان داخلة فالـvector.
+            b.ivStatus.clearColorFilter()
             b.ivStatus.setImageResource(
                 when {
-                    message.pending -> R.drawable.ic_tick_pending
-                    seen || delivered -> R.drawable.ic_tick_double
-                    else -> R.drawable.ic_tick_single
+                    message.failed -> R.drawable.ic_star_failed
+                    message.pending -> R.drawable.ic_star_sent
+                    message.seen -> R.drawable.ic_star_read
+                    message.deliveredAt > 0L -> R.drawable.ic_star_delivered
+                    else -> R.drawable.ic_star_sent
                 }
             )
-            val tint = when {
-                seen -> if (dark) 0xFF7FD3FF.toInt() else 0xFF1E88E5.toInt()
-                else -> metaColor
+            b.ivStatus.alpha = if (message.pending && !message.failed) 0.55f else 1f
+            b.ivStatus.contentDescription = when {
+                message.failed -> "ما صيفطاتش، عاود جرب"
+                message.pending -> "كتصيفط"
+                message.seen -> "تقرات"
+                message.deliveredAt > 0L -> "وصلات"
+                else -> "صيفطات"
             }
-            b.ivStatus.setColorFilter(tint, PorterDuff.Mode.SRC_IN)
         } else {
             b.ivStatus.visibility = View.GONE
         }
