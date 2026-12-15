@@ -8,8 +8,7 @@ import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
-import com.etudiantsdroitmaroc.app.data.model.Parcours
-import com.etudiantsdroitmaroc.app.data.model.Subject
+import com.etudiantsdroitmaroc.app.data.library.LibraryIndexStore
 import com.etudiantsdroitmaroc.app.data.remote.ParcoursRepository
 import com.etudiantsdroitmaroc.app.databinding.ActivitySectionBinding
 import com.etudiantsdroitmaroc.app.ui.common.NavButtonAdapter
@@ -27,8 +26,19 @@ import kotlinx.coroutines.launch
  * - الفصل اللي ما فيه حتى مسلك (S1..S4 مثلا): كيبان كيفما كان قبل، مواد الفصل مباشرة.
  * - الفصل اللي فيه مسالك: لائحة المسالك، وكل مسلك فيه موادو.
  * - المواد اللي ما مرتبطة بحتى مسلك نشيط كيبانو فـ «وحدات أخرى»، باش ما يبقى حتى محتوى مخبي.
+ *
+ * القراية من فهرس المكتبة المحلي (LibraryIndexStore) أولا: بلا حتى قراية فـ Firestore.
+ * Firestore غير احتياط إلا ماكانش الفهرس نهائيا (تثبيت جديد بلا انترنت) ولا كان قديم بلا مسالك.
  */
 class ParcoursActivity : AppCompatActivity() {
+
+    /** عنصر خفيف: مسلك ولا مادة، كيتعمر من الفهرس ولا من Firestore */
+    private data class Node(
+        val id: String,
+        val name: String,
+        val parcoursIds: List<String> = emptyList(),
+        val order: Int = 0
+    )
 
     private lateinit var binding: ActivitySectionBinding
     private val repository = ParcoursRepository()
@@ -38,13 +48,13 @@ class ParcoursActivity : AppCompatActivity() {
     private var chapterId: String = ""
     private var chapterTitle: String = ""
 
-    private var parcoursList: List<Parcours> = emptyList()
-    private var subjects: List<Subject> = emptyList()
+    private var parcoursList: List<Node> = emptyList()
+    private var subjects: List<Node> = emptyList()
     private var activeParcoursIds: Set<String> = emptySet()
 
     /** 0 = لائحة المسالك، 1 = مواد مسلك، 2 = وحدات أخرى */
     private var level: Int = 0
-    private var currentParcours: Parcours? = null
+    private var currentParcours: Node? = null
     private var lastKey: String? = null
 
     companion object {
@@ -107,6 +117,19 @@ class ParcoursActivity : AppCompatActivity() {
 
     private fun load() {
         lifecycleScope.launch {
+            // 1) الفهرس المحلي: صفر قراية فـ Firestore
+            val fromIndex = try {
+                loadFromIndex()
+            } catch (e: Exception) {
+                if (e is CancellationException) throw e
+                false
+            }
+            if (fromIndex) {
+                render()
+                return@launch
+            }
+
+            // 2) احتياط: Firestore (بحال قبل)
             var shown = false
             try {
                 shown = fetchAndRender(Source.CACHE)
@@ -122,12 +145,28 @@ class ParcoursActivity : AppCompatActivity() {
         }
     }
 
+    /** كيرجع false إلا ماكانش فهرس صالح، باش نرجعو لـ Firestore */
+    private suspend fun loadFromIndex(): Boolean {
+        val index = LibraryIndexStore.getOrFetch(this) ?: return false
+        val parcours = index.parcoursForChapter(chapterId).map { Node(it.id, it.name, order = it.order) }
+        val subs = index.subjectsForChapter(chapterId, section)
+            .map { Node(it.id, it.name, it.parcoursIds, it.order) }
+        // فهرس قديم بلا مسالك: نعرضو مواد الفصل مباشرة، ما كنقراوش Firestore على الفاضي
+        parcoursList = parcours
+        subjects = subs
+        activeParcoursIds = parcours.map { it.id }.toSet()
+        resetLevelIfNeeded()
+        return true
+    }
+
     private suspend fun fetchAndRender(source: Source): Boolean {
         // المواد هي الأساس: إلا طاحو، الشاشة كتعلن الخطأ
         val list = repository.getSubjectsForChapter(chapterId, section, source)
+            .map { Node(it.id, it.name, it.parcoursIds, it.orderIndex) }
         // المسالك اختيارية: أي خطأ فيها (صلاحيات، شبكة) كيخلي الشاشة بحال قبل، ما كيسدش الطريق للمواد
-        val parcours: List<Parcours> = try {
+        val parcours: List<Node> = try {
             repository.getParcoursForChapter(chapterId, source)
+                .map { Node(it.id, it.name, order = it.orderIndex) }
         } catch (e: Exception) {
             if (e is CancellationException) throw e
             emptyList()
@@ -136,17 +175,21 @@ class ParcoursActivity : AppCompatActivity() {
         parcoursList = parcours
         subjects = list
         activeParcoursIds = parcours.map { it.id }.toSet()
-        // إلا تحيد المسلك اللي كاين فيه المستخدم، كنرجعوه للائحة المسالك
-        if (level > 0 && parcoursList.isEmpty()) { level = 0; currentParcours = null }
-        if (level == 1 && currentParcours != null && parcoursList.none { it.id == currentParcours?.id }) {
-            level = 0; currentParcours = null
-        }
+        resetLevelIfNeeded()
         render()
         return true
     }
 
+    /** إلا تحيد المسلك اللي كاين فيه المستخدم، كنرجعوه للائحة المسالك */
+    private fun resetLevelIfNeeded() {
+        if (level > 0 && parcoursList.isEmpty()) { level = 0; currentParcours = null }
+        if (level == 1 && currentParcours != null && parcoursList.none { it.id == currentParcours?.id }) {
+            level = 0; currentParcours = null
+        }
+    }
+
     /** المواد اللي ما مرتبطة بحتى مسلك نشيط */
-    private fun otherSubjects(): List<Subject> =
+    private fun otherSubjects(): List<Node> =
         subjects.filter { s -> s.parcoursIds.none { it in activeParcoursIds } }
 
     private fun render(force: Boolean = false) {
