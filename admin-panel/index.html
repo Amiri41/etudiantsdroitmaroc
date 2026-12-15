@@ -316,7 +316,7 @@ function countOne() { countReads(1); }
 /* ---------------- كاش ---------------- */
 const CACHE_TTL = 15 * 60 * 1000;
 const SESSION_KEY = "edm.panel.cache.v2";
-const CACHE = { subjects: null, chapters: null, videoSubjects: null, videoChapters: null, pages: null };
+const CACHE = { subjects: null, chapters: null, parcours: null, videoSubjects: null, videoChapters: null, pages: null };
 const PDF_CACHE = new Map();      // subjectId -> [{id, ...}]
 const VIDEO_CACHE = new Map();    // videoSubjectId -> [{id, ...}]
 
@@ -344,7 +344,7 @@ function dropCache() {
 }
 
 const COLLECTIONS = {
-  subjects: "subjects", chapters: "chapters", videoSubjects: "videoSubjects",
+  subjects: "subjects", chapters: "chapters", parcours: "parcours", videoSubjects: "videoSubjects",
   videoChapters: "videoChapters", pages: "pages"
 };
 
@@ -924,6 +924,8 @@ function subjectsOfSection(sec) {
 async function renderContent(view) {
   const t = state.content;
   const [subjects, chapters] = await Promise.all([ensureColl("subjects"), ensureColl("chapters")]);
+  // المسالك: إلا ما قدرناش نقراوهم، اللوحة كتبقى خدامة بلا المسالك
+  try { await ensureColl("parcours"); } catch (e) { CACHE.parcours = CACHE.parcours || []; }
 
   if (!t.section) {
     setCrumb([{ label: "المواد والملفات" }]);
@@ -971,7 +973,7 @@ async function renderContent(view) {
       card.appendChild(row({
         icon: "📖",
         title: ch.name + (inactive ? " (معطل)" : ""),
-        sub: subs.length + " مادة · " + subs.reduce((a, s) => a + 0, 0) + (inactive ? " · مخبي من التطبيق" : ""),
+        sub: subs.length + " مادة · " + parcoursOf(ch.id).length + " مسلك" + (inactive ? " · مخبي من التطبيق" : ""),
         badge: inactive ? "معطل" : null,
         badgeKind: "off",
         onclick: () => { t.chapter = ch.id; t.q = ""; go("content"); },
@@ -1005,6 +1007,9 @@ async function renderContent(view) {
     head.appendChild(addBtn);
     card.appendChild(head);
 
+    // المسالك (S5/S6): خاص بالفصول اللي فيها مسالك
+    if (cfg.hasChapters && chapter) card.appendChild(parcoursSection(chapter));
+
     const search = el("div", "searchbar");
     const inp = document.createElement("input");
     inp.type = "text";
@@ -1032,7 +1037,7 @@ async function renderContent(view) {
           icon: inactive ? "⏸️" : "📘",
           image: s.iconUrl,
           title: s.name + (inactive ? " (معطلة)" : ""),
-          sub: inactive ? "مخبية من التطبيق" : "افتح المادة باش تشوف الملفات",
+          sub: inactive ? "مخبية من التطبيق" : (subjectParcoursNames(s).join(" · ") || "بلا مسلك (وحدات أخرى)"),
           badge: inactive ? "معطلة" : "ظاهرة",
           badgeKind: inactive ? "off" : "on",
           onclick: () => { t.subject = s.id; go("content"); },
@@ -1180,13 +1185,188 @@ async function deleteChapterFlow(ch) {
   go("content");
 }
 
+/* ---------- عمليات المسالك (S5/S6) ---------- */
+function parcoursOf(chapterId) {
+  return (CACHE.parcours || []).filter(p => (p.chapterId || "") === chapterId).sort(sortByOrder);
+}
+function parcoursById(id) {
+  return (CACHE.parcours || []).find(p => p.id === id) || null;
+}
+function subjectParcoursNames(s) {
+  return (s.parcoursIds || []).map(id => { const p = parcoursById(id); return p ? p.name : ""; }).filter(Boolean);
+}
+
+/** خانات اختيار المسالك فـ نموذج المادة: كتتبدل مع الفصل */
+function parcoursPicker(body, chapterId, selected) {
+  body.appendChild(el("label", "f", "المسالك (خاص بالفصل 5 و 6)"));
+  const box = el("div");
+  body.appendChild(box);
+  let chosen = (selected || []).slice();
+  function draw(chId) {
+    clear(box);
+    const list = parcoursOf(chId || "");
+    if (!list.length) {
+      box.appendChild(el("div", "muted", "هاد الفصل ما فيه حتى مسلك. زيد المسالك من شاشة المواد، وإلا خليها فارغة."));
+      return;
+    }
+    list.forEach(p => {
+      const lab = el("label", "check");
+      const inp = document.createElement("input");
+      inp.type = "checkbox";
+      inp.dataset.parcoursId = p.id;
+      inp.checked = chosen.indexOf(p.id) >= 0;
+      lab.appendChild(inp);
+      lab.appendChild(el("span", null, p.name + (p.active === false ? " (معطل)" : "") + (p.lang === "fr" ? " · فرنسية" : "")));
+      box.appendChild(lab);
+    });
+  }
+  draw(chapterId);
+  box.getIds = () => Array.from(box.querySelectorAll("input[data-parcours-id]"))
+    .filter(i => i.checked).map(i => i.dataset.parcoursId);
+  box.redraw = (chId) => { chosen = []; draw(chId); };
+  return box;
+}
+
+/** بلوك إدارة المسالك داخل شاشة فصل */
+function parcoursSection(chapter) {
+  const box = el("div");
+  box.style.cssText = "border:1px dashed #C9D7EC;border-radius:14px;padding:12px;margin:4px 0 16px";
+  const head = el("div");
+  head.style.cssText = "display:flex;align-items:center;gap:8px;font-weight:bold;font-size:14px;color:#0A1F3D;margin-bottom:8px";
+  head.appendChild(el("span", null, "🎯 مسالك " + chapter.name));
+  const add = el("button", "btn gold mini", "＋ مسلك");
+  add.onclick = () => addParcoursSheet(chapter);
+  head.appendChild(add);
+  box.appendChild(head);
+
+  const list = parcoursOf(chapter.id);
+  const activeIds = list.filter(p => p.active !== false).map(p => p.id);
+  const allSubs = subjectsOfChapter(chapter.id);
+  const others = allSubs.filter(s => !(s.parcoursIds || []).some(id => activeIds.indexOf(id) >= 0));
+
+  if (!list.length) {
+    box.appendChild(el("div", "muted", "ما كاين حتى مسلك فهاد الفصل، والتطبيق كيعرض مواد الفصل مباشرة. زيد مسلك باش تقسم المواد."));
+  }
+  list.forEach(p => {
+    const n = allSubs.filter(s => (s.parcoursIds || []).indexOf(p.id) >= 0).length;
+    const inactive = p.active === false;
+    box.appendChild(row({
+      light: true,
+      icon: "🎯",
+      title: p.name + (inactive ? " (معطل)" : ""),
+      sub: n + " مادة" + (p.lang === "fr" ? " · فرنسية" : ""),
+      badge: inactive ? "معطل" : null,
+      badgeKind: "off",
+      actions: [
+        { label: "تعديل", onClick: () => editParcoursSheet(p) },
+        { label: inactive ? "تفعيل" : "تعطيل", onClick: () => toggleParcours(p) },
+        { label: "حذف", kind: "danger", onClick: () => deleteParcoursFlow(p) }
+      ]
+    }));
+  });
+  if (list.length) {
+    const line = el("div", "muted");
+    line.textContent = "«وحدات أخرى» فالتطبيق: " + others.length + " مادة" +
+      (others.length ? " — " + others.slice(0, 4).map(s => s.name).join("، ") + (others.length > 4 ? "…" : "") : "");
+    box.appendChild(line);
+  }
+  return box;
+}
+
+function addParcoursSheet(chapter) {
+  openSheet("مسلك جديد · " + chapter.name, body => {
+    sheetField(body, "اسم المسلك", { key: "name", placeholder: "مثلا: المهن القانونية والقضائية" });
+    sheetField(body, "ترتيب العرض", { key: "order", type: "number", value: parcoursOf(chapter.id).length + 1 });
+    sheetField(body, "اللغة", {
+      key: "lang", type: "select", value: "ar",
+      options: [{ value: "ar", label: "العربية" }, { value: "fr", label: "الفرنسية" }]
+    });
+    sheetField(body, "ظاهر فالتطبيق", { key: "active", type: "checkbox", value: true, checkLabel: "نشط" });
+  }, async () => {
+    const name = fieldValue("name");
+    if (!name) throw new Error("دخل اسم المسلك");
+    const ref = db.collection("parcours").doc();
+    const doc = {
+      id: ref.id, name, section: chapter.section, chapterId: chapter.id,
+      orderIndex: parseInt(fieldValue("order"), 10) || 1,
+      lang: fieldValue("lang") || "ar", active: fieldValue("active")
+    };
+    await ref.set(doc);
+    CACHE.parcours = (CACHE.parcours || []).concat([doc]);
+    persistCache();
+    toast("تزاد المسلك ✅", "ok");
+    go("content");
+  });
+}
+
+function editParcoursSheet(p) {
+  openSheet("تعديل المسلك", body => {
+    sheetField(body, "اسم المسلك", { key: "name", value: p.name || "" });
+    sheetField(body, "ترتيب العرض", { key: "order", type: "number", value: p.orderIndex || 1 });
+    sheetField(body, "اللغة", {
+      key: "lang", type: "select", value: p.lang || "ar",
+      options: [{ value: "ar", label: "العربية" }, { value: "fr", label: "الفرنسية" }]
+    });
+    sheetField(body, "ظاهر فالتطبيق", { key: "active", type: "checkbox", value: p.active !== false, checkLabel: "نشط" });
+  }, async () => {
+    const name = fieldValue("name");
+    if (!name) throw new Error("دخل اسم المسلك");
+    const updates = {
+      name, orderIndex: parseInt(fieldValue("order"), 10) || 1,
+      lang: fieldValue("lang") || "ar", active: fieldValue("active")
+    };
+    await db.collection("parcours").doc(p.id).update(updates);
+    Object.assign(p, updates);
+    persistCache();
+    toast("تبدل المسلك ✅", "ok");
+    go("content");
+  });
+}
+
+async function toggleParcours(p) {
+  const next = p.active === false;
+  await db.collection("parcours").doc(p.id).update({ active: next });
+  p.active = next;
+  persistCache();
+  toast(next ? "تفعل ✅" : "تعطل ✅", "ok");
+  go("content");
+}
+
+async function deleteParcoursFlow(p) {
+  const affected = (CACHE.subjects || []).filter(s => (s.parcoursIds || []).indexOf(p.id) >= 0);
+  openSheet("حذف المسلك «" + p.name + "»", body => {
+    body.appendChild(el("div", "notice err",
+      "غادي يتحذف المسلك. " + affected.length + " مادة مرتبطة بيه ما كتتحذفش: غير كترجع لـ «وحدات أخرى» فالتطبيق."));
+    sheetField(body, "كتب سمية المسلك باش تأكد", { key: "confirm", placeholder: p.name });
+  }, async () => {
+    if (fieldValue("confirm") !== p.name) throw new Error("السمية ما مطابقاش");
+    for (let i = 0; i < affected.length; i += 400) {
+      const batch = db.batch();
+      affected.slice(i, i + 400).forEach(s => {
+        batch.update(db.collection("subjects").doc(s.id), {
+          parcoursIds: (s.parcoursIds || []).filter(x => x !== p.id)
+        });
+      });
+      await batch.commit();
+    }
+    affected.forEach(s => { s.parcoursIds = (s.parcoursIds || []).filter(x => x !== p.id); });
+    await db.collection("parcours").doc(p.id).delete();
+    CACHE.parcours = (CACHE.parcours || []).filter(x => x.id !== p.id);
+    persistCache();
+    toast("تحذف المسلك ✅", "ok");
+    go("content");
+  }, "حذف");
+}
+
 /* ---------- عمليات المواد ---------- */
 function addSubjectSheet(sec, chapterId) {
+  let picker = null;
   openSheet("مادة جديدة · " + SECTIONS[sec].label, body => {
     sheetField(body, "اسم المادة", { key: "name", placeholder: "مثلا: القانون المدني" });
     sheetField(body, "ترتيب العرض", { key: "order", type: "number", value: 1 });
     sheetField(body, "ظاهرة فالتطبيق", { key: "active", type: "checkbox", value: true, checkLabel: "نشطة" });
     imageField(body, "صورة/أيقونة المادة (اختياري)", "", "icon");
+    picker = parcoursPicker(body, chapterId || "", []);
   }, async () => {
     const name = fieldValue("name");
     if (!name) throw new Error("دخل اسم المادة");
@@ -1194,7 +1374,8 @@ function addSubjectSheet(sec, chapterId) {
     const ref = db.collection("subjects").doc();
     const doc = {
       id: ref.id, name, category: sec, section: sec, chapterId: chapterId || "",
-      semester: 0, active: fieldValue("active"), orderIndex: parseInt(fieldValue("order"), 10) || 1, iconUrl
+      semester: 0, active: fieldValue("active"), orderIndex: parseInt(fieldValue("order"), 10) || 1, iconUrl,
+      parcoursIds: picker ? picker.getIds() : []
     };
     await ref.set(doc);
     CACHE.subjects.push(doc);
@@ -1206,6 +1387,7 @@ function addSubjectSheet(sec, chapterId) {
 function editSubjectSheet(s) {
   const sec = subjectSection(s);
   const allChapters = (CACHE.chapters || []).slice().sort(sortByOrder);
+  let picker = null;
   openSheet("تعديل المادة", body => {
     sheetField(body, "اسم المادة", { key: "name", value: s.name });
     sheetField(body, "ترتيب العرض", { key: "order", type: "number", value: s.orderIndex || 1 });
@@ -1214,7 +1396,7 @@ function editSubjectSheet(s) {
       options: Object.keys(SECTIONS).map(k => ({ value: k, label: SECTIONS[k].label })),
       value: sec
     });
-    sheetField(body, "الفصل (غير للقانون الخاص والعام)", {
+    const chapterSel = sheetField(body, "الفصل (غير للقانون الخاص والعام)", {
       key: "chapterId", type: "select",
       value: s.chapterId || "",
       options: [{ value: "", label: "— بلا فصل —" }].concat(allChapters.map(c => ({
@@ -1223,6 +1405,8 @@ function editSubjectSheet(s) {
     });
     sheetField(body, "ظاهرة فالتطبيق", { key: "active", type: "checkbox", value: s.active !== false, checkLabel: "نشطة" });
     imageField(body, "صورة/أيقونة المادة", s.iconUrl || "", "icon");
+    picker = parcoursPicker(body, s.chapterId || "", s.parcoursIds || []);
+    chapterSel.addEventListener("change", () => picker.redraw(chapterSel.value));
   }, async () => {
     const name = fieldValue("name");
     if (!name) throw new Error("دخل اسم المادة");
@@ -1238,7 +1422,8 @@ function editSubjectSheet(s) {
     const iconUrl = await imageValue("icon", s.iconUrl || "");
     const updates = {
       name, orderIndex: parseInt(fieldValue("order"), 10) || 1,
-      section, category: section, chapterId, active: fieldValue("active"), iconUrl
+      section, category: section, chapterId, active: fieldValue("active"), iconUrl,
+      parcoursIds: picker ? picker.getIds() : (s.parcoursIds || [])
     };
     await db.collection("subjects").doc(s.id).update(updates);
     Object.assign(s, updates);

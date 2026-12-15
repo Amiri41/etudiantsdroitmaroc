@@ -59,7 +59,8 @@ class SectionActivity : AppCompatActivity() {
 
     private fun onItemClick(item: NavItem) {
         if (chapterId == null) {
-            startActivity(Intent(this, SectionActivity::class.java)
+            // الفصل ← المسالك (وإلا ما كانش مسلك، مواد الفصل مباشرة) ← المواد
+            startActivity(Intent(this, ParcoursActivity::class.java)
                 .putExtra("section", section)
                 .putExtra("chapterId", item.id)
                 .putExtra("title", item.title))
