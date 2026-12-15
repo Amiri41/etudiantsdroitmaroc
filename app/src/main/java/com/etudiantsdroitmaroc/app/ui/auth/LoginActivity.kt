@@ -32,8 +32,9 @@ class LoginActivity : AppCompatActivity() {
             lifecycleScope.launch {
                 val signInResult = authRepository.firebaseAuthWithGoogle(account)
                 if (signInResult.isSuccess) {
-                    startActivity(Intent(this@LoginActivity, MainActivity::class.java))
-                    finish()
+                    // تسجل الدخول: الزيارة كزائر سالات
+                    com.etudiantsdroitmaroc.app.utils.GuestMode.leave(this@LoginActivity)
+                    goToMain()
                 } else {
                     val err = signInResult.exceptionOrNull()
                     val msg = if (err != null) com.etudiantsdroitmaroc.app.utils.ErrorUtils.friendly(err) else "تعذر تسجيل الدخول، عاود المحاولة"
@@ -57,6 +58,11 @@ class LoginActivity : AppCompatActivity() {
         findViewById<View>(R.id.btnGoogleSignIn).setOnClickListener {
             googleSignInLauncher.launch(authRepository.getGoogleSignInIntent())
         }
+        // الزائر: كيدخل للمحتوى بلا حساب. المنتدى والدردشة والأصدقاء كيتقفلو حتى يسجل الدخول
+        findViewById<View>(R.id.btnGuest).setOnClickListener {
+            com.etudiantsdroitmaroc.app.utils.GuestMode.enter(this)
+            goToMain()
+        }
         findViewById<View>(R.id.tvTerms).setOnClickListener {
             openUrl("https://amiri41.github.io/etudiantsdroitmaroc/terms.html")
         }
@@ -77,6 +83,15 @@ class LoginActivity : AppCompatActivity() {
             footer.updatePadding(bottom = footerPad + bars.bottom)
             WindowInsetsCompat.CONSUMED
         }
+    }
+
+    /** من بعد الدخول ولا الزيارة: الرئيسية كتبدا من جديد بلا ستاك قديم */
+    private fun goToMain() {
+        startActivity(
+            Intent(this, MainActivity::class.java)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+        )
+        finish()
     }
 
     private fun openUrl(url: String) {
