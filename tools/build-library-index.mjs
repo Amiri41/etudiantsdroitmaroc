@@ -106,12 +106,13 @@ async function countDocuments(collectionId, allDescendants = false) {
 }
 
 async function countAll() {
-  const [chapters, subjects, pdfs] = await Promise.all([
+  const [chapters, subjects, parcours, pdfs] = await Promise.all([
     countDocuments('chapters'),
     countDocuments('subjects'),
+    countDocuments('parcours'),
     countDocuments('pdfs', true),
   ]);
-  return { chapters, subjects, pdfs };
+  return { chapters, subjects, parcours, pdfs };
 }
 
 function readPrevious() {
@@ -129,11 +130,31 @@ function readPrevious() {
 async function build() {
   const chaptersRaw = await listCollection('chapters');
   const subjectsRaw = await listCollection('subjects');
+  // الوحدات (parcours): ممكن المجموعة ما تكونش موجودة بعد - كترجع لائحة خاوية
+  let parcoursRaw = [];
+  try {
+    parcoursRaw = await listCollection('parcours');
+  } catch (e) {
+    if (e instanceof QuotaError) throw e;
+    log('warning: could not read the parcours collection:', e.message);
+  }
 
   const chapters = chaptersRaw
     .filter((c) => c.active !== false)
     .map((c) => ({ id: c.id, section: c.section || '', name: c.name || '', order: Number(c.orderIndex || 0) }))
     .sort((a, b) => a.order - b.order || a.id.localeCompare(b.id));
+
+  const parcours = parcoursRaw
+    .map((p) => ({
+      id: p.id,
+      name: p.name || '',
+      section: p.section || '',
+      chapterId: p.chapterId || '',
+      orderIndex: Number(p.orderIndex || 0),
+      lang: p.lang || 'ar',
+      active: p.active !== false,
+    }))
+    .sort((a, b) => a.orderIndex - b.orderIndex || a.id.localeCompare(b.id));
 
   const activeSubjects = subjectsRaw.filter((s) => s.active !== false);
   const subjects = activeSubjects
@@ -144,6 +165,8 @@ async function build() {
       chapterId: s.chapterId || '',
       icon: s.iconUrl || '',
       order: Number(s.orderIndex || 0),
+      // الوحدات اللي كتنتامي ليها المادة: فارغة إلا ماكانتش (فهرس قديم)
+      parcoursIds: Array.isArray(s.parcoursIds) ? s.parcoursIds.filter((x) => typeof x === 'string' && x) : [],
     }))
     .sort((a, b) => a.order - b.order || a.id.localeCompare(b.id));
 
@@ -178,17 +201,17 @@ async function build() {
     log('warning: could not count documents after build:', e.message);
   }
 
-  const content = { chapters, subjects, pdfs };
+  const content = { chapters, subjects, parcours, pdfs };
   const payload = JSON.stringify(content);
   const v = parseInt(createHash('sha256').update(payload).digest('hex').slice(0, 12), 16);
   const builtAt = Date.now();
-  const counts = { chapters: chapters.length, subjects: subjects.length, pdfs: pdfCount };
+  const counts = { chapters: chapters.length, subjects: subjects.length, parcours: parcours.length, pdfs: pdfCount };
 
   mkdirSync(dirname(INDEX_PATH), { recursive: true });
   writeFileSync(INDEX_PATH, JSON.stringify({ v, builtAt, counts, ...content }));
   writeFileSync(VERSION_PATH, JSON.stringify({ v, builtAt, counts, rawCounts }));
 
-  log(`built v=${v} chapters=${counts.chapters} subjects=${counts.subjects} pdfs=${counts.pdfs} bytes=${payload.length}`);
+  log(`built v=${v} chapters=${counts.chapters} subjects=${counts.subjects} parcours=${counts.parcours} pdfs=${counts.pdfs} bytes=${payload.length}`);
 }
 
 async function main() {
@@ -212,9 +235,10 @@ async function main() {
     }
     const before = previous.version.rawCounts || {};
     if (
-      current.chapters !== before.chapters ||
-      current.subjects !== before.subjects ||
-      current.pdfs !== before.pdfs
+      current.chapters !== (before.chapters || 0) ||
+      current.subjects !== (before.subjects || 0) ||
+      current.parcours !== (before.parcours || 0) ||
+      current.pdfs !== (before.pdfs || 0)
     ) {
       reason = `counts changed ${JSON.stringify(before)} -> ${JSON.stringify(current)}`;
     } else {

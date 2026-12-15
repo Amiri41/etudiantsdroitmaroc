@@ -18,7 +18,21 @@ data class IndexSubject(
     val section: String,
     val chapterId: String,
     val icon: String,
-    val order: Int
+    val order: Int,
+    /** الوحدات (parcours) اللي كتنتامي ليها المادة - فارغة إلا ماكانتش */
+    val parcoursIds: List<String> = emptyList()
+)
+
+/** وحدة (parcours) من الفهرس المحلي */
+data class IndexParcours(
+    val id: String,
+    val name: String,
+    val section: String,
+    val chapterId: String,
+    val order: Int,
+    /** "ar" ولا "fr" */
+    val lang: String,
+    val active: Boolean
 )
 
 /**
@@ -33,7 +47,9 @@ class LibraryIndex(
     val chapters: List<IndexChapter>,
     val subjects: List<IndexSubject>,
     val pdfs: Map<String, List<PdfDocument>>,
-    val raw: String
+    val raw: String,
+    /** الوحدات (parcours) - فارغة إلا كان الفهرس قديم ما فيهاش */
+    val parcours: List<IndexParcours> = emptyList()
 ) {
 
     fun chaptersForSection(section: String): List<IndexChapter> =
@@ -43,6 +59,20 @@ class LibraryIndex(
         subjects.filter { it.chapterId == chapterId && it.section == section }.sortedBy { it.order }
 
     fun pdfsForSubject(subjectId: String): List<PdfDocument> = pdfs[subjectId] ?: emptyList()
+
+    /** الوحدات النشيطة ديال فصل معين، مرتبة بـ orderIndex */
+    fun parcoursForChapter(chapterId: String): List<IndexParcours> =
+        parcours.filter { it.chapterId == chapterId && it.active }.sortedBy { it.order }
+
+    /** المواد اللي كتنتامي لوحدة معينة */
+    fun subjectsForParcours(parcoursId: String): List<IndexSubject> =
+        subjects.filter { parcoursId in it.parcoursIds }.sortedBy { it.order }
+
+    /** المواد اللي ما مرتبطة بحتى وحدة نشيطة فهاد الفصل (تظهر تحت «وحدات أخرى») */
+    fun subjectsWithoutParcours(chapterId: String, section: String): List<IndexSubject> {
+        val activeIds = parcoursForChapter(chapterId).map { it.id }.toSet()
+        return subjectsForChapter(chapterId, section).filter { s -> s.parcoursIds.none { it in activeIds } }
+    }
 
     /** الماستر + الدكتوراه + المواضيع العامة فقائمة وحدة (زر «بحوث ومقالات») */
     fun pdfsForSections(sections: List<String>): List<PdfDocument> {
@@ -89,6 +119,13 @@ class LibraryIndex(
                         val o = subjectsArr.getJSONObject(i)
                         val id = o.optString("id")
                         if (id.isEmpty()) continue
+                        val parcoursIds = ArrayList<String>()
+                        o.optJSONArray("parcoursIds")?.let { arr ->
+                            for (j in 0 until arr.length()) {
+                                val pid = arr.optString(j)
+                                if (pid.isNotEmpty()) parcoursIds.add(pid)
+                            }
+                        }
                         subjects.add(
                             IndexSubject(
                                 id = id,
@@ -96,7 +133,8 @@ class LibraryIndex(
                                 section = o.optString("section"),
                                 chapterId = o.optString("chapterId"),
                                 icon = o.optString("icon"),
-                                order = o.optInt("order", 0)
+                                order = o.optInt("order", 0),
+                                parcoursIds = parcoursIds
                             )
                         )
                     }
@@ -134,7 +172,28 @@ class LibraryIndex(
                     }
                 }
 
-                LibraryIndex(version, root.optLong("builtAt", 0L), chapters, subjects, pdfs, text)
+                val parcours = ArrayList<IndexParcours>()
+                val parcoursArr = root.optJSONArray("parcours")
+                if (parcoursArr != null) {
+                    for (i in 0 until parcoursArr.length()) {
+                        val o = parcoursArr.getJSONObject(i)
+                        val id = o.optString("id")
+                        if (id.isEmpty()) continue
+                        parcours.add(
+                            IndexParcours(
+                                id = id,
+                                name = o.optString("name"),
+                                section = o.optString("section"),
+                                chapterId = o.optString("chapterId"),
+                                order = o.optInt("orderIndex", 0),
+                                lang = o.optString("lang", "ar"),
+                                active = o.optBoolean("active", true)
+                            )
+                        )
+                    }
+                }
+
+                LibraryIndex(version, root.optLong("builtAt", 0L), chapters, subjects, pdfs, text, parcours)
             } catch (e: Exception) {
                 null
             }
