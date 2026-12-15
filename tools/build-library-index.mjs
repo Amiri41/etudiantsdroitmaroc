@@ -6,12 +6,13 @@
  * docs/library/index.json و docs/library/version.json، باش يخدم كملف ثابت
  * (GitHub Pages) والتطبيق يقراه من الهاتف بلا حتى قراية فـ Firestore.
  *
- * - القراية من Firestore كتستعمل المفتاح العمومي، حيت الفصول/المواد/الملفات
- *   مقروءة للجميع فقواعد الأمان (allow read: if true).
- * - كيتبنى غير إلا تبدلات النسخة (app_config/index_version اللي كتكتبو لوحة الأدمن)
- *   ولا إلا دازت 24 ساعة على آخر بناء (شبكة أمان).
- * - النسخة (v) هي بصمة المحتوى: كتتبدل غير إلا تبدل شي حاجة فالمكتبة،
- *   باش التطبيق ما يعاودش ينزل الفهرس كل نهار.
+ * لوحة الأدمن ما كتتبدلش: هاد السكريبت هو اللي كيشوف التبديلات:
+ *  - كل تشغيل: كيقارن عدد الوثائق (chapters / subjects / pdfs) مع العدد اللي
+ *    تسجل فآخر بناء. العد كيتدار بـ count aggregation: كيتحسب بحال قراية وحدة
+ *    لكل 1000 وثيقة، يعني ~3 قرايات فالتشغيل.
+ *  - إلا تبدل العدد (زيد ولا تحيد ملف/مادة) → كيبني الفهرس كامل.
+ *  - كل 6 سوايع: بناء إجباري، باش التعديلات اللي ما كتبدلش العدد (عنوان،
+ *    رابط، إخفاء) تتاخد حتى هي.
  *
  * الاستعمال: node tools/build-library-index.mjs [--force]
  */
@@ -26,10 +27,13 @@ const ROOT = `https://firestore.googleapis.com/v1/projects/${PROJECT}/databases/
 const OUT_DIR = process.env.INDEX_OUT_DIR || 'docs/library';
 const INDEX_PATH = join(OUT_DIR, 'index.json');
 const VERSION_PATH = join(OUT_DIR, 'version.json');
-const REBUILD_AFTER_MS = 24 * 60 * 60 * 1000;
+
+/** بناء إجباري كل 6 سوايع (شبكة أمان للتعديلات اللي ما كتبدلش العدد) */
+const FULL_REBUILD_AFTER_MS = 6 * 60 * 60 * 1000;
+
 const FORCE = process.argv.includes('--force');
 
-function log(...args) { console.log(...args); }
+const log = (...args) => console.log(...args);
 
 class QuotaError extends Error {}
 
@@ -58,11 +62,9 @@ function decodeDoc(doc) {
   return data;
 }
 
-async function getJson(url) {
-  const res = await fetch(url);
-  if (res.status === 429) throw new QuotaError('Firestore quota exceeded (429)');
-  if (!res.ok) throw new Error(`HTTP ${res.status} ${res.statusText} for ${url}`);
-  return res.json();
+async function checkResponse(res, what) {
+  if (res.status === 429) throw new QuotaError(`Firestore quota exceeded (429) on ${what}`);
+  if (!res.ok) throw new Error(`HTTP ${res.status} ${res.statusText} on ${what}`);
 }
 
 /** كيقرا كامل collection (بالصفحات) */
@@ -71,7 +73,9 @@ async function listCollection(path) {
   let pageToken = '';
   for (let page = 0; page < 50; page++) {
     const url = `${ROOT}/${path}?key=${API_KEY}&pageSize=300${pageToken ? `&pageToken=${encodeURIComponent(pageToken)}` : ''}`;
-    const body = await getJson(url);
+    const res = await fetch(url);
+    await checkResponse(res, path);
+    const body = await res.json();
     for (const doc of body.documents || []) out.push(decodeDoc(doc));
     pageToken = body.nextPageToken || '';
     if (!pageToken) break;
@@ -79,48 +83,53 @@ async function listCollection(path) {
   return out;
 }
 
-async function getDoc(path) {
-  const res = await fetch(`${ROOT}/${path}?key=${API_KEY}`);
-  if (res.status === 429) throw new QuotaError('Firestore quota exceeded (429)');
-  if (res.status === 404) return null;
-  if (!res.ok) throw new Error(`HTTP ${res.status} for ${path}`);
-  return decodeDoc(await res.json());
+/** عدد الوثائق بـ count aggregation (رخيص: ~قراية وحدة لكل 1000 وثيقة) */
+async function countDocuments(collectionId, allDescendants = false) {
+  const body = {
+    structuredAggregationQuery: {
+      structuredQuery: { from: [{ collectionId, allDescendants }] },
+      aggregations: [{ alias: 'n', count: {} }],
+    },
+  };
+  const res = await fetch(`${ROOT}:runAggregationQuery?key=${API_KEY}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+  await checkResponse(res, `count(${collectionId})`);
+  const rows = await res.json();
+  for (const row of Array.isArray(rows) ? rows : [rows]) {
+    const field = row && row.result && row.result.aggregateFields && row.result.aggregateFields.n;
+    if (field) return Number(field.integerValue ?? field.doubleValue ?? 0);
+  }
+  throw new Error(`no count in response for ${collectionId}`);
+}
+
+async function countAll() {
+  const [chapters, subjects, pdfs] = await Promise.all([
+    countDocuments('chapters'),
+    countDocuments('subjects'),
+    countDocuments('pdfs', true),
+  ]);
+  return { chapters, subjects, pdfs };
 }
 
 function readPrevious() {
   if (!existsSync(VERSION_PATH) || !existsSync(INDEX_PATH)) return null;
   try {
-    const version = JSON.parse(readFileSync(VERSION_PATH, 'utf8'));
-    const index = JSON.parse(readFileSync(INDEX_PATH, 'utf8'));
-    return { version, index };
+    return {
+      version: JSON.parse(readFileSync(VERSION_PATH, 'utf8')),
+      index: JSON.parse(readFileSync(INDEX_PATH, 'utf8')),
+    };
   } catch (e) {
     return null;
   }
 }
 
-async function main() {
-  const previous = readPrevious();
-  let marker = 0;
-  try {
-    const doc = await getDoc('app_config/index_version');
-    marker = Number(doc?.v || 0);
-  } catch (e) {
-    if (e instanceof QuotaError) throw e;
-    log('warning: could not read app_config/index_version:', e.message);
-  }
-
-  const previousMarker = Number(previous?.version?.sourceV || 0);
-  const previousBuiltAt = Number(previous?.version?.builtAt || 0);
-  const stale = !previous || Date.now() - previousBuiltAt > REBUILD_AFTER_MS;
-
-  if (!FORCE && !stale && marker === previousMarker) {
-    log(`skip: no change (marker ${marker}, built ${new Date(previousBuiltAt).toISOString()})`);
-    return;
-  }
-  log(`rebuild: marker=${marker} previousMarker=${previousMarker} stale=${stale} force=${FORCE}`);
-
+async function build() {
   const chaptersRaw = await listCollection('chapters');
   const subjectsRaw = await listCollection('subjects');
+
   const chapters = chaptersRaw
     .filter((c) => c.active !== false)
     .map((c) => ({ id: c.id, section: c.section || '', name: c.name || '', order: Number(c.orderIndex || 0) }))
@@ -161,6 +170,14 @@ async function main() {
     }
   }
 
+  let rawCounts = null;
+  try {
+    rawCounts = await countAll();
+  } catch (e) {
+    if (e instanceof QuotaError) throw e;
+    log('warning: could not count documents after build:', e.message);
+  }
+
   const content = { chapters, subjects, pdfs };
   const payload = JSON.stringify(content);
   const v = parseInt(createHash('sha256').update(payload).digest('hex').slice(0, 12), 16);
@@ -169,9 +186,45 @@ async function main() {
 
   mkdirSync(dirname(INDEX_PATH), { recursive: true });
   writeFileSync(INDEX_PATH, JSON.stringify({ v, builtAt, counts, ...content }));
-  writeFileSync(VERSION_PATH, JSON.stringify({ v, sourceV: marker, builtAt, counts }));
+  writeFileSync(VERSION_PATH, JSON.stringify({ v, builtAt, counts, rawCounts }));
 
   log(`built v=${v} chapters=${counts.chapters} subjects=${counts.subjects} pdfs=${counts.pdfs} bytes=${payload.length}`);
+}
+
+async function main() {
+  const previous = readPrevious();
+  let reason = '';
+
+  if (FORCE) {
+    reason = 'force';
+  } else if (!previous) {
+    reason = 'no index yet';
+  } else if (Date.now() - Number(previous.version.builtAt || 0) > FULL_REBUILD_AFTER_MS) {
+    reason = 'scheduled full rebuild';
+  } else {
+    let current;
+    try {
+      current = await countAll();
+    } catch (e) {
+      if (e instanceof QuotaError) throw e;
+      log(`skip: could not check for changes (${e.message}); the scheduled rebuild will catch up`);
+      return;
+    }
+    const before = previous.version.rawCounts || {};
+    if (
+      current.chapters !== before.chapters ||
+      current.subjects !== before.subjects ||
+      current.pdfs !== before.pdfs
+    ) {
+      reason = `counts changed ${JSON.stringify(before)} -> ${JSON.stringify(current)}`;
+    } else {
+      log('skip: no change');
+      return;
+    }
+  }
+
+  log(`rebuild: ${reason}`);
+  await build();
 }
 
 main().catch((e) => {

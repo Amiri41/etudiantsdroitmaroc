@@ -293,65 +293,6 @@
 firebase.initializeApp(firebaseConfig);
 const auth = firebase.auth();
 const db = firebase.firestore();
-
-/* ===== فهرس المكتبة =====
-   كل تبديل فالفصول/المواد/الملفات كيعلم «نسخة المكتبة» فـ app_config/index_version.
-   GitHub Actions كيشوف النسخة كل 10 دقايق وكيبني docs/library/index.json (ملف ثابت)،
-   والتطبيق كينزل غير داك الملف: التنقل فالدروس ما بقاش كيقرا من Firestore. */
-(function markLibraryWrites() {
-  try {
-    const LIB_COLLECTIONS = ["chapters", "subjects", "pdfs"];
-    const proto = firebase.firestore.DocumentReference.prototype;
-    const origSet = proto.set;
-    const origUpdate = proto.update;
-    const origDelete = proto["delete"];
-    let timer = null;
-    function bump() {
-      if (timer) clearTimeout(timer);
-      timer = setTimeout(function () {
-        timer = null;
-        try {
-          db.collection("app_config").doc("index_version")
-            .set({ v: Date.now() }, { merge: true })
-            .catch(function () {});
-        } catch (e) {}
-      }, 1500);
-    }
-    function touchesLibrary(ref) {
-      try {
-        const path = (ref && ref.path) || "";
-        const parts = path.split("/");
-        for (let i = 0; i < parts.length; i += 2) {
-          if (LIB_COLLECTIONS.indexOf(parts[i]) !== -1) return true;
-        }
-        return false;
-      } catch (e) { return false; }
-    }
-    proto.set = function () {
-      const result = origSet.apply(this, arguments);
-      if (touchesLibrary(this)) bump();
-      return result;
-    };
-    proto.update = function () {
-      const result = origUpdate.apply(this, arguments);
-      if (touchesLibrary(this)) bump();
-      return result;
-    };
-    proto["delete"] = function () {
-      const result = origDelete.apply(this, arguments);
-      if (touchesLibrary(this)) bump();
-      return result;
-    };
-    const batchProto = firebase.firestore.WriteBatch && firebase.firestore.WriteBatch.prototype;
-    if (batchProto && batchProto.commit) {
-      const origCommit = batchProto.commit;
-      batchProto.commit = function () {
-        bump();
-        return origCommit.apply(this, arguments);
-      };
-    }
-  } catch (e) {}
-})();
 /* الأدمن كيتعرف بالـ uid فقط، باش ما يبانش أي إيميل فـ الصفحة.
    غير حساب واحد: الحساب الجديد. الحساب القديم تحيد من هنا (الوثيقة ديالو باقية فـ Firestore). */
 const ADMIN_UIDS = [
