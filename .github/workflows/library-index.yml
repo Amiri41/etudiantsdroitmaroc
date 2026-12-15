@@ -18,7 +18,8 @@ on:
         type: boolean
         default: false
   push:
-    branches: [main]
+    # main: الفهرس كيتحدث مع كل نشر. cache-*: تجربة الباني نفسو قبل الدمج.
+    branches: [main, 'cache-*']
     paths:
       - 'tools/build-library-index.mjs'
       - '.github/workflows/library-index.yml'
@@ -42,7 +43,12 @@ jobs:
         with:
           node-version: '20'
 
+      - name: Write service account key
+        run: echo '${{ secrets.FIREBASE_SERVICE_ACCOUNT }}' > "$RUNNER_TEMP/firebase-key.json"
+
       - name: Build library index
+        env:
+          GOOGLE_APPLICATION_CREDENTIALS: ${{ runner.temp }}/firebase-key.json
         run: node tools/build-library-index.mjs ${{ inputs.force && '--force' || '' }}
 
       - name: Commit index if it changed

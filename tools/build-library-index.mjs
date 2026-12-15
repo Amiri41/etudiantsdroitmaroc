@@ -18,7 +18,7 @@
  */
 
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
-import { createHash } from 'node:crypto';
+import { createHash, createSign } from 'node:crypto';
 import { dirname, join } from 'node:path';
 
 const PROJECT = 'etudiants-droit-maroc';
@@ -36,6 +36,74 @@ const FORCE = process.argv.includes('--force');
 const log = (...args) => console.log(...args);
 
 class QuotaError extends Error {}
+
+/**
+ * المصادقة: إلا كان service account (فـ GitHub Actions) كنستعملوه، حيت هو اللي
+ * كيقدر يقرا حتى المجموعات اللي ما عندهاش صلاحية قراءة عمومية (بحال parcours)
+ * وكيدير count على collection group (ملفات PDF كاملين).
+ * بلا service account كنرجعو للمفتاح العمومي (قراية عادية فقط).
+ */
+let cachedToken = null;
+let tokenExpiresAt = 0;
+let serviceAccountWarned = false;
+
+function serviceAccount() {
+  try {
+    const path = process.env.GOOGLE_APPLICATION_CREDENTIALS;
+    if (path && existsSync(path)) return JSON.parse(readFileSync(path, 'utf8'));
+    const raw = process.env.FIREBASE_SERVICE_ACCOUNT_JSON;
+    if (raw) return JSON.parse(raw);
+  } catch (e) {
+    if (!serviceAccountWarned) {
+      serviceAccountWarned = true;
+      log('warning: could not parse the service account:', e.message);
+    }
+  }
+  return null;
+}
+
+async function accessToken() {
+  const sa = serviceAccount();
+  if (!sa || !sa.client_email || !sa.private_key) return null;
+  const now = Math.floor(Date.now() / 1000);
+  if (cachedToken && now < tokenExpiresAt - 60) return cachedToken;
+
+  const header = Buffer.from(JSON.stringify({ alg: 'RS256', typ: 'JWT' })).toString('base64url');
+  const claims = Buffer.from(JSON.stringify({
+    iss: sa.client_email,
+    scope: 'https://www.googleapis.com/auth/datastore',
+    aud: 'https://oauth2.googleapis.com/token',
+    exp: now + 3600,
+    iat: now,
+  })).toString('base64url');
+  const signer = createSign('RSA-SHA256');
+  signer.update(`${header}.${claims}`);
+  const assertion = `${header}.${claims}.${signer.sign(sa.private_key).toString('base64url')}`;
+
+  const res = await fetch('https://oauth2.googleapis.com/token', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({
+      grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer',
+      assertion,
+    }),
+  });
+  if (!res.ok) {
+    throw new Error(`service account auth failed: HTTP ${res.status} ${await res.text().catch(() => '')}`.trim());
+  }
+  const body = await res.json();
+  cachedToken = body.access_token;
+  tokenExpiresAt = now + Number(body.expires_in || 3600);
+  return cachedToken;
+}
+
+/** fetch مع توكن إلا كان متوفر */
+async function fsFetch(url, init = {}) {
+  const token = await accessToken();
+  const headers = { ...(init.headers || {}) };
+  if (token) headers.Authorization = `Bearer ${token}`;
+  return fetch(url, { ...init, headers });
+}
 
 function decodeValue(v) {
   if (!v || typeof v !== 'object') return undefined;
@@ -73,7 +141,7 @@ async function listCollection(path) {
   let pageToken = '';
   for (let page = 0; page < 50; page++) {
     const url = `${ROOT}/${path}?key=${API_KEY}&pageSize=300${pageToken ? `&pageToken=${encodeURIComponent(pageToken)}` : ''}`;
-    const res = await fetch(url);
+    const res = await fsFetch(url);
     await checkResponse(res, path);
     const body = await res.json();
     for (const doc of body.documents || []) out.push(decodeDoc(doc));
@@ -91,7 +159,7 @@ async function countDocuments(collectionId, allDescendants = false) {
       aggregations: [{ alias: 'n', count: {} }],
     },
   };
-  const res = await fetch(`${ROOT}:runAggregationQuery?key=${API_KEY}`, {
+  const res = await fsFetch(`${ROOT}:runAggregationQuery?key=${API_KEY}`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),

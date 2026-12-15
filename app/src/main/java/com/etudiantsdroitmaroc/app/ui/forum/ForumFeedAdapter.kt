@@ -97,6 +97,10 @@ class ForumFeedAdapter(
         binding.ivVerified.visibility =
             if (OfficialAccounts.isOfficial(post.authorUid)) android.view.View.VISIBLE else android.view.View.GONE
         bindContentAndTags(binding, post.content)
+        // منشور بلا نص وبلا صورة: كنحطو نص بديل بدل كارطة خاوية
+        if (post.content.isBlank() && post.imageUrl.isBlank()) {
+            binding.tvContent.text = context.getString(com.etudiantsdroitmaroc.app.R.string.post_no_text)
+        }
         if (post.authorPhotoUrl.isNotEmpty()) {
             com.etudiantsdroitmaroc.app.utils.ImageLoader.load(binding.ivAuthorPhoto, post.authorPhotoUrl)
         }
@@ -263,6 +267,8 @@ class ForumFeedAdapter(
     }
 
     private fun bindAd(holder: AdVH, position: Int) {
+        // السطر ممكن يكون تخبى من قبل (إعلان ما تحملش) وكيتعاود استعمالو
+        holder.binding.root.visibility = android.view.View.VISIBLE
         val existing = loadedAds[position]
         if (existing != null) {
             populateNativeAdView(existing, holder)
@@ -274,6 +280,12 @@ class ForumFeedAdapter(
                 loadedAds[position] = nativeAd
                 populateNativeAdView(nativeAd, holder)
             }
+            .withAdListener(object : com.google.android.gms.ads.AdListener() {
+                override fun onAdFailedToLoad(error: com.google.android.gms.ads.LoadAdError) {
+                    // الإعلان ما تحملش: كنحيدو السطر، ما نخليوهش كارطة خاوية بين المنشورات
+                    holder.binding.root.visibility = android.view.View.GONE
+                }
+            })
             .build()
         if (com.etudiantsdroitmaroc.app.utils.ConsentManager.canRequestAds(context)) {
             adLoader.loadAd(AdRequest.Builder().build())
