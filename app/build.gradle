@@ -17,8 +17,8 @@ android {
         applicationId "com.etudiantsdroitmaroc.app"
         minSdk 24
         targetSdk 36
-        versionCode 157
-        versionName "1.3.206"
+        versionCode 158
+        versionName "1.3.207"
 
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
     }
