@@ -33,7 +33,7 @@
         android:paddingStart="24dp"
         android:paddingEnd="24dp"
         android:paddingTop="10dp"
-        android:paddingBottom="24dp" />
+        android:paddingBottom="72dp" />
 
     <FrameLayout
         android:id="@+id/bannerAdContainer"

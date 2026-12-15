@@ -37,6 +37,9 @@
     <string name="forum_empty_posts">ماكاين حتى منشور حاليا</string>
     <string name="forum_empty_friends">ماكاين حتى منشور من أصدقائك</string>
     <string name="forum_empty_groups">ماكاينة حتى مجموعة حاليا</string>
+    <!-- بدائل باش ما تبقاش شي كارطة خاوية فالمنتدى -->
+    <string name="group_untitled">مجموعة بلا اسم</string>
+    <string name="post_no_text">منشور بلا نص</string>
     <string name="forum_fab_add_group">إضافة مجموعة</string>
     <string name="forum_fab_add_post">إنشاء منشور</string>
 

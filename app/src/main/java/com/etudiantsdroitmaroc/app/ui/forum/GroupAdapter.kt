@@ -1,9 +1,11 @@
 package com.etudiantsdroitmaroc.app.ui.forum
 
 import android.view.LayoutInflater
+import android.view.View
 import android.view.ViewGroup
 import androidx.recyclerview.widget.RecyclerView
 import com.bumptech.glide.Glide
+import com.etudiantsdroitmaroc.app.R
 import com.etudiantsdroitmaroc.app.data.model.ForumGroup
 import com.etudiantsdroitmaroc.app.databinding.ItemGroupCardBinding
 
@@ -23,11 +25,21 @@ class GroupAdapter(
 
     override fun onBindViewHolder(holder: VH, position: Int) {
         val group = groups[position]
-        holder.binding.tvGroupName.text = group.name
-        holder.binding.tvGroupDescription.text = group.description
+        val name = group.name.trim()
+        // كارطة بلا سمية كتبان خاوية: كنحطو سمية بديلة، وما كنخليوش الوصف ياخد بلاصة بلا نص
+        holder.binding.tvGroupName.text =
+            if (name.isEmpty()) holder.itemView.context.getString(R.string.group_untitled) else name
+        val description = group.description.trim()
+        holder.binding.tvGroupDescription.text = description
+        holder.binding.tvGroupDescription.visibility =
+            if (description.isEmpty()) View.GONE else View.VISIBLE
 
         if (group.iconUrl.isNotEmpty()) {
             Glide.with(holder.itemView).load(group.iconUrl).into(holder.binding.ivGroupIcon)
+        } else {
+            // بلا صورة: كنرجعو الأيقونة الافتراضية، باش ما تبقاش صورة مجموعة أخرى من إعادة الاستعمال
+            Glide.with(holder.itemView).clear(holder.binding.ivGroupIcon)
+            holder.binding.ivGroupIcon.setImageResource(R.drawable.ic_forum)
         }
 
         val member = isMember(group)
