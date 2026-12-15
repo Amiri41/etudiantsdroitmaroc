@@ -69,6 +69,34 @@
             app:iconTint="@null"
             app:iconPadding="9dp"
             app:iconGravity="textStart" />
+
+        <!-- الزائر: المحتوى مفتوح بلا حساب، والمنتدى والدردشة والأصدقاء مسدودين -->
+        <TextView
+            android:id="@+id/btnGuest"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:paddingStart="16dp"
+            android:paddingTop="9dp"
+            android:paddingEnd="16dp"
+            android:paddingBottom="9dp"
+            android:background="@drawable/bg_login_guest_button"
+            android:clickable="true"
+            android:focusable="true"
+            android:text="تصفح بدون حساب  ‹"
+            android:textColor="@color/white"
+            android:textSize="13sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:gravity="center"
+            android:lineSpacingExtra="2dp"
+            android:text="المواد، الملفات والفيديوهات مفتوحة للزوار · المنتدى والدردشة والأصدقاء كيحتاجو تسجيل الدخول"
+            android:textColor="#B8FFFFFF"
+            android:textSize="10sp" />
     </LinearLayout>
 
     <!-- الظل هو خلفية الفوتر، باش يوصل حتى لتحت الشاشة حتى مع شريط الإيماءات -->
