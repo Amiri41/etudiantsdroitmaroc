@@ -1290,7 +1290,7 @@ async function deleteSubjectFlow(s) {
 function addPdfSheet(subject) {
   openSheet("ملف جديد فـ " + subject.name, body => {
     sheetField(body, "عنوان الملف", { key: "title", placeholder: "مثلا: ملخص الفصل الأول" });
-    sheetField(body, "الرابط", { key: "url", ltr: true, placeholder: "https://…", hint: "رابط مباشر لملف PDF (كيسالي بـ .pdf) ولا رابط صفحة خارجية." });
+    sheetField(body, "الرابط", { key: "url", ltr: true, placeholder: "https://...pdf", hint: "الصق رابط الملف على السيرفر ديالنا (https://...pdf) \u00b7 1. ارفع الملف على السيرفر ديالنا (R2) \u00b7 2. خد الرابط المباشر (.pdf) \u00b7 3. الصقو تحت" });
     sheetField(body, "نوع الرابط", {
       key: "linkType", type: "select", value: "pdf",
       options: [{ value: "pdf", label: "ملف PDF مباشر" }, { value: "link", label: "رابط خارجي (كيتحل فالمتصفح)" }]
@@ -2292,7 +2292,9 @@ async function renderNotify(view) {
 
   /* --- البانر بشاشة كاملة --- */
   const an = el("div", "card");
-  an.appendChild(el("h2", null, "📢 بانر بشاشة كاملة"));
+  const anHead = el("h2", null, "📢 البانر الحالي");
+  anHead.appendChild(el("span", "hint", "app_announcement/current"));
+  an.appendChild(anHead);
   an.appendChild(el("div", "muted", "كيبان بعد ما يسد المستخدم ملف ولا فيديو (ماشي ملي كيتفتح التطبيق)."));
   const box = el("div");
   an.appendChild(box);
@@ -2303,18 +2305,57 @@ async function renderNotify(view) {
   const anStatus = el("div", "muted");
   {
     const bits = [];
-    bits.push(d.active ? "نشط: كيبان للمستخدمين" : "مطفي: ما كيبانش للمستخدمين");
-    const when = [];
-    if (d.showAfterPdf !== false) when.push("بعد ملف");
-    if (d.showAfterVideo !== false) when.push("بعد فيديو");
-    bits.push(when.length ? "كيبان " + when.join(" و ") : "ما كيبانش فحتى بلاصة");
-    bits.push("الفاصل " + (d.minGapMinutes == null ? 15 : d.minGapMinutes) + " دقيقة");
-    bits.push("حد " + (d.maxPerDay == null ? 3 : d.maxPerDay) + " فاليوم");
-    bits.push(d.htmlContent ? "بتصميم HTML" : (d.title ? "«" + d.title + "»" : "بلا عنوان"));
+    if (!doc.exists) {
+      bits.push("ما كاين حتى بانر دابا: عمر الفورم وحته ونشر");
+    } else {
+      bits.push(d.active ? "✅ نشط: كيبان للمستخدمين" : "⏸️ مطفي: ما كيبانش للمستخدمين");
+      const when = [];
+      if (d.showAfterPdf !== false) when.push("بعد ملف");
+      if (d.showAfterVideo !== false) when.push("بعد فيديو");
+      bits.push(when.length ? "كيبان " + when.join(" و ") : "ما كيبانش فحتى بلاصة");
+      bits.push("النوع: " + (d.type === "update" ? "تحديث جديد" : "إعلان / عرض"));
+      bits.push("الفاصل " + (d.minGapMinutes == null ? 15 : d.minGapMinutes) + " دقيقة · حد " + (d.maxPerDay == null ? 3 : d.maxPerDay) + " فاليوم");
+      bits.push(d.htmlContent ? "بتصميم HTML" : (d.title ? "«" + d.title + "»" : "بلا عنوان"));
+    }
     anStatus.textContent = bits.join(" · ");
-    anStatus.style.color = d.active ? "#177A46" : "#8A5B00";
+    anStatus.style.color = !doc.exists ? "#6B7280" : (d.active ? "#177A46" : "#8A5B00");
   }
   an.insertBefore(anStatus, box);
+
+  /* أزرار سريعة: تشغيل/إطفاء وحذف */
+  if (doc.exists) {
+    const quick = el("div", "btn-row");
+    const toggleBtn = el("button", "btn " + (d.active ? "" : "gold"), d.active ? "⏸️ إطفاء البانر" : "▶️ تشغيل البانر");
+    const delBtn = el("button", "btn danger", "🗑️ حذف البانر");
+    quick.appendChild(toggleBtn);
+    quick.appendChild(delBtn);
+    an.insertBefore(quick, box);
+
+    toggleBtn.onclick = async () => {
+      toggleBtn.disabled = true;
+      try {
+        await db.collection("app_announcement").doc("current").set({ active: !d.active, updatedAt: Date.now() }, { merge: true });
+        toast(!d.active ? "تشعل البانر ✅" : "تطفى البانر", "ok");
+        go("notify");
+      } catch (e) {
+        toast("فشل: " + e.message, "err");
+        toggleBtn.disabled = false;
+      }
+    };
+    delBtn.onclick = async () => {
+      if (!confirm("غادي يتحيد البانر من التطبيق نهائيا. متأكد؟")) return;
+      delBtn.disabled = true;
+      try {
+        await db.collection("app_announcement").doc("current").delete();
+        toast("تحيد البانر ✅", "ok");
+        go("notify");
+      } catch (e) {
+        toast("فشل الحذف: " + e.message, "err");
+        delBtn.disabled = false;
+      }
+    };
+  }
+  box.appendChild(el("div", "muted", doc.exists ? "✏️ تعديل البانر" : "➕ بانر جديد"));
   const anTypeSel = sheetField(box, "النوع", { key: "anType", type: "select", value: d.type || "promo",
     options: [{ value: "promo", label: "إعلان / عرض" }, { value: "update", label: "تحديث جديد" }] });
   sheetField(box, "العنوان", { key: "anTitle", value: d.title || "" });
@@ -2347,7 +2388,7 @@ async function renderNotify(view) {
   chkRow("anAfterPdf", "يبان بعد ما يسد ملف PDF", true);
   chkRow("anAfterVideo", "يبان بعد ما يسد فيديو", true);
   chkRow("anActive", "نشط (يبان للمستخدمين)", false);
-  const anSave = el("button", "btn gold", "حفظ ونشر");
+  const anSave = el("button", "btn gold", doc.exists ? "حفظ التعديلات" : "إنشاء البانر");
   box.appendChild(anSave);
   anSave.onclick = async () => {
     const htmlContent = fieldValue("anHtml");
@@ -3033,4 +3074,4 @@ auth.onAuthStateChanged(user => {
 });
 </script>
 </body>
-  </html>
+</html>
