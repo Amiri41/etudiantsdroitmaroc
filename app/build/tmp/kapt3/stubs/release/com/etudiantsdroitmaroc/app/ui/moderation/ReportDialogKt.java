@@ -1,0 +1,11 @@
+package com.etudiantsdroitmaroc.app.ui.moderation;
+
+@kotlin.Metadata(mv = {1, 9, 0}, k = 2, xi = 48, d1 = {"\u0000\u000e\n\u0000\n\u0002\u0010\u0011\n\u0002\u0010\u000e\n\u0002\b\u0002\"\u0016\u0010\u0000\u001a\b\u0012\u0004\u0012\u00020\u00020\u0001X\u0082\u0004\u00a2\u0006\u0004\n\u0002\u0010\u0003\u00a8\u0006\u0004"}, d2 = {"REPORT_REASONS", "", "", "[Ljava/lang/String;", "app_release"})
+public final class ReportDialogKt {
+    
+    /**
+     * أسباب الإبلاغ الجاهزة - كنعرضوها كلائحة اختيار بسيطة
+     */
+    @org.jetbrains.annotations.NotNull()
+    private static final java.lang.String[] REPORT_REASONS = {"\u0633\u0628\u0627\u0645 \u0623\u0648 \u0625\u0639\u0644\u0627\u0646 \u063a\u064a\u0631 \u0645\u0631\u063a\u0648\u0628 \u0641\u064a\u0647", "\u0645\u062d\u062a\u0648\u0649 \u0645\u0633\u064a\u0621 \u0623\u0648 \u062e\u0637\u0627\u0628 \u0643\u0631\u0627\u0647\u064a\u0629", "\u062a\u062d\u0631\u0634 \u0623\u0648 \u062a\u0647\u062f\u064a\u062f", "\u0645\u062d\u062a\u0648\u0649 \u063a\u064a\u0631 \u0644\u0627\u0626\u0642", "\u0645\u0639\u0644\u0648\u0645\u0629 \u0643\u0627\u0630\u0628\u0629 \u0623\u0648 \u0645\u0636\u0644\u0644\u0629", "\u0633\u0628\u0628 \u0622\u062e\u0631"};
+}

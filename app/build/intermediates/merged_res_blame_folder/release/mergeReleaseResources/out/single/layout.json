@@ -1,0 +1,214 @@
+[
+    {
+        "merged": "com.etudiantsdroitmaroc.app-mergeReleaseResources-70:/layout/activity_user_profile.xml",
+        "source": "com.etudiantsdroitmaroc.app-main-73:/layout/activity_user_profile.xml"
+    },
+    {
+        "merged": "com.etudiantsdroitmaroc.app-mergeReleaseResources-70:/layout/dialog_announcement.xml",
+        "source": "com.etudiantsdroitmaroc.app-main-73:/layout/dialog_announcement.xml"
+    },
+    {
+        "merged": "com.etudiantsdroitmaroc.app-mergeReleaseResources-70:/layout/activity_comments.xml",
+        "source": "com.etudiantsdroitmaroc.app-main-73:/layout/activity_comments.xml"
+    },
+    {
+        "merged": "com.etudiantsdroitmaroc.app-mergeReleaseResources-70:/layout/fragment_forum.xml",
+        "source": "com.etudiantsdroitmaroc.app-main-73:/layout/fragment_forum.xml"
+    },
+    {
+        "merged": "com.etudiantsdroitmaroc.app-mergeReleaseResources-70:/layout/item_group_card.xml",
+        "source": "com.etudiantsdroitmaroc.app-main-73:/layout/item_group_card.xml"
+    },
+    {
+        "merged": "com.etudiantsdroitmaroc.app-mergeReleaseResources-70:/layout/activity_subject_detail.xml",
+        "source": "com.etudiantsdroitmaroc.app-main-73:/layout/activity_subject_detail.xml"
+    },
+    {
+        "merged": "com.etudiantsdroitmaroc.app-mergeReleaseResources-70:/layout/item_person_card.xml",
+        "source": "com.etudiantsdroitmaroc.app-main-73:/layout/item_person_card.xml"
+    },
+    {
+        "merged": "com.etudiantsdroitmaroc.app-mergeReleaseResources-70:/layout/item_subject.xml",
+        "source": "com.etudiantsdroitmaroc.app-main-73:/layout/item_subject.xml"
+    },
+    {
+        "merged": "com.etudiantsdroitmaroc.app-mergeReleaseResources-70:/layout/item_video_section.xml",
+        "source": "com.etudiantsdroitmaroc.app-main-73:/layout/item_video_section.xml"
+    },
+    {
+        "merged": "com.etudiantsdroitmaroc.app-mergeReleaseResources-70:/layout/activity_edit_profile.xml",
+        "source": "com.etudiantsdroitmaroc.app-main-73:/layout/activity_edit_profile.xml"
+    },
+    {
+        "merged": "com.etudiantsdroitmaroc.app-mergeReleaseResources-70:/layout/dialog_theme_mode.xml",
+        "source": "com.etudiantsdroitmaroc.app-main-73:/layout/dialog_theme_mode.xml"
+    },
+    {
+        "merged": "com.etudiantsdroitmaroc.app-mergeReleaseResources-70:/layout/item_message.xml",
+        "source": "com.etudiantsdroitmaroc.app-main-73:/layout/item_message.xml"
+    },
+    {
+        "merged": "com.etudiantsdroitmaroc.app-mergeReleaseResources-70:/layout/fragment_friends.xml",
+        "source": "com.etudiantsdroitmaroc.app-main-73:/layout/fragment_friends.xml"
+    },
+    {
+        "merged": "com.etudiantsdroitmaroc.app-mergeReleaseResources-70:/layout/activity_chat.xml",
+        "source": "com.etudiantsdroitmaroc.app-main-73:/layout/activity_chat.xml"
+    },
+    {
+        "merged": "com.etudiantsdroitmaroc.app-mergeReleaseResources-70:/layout/dialog_report.xml",
+        "source": "com.etudiantsdroitmaroc.app-main-73:/layout/dialog_report.xml"
+    },
+    {
+        "merged": "com.etudiantsdroitmaroc.app-mergeReleaseResources-70:/layout/dialog_new_post.xml",
+        "source": "com.etudiantsdroitmaroc.app-main-73:/layout/dialog_new_post.xml"
+    },
+    {
+        "merged": "com.etudiantsdroitmaroc.app-mergeReleaseResources-70:/layout/activity_promote_service.xml",
+        "source": "com.etudiantsdroitmaroc.app-main-73:/layout/activity_promote_service.xml"
+    },
+    {
+        "merged": "com.etudiantsdroitmaroc.app-mergeReleaseResources-70:/layout/item_group_member.xml",
+        "source": "com.etudiantsdroitmaroc.app-main-73:/layout/item_group_member.xml"
+    },
+    {
+        "merged": "com.etudiantsdroitmaroc.app-mergeReleaseResources-70:/layout/activity_pages_list.xml",
+        "source": "com.etudiantsdroitmaroc.app-main-73:/layout/activity_pages_list.xml"
+    },
+    {
+        "merged": "com.etudiantsdroitmaroc.app-mergeReleaseResources-70:/layout/fragment_profile.xml",
+        "source": "com.etudiantsdroitmaroc.app-main-73:/layout/fragment_profile.xml"
+    },
+    {
+        "merged": "com.etudiantsdroitmaroc.app-mergeReleaseResources-70:/layout/activity_group_settings.xml",
+        "source": "com.etudiantsdroitmaroc.app-main-73:/layout/activity_group_settings.xml"
+    },
+    {
+        "merged": "com.etudiantsdroitmaroc.app-mergeReleaseResources-70:/layout/dialog_app.xml",
+        "source": "com.etudiantsdroitmaroc.app-main-73:/layout/dialog_app.xml"
+    },
+    {
+        "merged": "com.etudiantsdroitmaroc.app-mergeReleaseResources-70:/layout/dialog_chat_background.xml",
+        "source": "com.etudiantsdroitmaroc.app-main-73:/layout/dialog_chat_background.xml"
+    },
+    {
+        "merged": "com.etudiantsdroitmaroc.app-mergeReleaseResources-70:/layout/item_online_user.xml",
+        "source": "com.etudiantsdroitmaroc.app-main-73:/layout/item_online_user.xml"
+    },
+    {
+        "merged": "com.etudiantsdroitmaroc.app-mergeReleaseResources-70:/layout/activity_section.xml",
+        "source": "com.etudiantsdroitmaroc.app-main-73:/layout/activity_section.xml"
+    },
+    {
+        "merged": "com.etudiantsdroitmaroc.app-mergeReleaseResources-70:/layout/item_chat_thread.xml",
+        "source": "com.etudiantsdroitmaroc.app-main-73:/layout/item_chat_thread.xml"
+    },
+    {
+        "merged": "com.etudiantsdroitmaroc.app-mergeReleaseResources-70:/layout/fragment_home.xml",
+        "source": "com.etudiantsdroitmaroc.app-main-73:/layout/fragment_home.xml"
+    },
+    {
+        "merged": "com.etudiantsdroitmaroc.app-mergeReleaseResources-70:/layout/activity_videos_home.xml",
+        "source": "com.etudiantsdroitmaroc.app-main-73:/layout/activity_videos_home.xml"
+    },
+    {
+        "merged": "com.etudiantsdroitmaroc.app-mergeReleaseResources-70:/layout/activity_friend_requests.xml",
+        "source": "com.etudiantsdroitmaroc.app-main-73:/layout/activity_friend_requests.xml"
+    },
+    {
+        "merged": "com.etudiantsdroitmaroc.app-mergeReleaseResources-70:/layout/item_group_message.xml",
+        "source": "com.etudiantsdroitmaroc.app-main-73:/layout/item_group_message.xml"
+    },
+    {
+        "merged": "com.etudiantsdroitmaroc.app-mergeReleaseResources-70:/layout/item_post.xml",
+        "source": "com.etudiantsdroitmaroc.app-main-73:/layout/item_post.xml"
+    },
+    {
+        "merged": "com.etudiantsdroitmaroc.app-mergeReleaseResources-70:/layout/dialog_create_group.xml",
+        "source": "com.etudiantsdroitmaroc.app-main-73:/layout/dialog_create_group.xml"
+    },
+    {
+        "merged": "com.etudiantsdroitmaroc.app-mergeReleaseResources-70:/layout/item_friend_request.xml",
+        "source": "com.etudiantsdroitmaroc.app-main-73:/layout/item_friend_request.xml"
+    },
+    {
+        "merged": "com.etudiantsdroitmaroc.app-mergeReleaseResources-70:/layout/activity_pdf_viewer.xml",
+        "source": "com.etudiantsdroitmaroc.app-main-73:/layout/activity_pdf_viewer.xml"
+    },
+    {
+        "merged": "com.etudiantsdroitmaroc.app-mergeReleaseResources-70:/layout/activity_group_chat.xml",
+        "source": "com.etudiantsdroitmaroc.app-main-73:/layout/activity_group_chat.xml"
+    },
+    {
+        "merged": "com.etudiantsdroitmaroc.app-mergeReleaseResources-70:/layout/item_pdf.xml",
+        "source": "com.etudiantsdroitmaroc.app-main-73:/layout/item_pdf.xml"
+    },
+    {
+        "merged": "com.etudiantsdroitmaroc.app-mergeReleaseResources-70:/layout/item_chapter_row.xml",
+        "source": "com.etudiantsdroitmaroc.app-main-73:/layout/item_chapter_row.xml"
+    },
+    {
+        "merged": "com.etudiantsdroitmaroc.app-mergeReleaseResources-70:/layout/activity_page_detail.xml",
+        "source": "com.etudiantsdroitmaroc.app-main-73:/layout/activity_page_detail.xml"
+    },
+    {
+        "merged": "com.etudiantsdroitmaroc.app-mergeReleaseResources-70:/layout/activity_announcement_fullscreen.xml",
+        "source": "com.etudiantsdroitmaroc.app-main-73:/layout/activity_announcement_fullscreen.xml"
+    },
+    {
+        "merged": "com.etudiantsdroitmaroc.app-mergeReleaseResources-70:/layout/activity_video_player.xml",
+        "source": "com.etudiantsdroitmaroc.app-main-73:/layout/activity_video_player.xml"
+    },
+    {
+        "merged": "com.etudiantsdroitmaroc.app-mergeReleaseResources-70:/layout/item_nav_button.xml",
+        "source": "com.etudiantsdroitmaroc.app-main-73:/layout/item_nav_button.xml"
+    },
+    {
+        "merged": "com.etudiantsdroitmaroc.app-mergeReleaseResources-70:/layout/item_native_ad.xml",
+        "source": "com.etudiantsdroitmaroc.app-main-73:/layout/item_native_ad.xml"
+    },
+    {
+        "merged": "com.etudiantsdroitmaroc.app-mergeReleaseResources-70:/layout/activity_login.xml",
+        "source": "com.etudiantsdroitmaroc.app-main-73:/layout/activity_login.xml"
+    },
+    {
+        "merged": "com.etudiantsdroitmaroc.app-mergeReleaseResources-70:/layout/activity_videos_list.xml",
+        "source": "com.etudiantsdroitmaroc.app-main-73:/layout/activity_videos_list.xml"
+    },
+    {
+        "merged": "com.etudiantsdroitmaroc.app-mergeReleaseResources-70:/layout/item_page.xml",
+        "source": "com.etudiantsdroitmaroc.app-main-73:/layout/item_page.xml"
+    },
+    {
+        "merged": "com.etudiantsdroitmaroc.app-mergeReleaseResources-70:/layout/activity_main.xml",
+        "source": "com.etudiantsdroitmaroc.app-main-73:/layout/activity_main.xml"
+    },
+    {
+        "merged": "com.etudiantsdroitmaroc.app-mergeReleaseResources-70:/layout/item_comment.xml",
+        "source": "com.etudiantsdroitmaroc.app-main-73:/layout/item_comment.xml"
+    },
+    {
+        "merged": "com.etudiantsdroitmaroc.app-mergeReleaseResources-70:/layout/activity_splash.xml",
+        "source": "com.etudiantsdroitmaroc.app-main-73:/layout/activity_splash.xml"
+    },
+    {
+        "merged": "com.etudiantsdroitmaroc.app-mergeReleaseResources-70:/layout/item_onboarding_page.xml",
+        "source": "com.etudiantsdroitmaroc.app-main-73:/layout/item_onboarding_page.xml"
+    },
+    {
+        "merged": "com.etudiantsdroitmaroc.app-mergeReleaseResources-70:/layout/fragment_chat_list.xml",
+        "source": "com.etudiantsdroitmaroc.app-main-73:/layout/fragment_chat_list.xml"
+    },
+    {
+        "merged": "com.etudiantsdroitmaroc.app-mergeReleaseResources-70:/layout/item_video_card.xml",
+        "source": "com.etudiantsdroitmaroc.app-main-73:/layout/item_video_card.xml"
+    },
+    {
+        "merged": "com.etudiantsdroitmaroc.app-mergeReleaseResources-70:/layout/activity_onboarding.xml",
+        "source": "com.etudiantsdroitmaroc.app-main-73:/layout/activity_onboarding.xml"
+    },
+    {
+        "merged": "com.etudiantsdroitmaroc.app-mergeReleaseResources-70:/layout/item_content_card.xml",
+        "source": "com.etudiantsdroitmaroc.app-main-73:/layout/item_content_card.xml"
+    }
+]

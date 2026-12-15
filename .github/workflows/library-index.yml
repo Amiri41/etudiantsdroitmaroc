@@ -1,0 +1,56 @@
+name: Library index
+
+# كيبني docs/library/index.json (فهرس المكتبة) باش التطبيق يقرا الدروس من ملف ثابت
+# بلا حتى قراية فـ Firestore. كيتشغل:
+#  - كل 10 دقايق: كيتأكد من app_config/index_version (قراية وحدة). إلا تبدلت كيبني.
+#  - كل 24 ساعة على الأقل: بناء إجباري (شبكة أمان إلا ماوصلش تنبيه لوحة الأدمن).
+#  - عند كل push لـ main، ولا يدويا (workflow_dispatch).
+
+on:
+  schedule:
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+    inputs:
+      force:
+        description: 'Rebuild even if nothing changed'
+        type: boolean
+        default: false
+  push:
+    branches: [main]
+    paths:
+      - 'tools/build-library-index.mjs'
+      - '.github/workflows/library-index.yml'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: library-index
+  cancel-in-progress: false
+
+jobs:
+  build-index:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Build library index
+        run: node tools/build-library-index.mjs ${{ inputs.force && '--force' || '' }}
+
+      - name: Commit index if it changed
+        run: |
+          if git diff --quiet -- docs/library; then
+            echo "لا تغيير فالفهرس"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add docs/library
+          git commit -m "library index: update [skip ci]"
+          git push

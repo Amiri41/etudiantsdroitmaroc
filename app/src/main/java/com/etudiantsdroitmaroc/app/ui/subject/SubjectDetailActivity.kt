@@ -8,6 +8,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.GridLayoutManager
 import com.etudiantsdroitmaroc.app.R
+import com.etudiantsdroitmaroc.app.data.library.LibraryIndexStore
 import com.etudiantsdroitmaroc.app.data.model.PdfDocument
 import com.etudiantsdroitmaroc.app.data.model.Subject
 import com.etudiantsdroitmaroc.app.data.remote.PdfRepository
@@ -30,7 +31,9 @@ import kotlinx.coroutines.tasks.await
 
 /**
  * بطاقات PDF. بـ subjectId = ملفات مادة وحدة. بـ section (master/phd) = ملفات القسم كاملة مباشرة.
- * كتتعرض من الكاش أولا ومن بعد كتتحدث من السيرفر.
+ *
+ * اللائحة كتقرا من فهرس المكتبة المحلي: صفر قراية فـ Firestore، حتى فـ «بحوث ومقالات».
+ * Firestore كيتستعمل غير كاحتياط إلا ماكانش الفهرس أبدا.
  */
 class SubjectDetailActivity : AppCompatActivity() {
 
@@ -79,6 +82,28 @@ class SubjectDetailActivity : AppCompatActivity() {
 
     private fun load() {
         lifecycleScope.launch {
+            // 1) الفهرس المحلي: صفر قراية فـ Firestore
+            val index = try {
+                LibraryIndexStore.getOrFetch(this@SubjectDetailActivity)
+            } catch (e: Exception) {
+                if (e is CancellationException) throw e
+                null
+            }
+            if (index != null) {
+                val sid = subjectId
+                val sec = section
+                val list = if (sid != null) {
+                    index.pdfsForSubject(sid)
+                } else {
+                    // "research" = الماستر + الدكتوراه + المواضيع العامة فقائمة وحدة
+                    val sections = if (sec == "research") listOf("master", "phd", "general") else listOf(sec ?: "")
+                    index.pdfsForSections(sections)
+                }
+                show(list)
+                return@launch
+            }
+
+            // 2) احتياط فقط: ماكانش الفهرس نهائيا (تثبيت جديد بلا انترنت)
             var shown = false
             try {
                 shown = fetchAndRender(Source.CACHE)
@@ -94,6 +119,16 @@ class SubjectDetailActivity : AppCompatActivity() {
         }
     }
 
+    private suspend fun show(list: List<PdfDocument>) {
+        if (list == lastPdfs) return
+        lastPdfs = list
+        pdfs = list
+        downloadedIds.clear()
+        list.forEach { if (repository.isDownloaded(it.id)) downloadedIds.add(it.id) }
+        render()
+        binding.tvEmpty.visibility = if (list.isEmpty()) View.VISIBLE else View.GONE
+    }
+
     private suspend fun fetchAndRender(source: Source): Boolean {
         val sid = subjectId
         val sec = section
@@ -103,13 +138,7 @@ class SubjectDetailActivity : AppCompatActivity() {
             loadSection(sec ?: return true, source)
         }
         if (source == Source.CACHE && list.isEmpty()) return false
-        if (list == lastPdfs) return true
-        lastPdfs = list
-        pdfs = list
-        downloadedIds.clear()
-        list.forEach { if (repository.isDownloaded(it.id)) downloadedIds.add(it.id) }
-        render()
-        binding.tvEmpty.visibility = if (list.isEmpty()) View.VISIBLE else View.GONE
+        show(list)
         return true
     }
 

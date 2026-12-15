@@ -1,0 +1,126 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:ns1="http://schemas.android.com/tools">
+    <color name="card_bg">#FFFFFF</color>
+    <color name="chip_bg">#E3EEFF</color>
+    <color name="chip_text">#1F63D6</color>
+    <color name="divider">#E5E7EB</color>
+    <color name="gold">#5AA9FF</color>
+    <color name="gold_brand">#F5B324</color>
+    <color name="gold_light">#A9D4FF</color>
+    <color name="green">#2E9E5B</color>
+    <color name="green_dark">#1F7A44</color>
+    <color name="hint_blue">#2F7BE0</color>
+    <color name="input_fill">#F3F7FD</color>
+    <color name="input_stroke">#DCE6F5</color>
+    <color name="login_button_text">#0A1F3D</color>
+    <color name="login_subtitle">#33415C</color>
+    <color name="login_title">#0A1F3D</color>
+    <color name="navy">#12305C</color>
+    <color name="navy_dark">#0A1F3D</color>
+    <color name="navy_light">#1E4785</color>
+    <color name="navy_soft_bg">#EEF2FA</color>
+    <color name="off_white">#F7F8FA</color>
+    <color name="red_accent">#E14B4B</color>
+    <color name="tab_selected_text">#1F63D6</color>
+    <color name="text_primary">#1A1A1A</color>
+    <color name="text_secondary">#6B7280</color>
+    <color name="white">#FFFFFF</color>
+    <string name="app_name">ÉTUDIANTS EN DROIT MAROC</string>
+    <string name="chat_type_message">اكتب رسالة…</string>
+    <string name="default_web_client_id" translatable="false">600987420246-gkr67054tloni0gnlvf7l71a3lstbajk.apps.googleusercontent.com</string>
+    <string name="download_for_offline">تحميل للقراءة أوفلاين</string>
+    <string name="downloaded">تم التحميل</string>
+    <string name="firebase_database_url" translatable="false">https://etudiants-droit-maroc-default-rtdb.europe-west1.firebasedatabase.app</string>
+    <string name="forum_empty_friends">ماكاين حتى منشور من أصدقائك</string>
+    <string name="forum_empty_groups">ماكاينة حتى مجموعة حاليا</string>
+    <string name="forum_empty_posts">ماكاين حتى منشور حاليا</string>
+    <string name="forum_fab_add_group">إضافة مجموعة</string>
+    <string name="forum_fab_add_post">إنشاء منشور</string>
+    <string name="forum_new_post">منشور جديد</string>
+    <string name="forum_search_groups">ابحث عن مجموعة…</string>
+    <string name="forum_search_posts">ابحث عن منشور…</string>
+    <string name="forum_subtitle">تبادل الخبرات، شارك أفكارك، وكن جزءاً من مجتمعنا</string>
+    <string name="forum_tab_friends">منشورات الأصدقاء</string>
+    <string name="forum_tab_groups">منشورات المجموعات</string>
+    <string name="forum_tab_public">المنشورات العامة</string>
+    <string name="forum_title">المنتدى</string>
+    <string name="gcm_defaultSenderId" translatable="false">600987420246</string>
+    <string name="google_api_key" translatable="false">AIzaSyBmrMX5F8-U6BRLZu_6kU7ZdNdUkmSiwJ8</string>
+    <string name="google_app_id" translatable="false">1:600987420246:android:2c7cf92ad08f117640ddf7</string>
+    <string name="google_crash_reporting_api_key" translatable="false">AIzaSyBmrMX5F8-U6BRLZu_6kU7ZdNdUkmSiwJ8</string>
+    <string name="google_storage_bucket" translatable="false">etudiants-droit-maroc.firebasestorage.app</string>
+    <string name="group_dialog_create">إنشاء المجموعة</string>
+    <string name="group_dialog_creating">جاري الإنشاء…</string>
+    <string name="group_dialog_desc_hint">اكتب وصفاً مختصراً يوضح فكرة المجموعة…</string>
+    <string name="group_dialog_desc_label">الوصف والهدف من المجموعة</string>
+    <string name="group_dialog_image_hint">اضغط لإضافة صورة من معرضك.</string>
+    <string name="group_dialog_image_title">صورة المجموعة</string>
+    <string name="group_dialog_name_hint">أدخل اسماً مميزاً لمجموعتك…</string>
+    <string name="group_dialog_name_label">اسم المجموعة</string>
+    <string name="group_dialog_subtitle">ابدأ مجموعة وشارك أفكارك، ملفاتك ونقاشاتك مع زملائك.</string>
+    <string name="group_dialog_title">إنشاء مجموعة جديدة</string>
+    <string name="login_subtitle">سجل الدخول باش تكمل دراستك القانونية</string>
+    <string name="login_title">مرحبا بك</string>
+    <string name="login_with_google">تسجيل الدخول بحساب Google</string>
+    <string name="nav_chat">الدردشة</string>
+    <string name="nav_forum">المنتدى</string>
+    <string name="nav_friends">الأصدقاء</string>
+    <string name="nav_home">الرئيسية</string>
+    <string name="nav_profile">حسابي</string>
+    <string name="offline">غير متصل</string>
+    <string name="online">متصل الآن</string>
+    <string name="open_pdf">فتح الملف</string>
+    <string name="post_dialog_cancel">إلغاء</string>
+    <string name="post_dialog_edit_subtitle">عدّل محتوى منشورك</string>
+    <string name="post_dialog_edit_title">تعديل المنشور</string>
+    <string name="post_dialog_hint">اكتب موضوعك هنا…</string>
+    <string name="post_dialog_images_hint">يمكنك إضافة صور لشرح موضوعك (اختياري)</string>
+    <string name="post_dialog_images_title">إضافة صور</string>
+    <string name="post_dialog_publish">نشر المنشور</string>
+    <string name="post_dialog_publishing">جاري النشر…</string>
+    <string name="post_dialog_save">حفظ التعديل</string>
+    <string name="post_dialog_subtitle">شارك أفكارك، أسئلتك أو معلوماتك مع مجتمعنا</string>
+    <string name="post_dialog_title">إنشاء منشور جديد</string>
+    <string name="profile_logout">تسجيل الخروج</string>
+    <string name="project_id" translatable="false">etudiants-droit-maroc</string>
+    <string name="section_private_law">القانون الخاص</string>
+    <string name="section_public_law">القانون العام</string>
+    <string name="video_error_embed">صاحب هاد الفيديو ما سمحش بتشغيلو داخل التطبيق. تقدر تشوفو مباشرة فـ YouTube.</string>
+    <string name="video_error_offline">ماكاينش انترنت. الفيديوهات كتحتاج انترنت باش تتشغل.</string>
+    <string name="video_error_timeout">الفيديو ما بغاش يتشغل داخل التطبيق. جرب تفتحو فـ YouTube.</string>
+    <string name="video_error_unavailable">هاد الفيديو ما بقاش متوفر (محذوف أو خاص).</string>
+    <string name="video_open_failed">ما قدرناش نفتحو، جرب من بعد</string>
+    <string name="video_open_youtube">▶ افتح فـ YouTube</string>
+    <string name="video_open_youtube_hint">ما خدامش الفيديو؟ افتحو فـ YouTube ›</string>
+    <style name="NavIndicator" parent="Widget.Material3.BottomNavigationView.ActiveIndicator">
+        <item name="android:color">@color/chip_bg</item>
+        <item name="android:width">64dp</item>
+        <item name="android:height">32dp</item>
+    </style>
+    <style name="Theme.EtudiantsDroitMaroc" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="colorPrimary">@color/navy</item>
+        <item name="colorPrimaryVariant">@color/navy_dark</item>
+        <item name="colorSecondary">@color/gold</item>
+        <item name="colorSecondaryVariant">@color/gold_light</item>
+        <item name="android:statusBarColor">@color/navy_dark</item>
+        <item name="android:windowBackground">@color/off_white</item>
+        <item name="android:windowLightStatusBar" ns1:targetApi="23">false</item>
+    </style>
+    <style name="Theme.EtudiantsDroitMaroc.Fullscreen" parent="Theme.EtudiantsDroitMaroc">
+        <item name="android:windowIsTranslucent">false</item>
+        <item name="android:windowBackground">@color/navy_dark</item>
+        <item name="android:windowAnimationStyle">@android:style/Animation.Activity</item>
+        <item name="android:windowDisablePreview">true</item>
+    </style>
+    <style name="Theme.EtudiantsDroitMaroc.Splash">
+        <item name="android:windowBackground">@drawable/splash_background</item>
+        <item name="android:statusBarColor">@color/navy_dark</item>
+    </style>
+    <style name="ToolbarSubtitleSmall" parent="TextAppearance.AppCompat.Widget.ActionBar.Subtitle">
+        <item name="android:textSize">14sp</item>
+    </style>
+    <style name="ToolbarTitleBig" parent="TextAppearance.AppCompat.Widget.ActionBar.Title">
+        <item name="android:textSize">22sp</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+</resources>
