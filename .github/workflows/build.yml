@@ -58,6 +58,16 @@ jobs:
         with:
           gradle-version: '8.11.1'
 
+      - name: Bundle the library index into the APK (if published)
+        run: |
+          if [ -f docs/library/index.json ]; then
+            mkdir -p app/src/main/assets
+            cp docs/library/index.json app/src/main/assets/library_index.json
+            echo "bundled index: $(wc -c < app/src/main/assets/library_index.json) bytes"
+          else
+            echo "no index published yet - the app will fetch it on first launch"
+          fi
+
       - name: Build Debug APK
         id: build
         continue-on-error: true
@@ -102,6 +112,16 @@ jobs:
         uses: gradle/actions/setup-gradle@v3
         with:
           gradle-version: '8.11.1'
+
+      - name: Bundle the library index into the APK (if published)
+        run: |
+          if [ -f docs/library/index.json ]; then
+            mkdir -p app/src/main/assets
+            cp docs/library/index.json app/src/main/assets/library_index.json
+            echo "bundled index: $(wc -c < app/src/main/assets/library_index.json) bytes"
+          else
+            echo "no index published yet - the app will fetch it on first launch"
+          fi
 
       - name: Decode release keystore
         run: echo '${{ secrets.RELEASE_KEYSTORE_BASE64 }}' | base64 -d > "$RUNNER_TEMP/release.keystore"
