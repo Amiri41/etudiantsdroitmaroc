@@ -132,8 +132,10 @@ class SplashActivity : AppCompatActivity() {
 
     private fun goNext() {
         val isLoggedIn = FirebaseAuth.getInstance().currentUser != null
+        // الزائر اللي دخل بلا حساب كيرجع مباشرة للمحتوى، ماشي لصفحة الدخول
+        val isGuest = !isLoggedIn && com.etudiantsdroitmaroc.app.utils.GuestMode.isGuest(this)
         val destination = when {
-            isLoggedIn -> MainActivity::class.java
+            isLoggedIn || isGuest -> MainActivity::class.java
             !com.etudiantsdroitmaroc.app.ui.onboarding.OnboardingActivity.hasSeenOnboarding(this) ->
                 com.etudiantsdroitmaroc.app.ui.onboarding.OnboardingActivity::class.java
             else -> LoginActivity::class.java
