@@ -13,7 +13,24 @@ data class Subject(
     @get:PropertyName("active") @set:PropertyName("active")
     var active: Boolean = true,
     var iconUrl: String = "",
-    var orderIndex: Int = 0
+    var orderIndex: Int = 0,
+    /** المسالك اللي كتنتمي ليها المادة (فارغة = «وحدات أخرى») */
+    var parcoursIds: List<String> = emptyList()
+)
+
+/**
+ * مسلك داخل القانون الخاص ولا العام (S5/S6): مثلا «المهن القانونية والقضائية».
+ * مرتبط بفصل، والمواد كتتربط بالمسلك عبر Subject.parcoursIds.
+ */
+data class Parcours(
+    var id: String = "",
+    var name: String = "",
+    var section: String = "private", // "private" | "public"
+    var chapterId: String = "", // الفصل (S5/S6) اللي كينتمي ليه المسلك
+    var orderIndex: Int = 0,
+    var lang: String = "ar", // "ar" ولا "fr"
+    @get:PropertyName("active") @set:PropertyName("active")
+    var active: Boolean = true
 )
 
 /** فصل ديناميكي (بدال S1-S6 الثابتة) - الأدمين كيسمي ويزيد ويحيد قد ما بغا */
