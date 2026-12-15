@@ -9,8 +9,14 @@ import com.google.firebase.FirebaseApp
 import com.google.firebase.firestore.FirebaseFirestoreSettings
 import com.google.firebase.firestore.ktx.firestore
 import com.google.firebase.ktx.Firebase
+import kotlinx.coroutines.launch
 
 class EtudiantsApp : Application() {
+
+    // كوروتينات ديال الخلفية: فهرس المكتبة وتنقية الكاش المؤقت (ما كيتسناش المستخدم)
+    private val appScope = kotlinx.coroutines.CoroutineScope(
+        kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.IO
+    )
 
     // attachBaseContext كيخدم قبل حتى onCreate() وقبل ما تتبدا أي ContentProvider
     // (بحال ديال Firebase أو WorkManager) - هو أبكر نقطة ممكنة نحطو فيها الـ handler
@@ -86,6 +92,23 @@ class EtudiantsApp : Application() {
         } catch (_: Exception) {}
         registerActivityLifecycleCallbacks(com.etudiantsdroitmaroc.app.utils.EdgeToEdgeHelper)
         com.etudiantsdroitmaroc.app.utils.NetworkStatus.init(this)
+
+        // فهرس المكتبة: التنقل فالدروس كيتقرا من الهاتف (صفر قراية فـ Firestore).
+        // التحديث كيتم فـ الخلفية: كيتأكد من النسخة غير مرة ف24 ساعة، والمستخدم ما كيتسناش.
+        appScope.launch {
+            try {
+                com.etudiantsdroitmaroc.app.data.library.LibraryIndexStore.get(this@EtudiantsApp)
+                com.etudiantsdroitmaroc.app.data.library.LibraryIndexStore.refresh(this@EtudiantsApp)
+            } catch (_: Exception) {
+            }
+            // الملفات المؤقتة اللي دازت عليهم 24 ساعة كتتحيد - غير ملي يكون النت واجد
+            try {
+                if (com.etudiantsdroitmaroc.app.utils.NetworkStatus.online.value == true) {
+                    com.etudiantsdroitmaroc.app.utils.PdfTempCache.purgeExpired(this@EtudiantsApp)
+                }
+            } catch (_: Exception) {
+            }
+        }
 
         // Firebase (محمي بـ try/catch باش إلا كريش هو نفسه، الـ handler لي حطينا
         // فـ attachBaseContext يقدر يمسكو ويسجلو محليا حتى لو Firebase ماخدمش)

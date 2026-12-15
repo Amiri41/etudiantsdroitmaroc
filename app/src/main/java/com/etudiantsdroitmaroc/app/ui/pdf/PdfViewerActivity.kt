@@ -155,40 +155,23 @@ class PdfViewerActivity : AppCompatActivity() {
         }
     }
 
-    /** ملف مؤقت لكل رابط: ملي كيتحمل مرة، فتح نفس الكتاب مرة أخرى كيكون فوري */
-    private fun cachedFileFor(url: String): File {
-        val dir = File(cacheDir, "remote_pdfs")
-        if (!dir.exists()) dir.mkdirs()
-        val name = java.security.MessageDigest.getInstance("SHA-1")
-            .digest(url.toByteArray()).joinToString("") { "%02x".format(it) }
-        return File(dir, "$name.pdf")
-    }
-
-    /** كنخلي غير آخر ~300 ميغا من الملفات المؤقتة، ونمسحو الأقدم */
-    private fun trimCache(keep: File) {
-        val dir = keep.parentFile ?: return
-        val files = dir.listFiles()?.filter { it != keep }?.sortedBy { it.lastModified() } ?: return
-        var total = files.sumOf { it.length() } + keep.length()
-        val limit = 300L * 1024 * 1024
-        for (f in files) {
-            if (total <= limit) break
-            total -= f.length()
-            f.delete()
-        }
-    }
-
     private fun loadRemotePdf(url: String) {
         lifecycleScope.launch {
             try {
-                val cached = cachedFileFor(url)
+                // الملف المؤقت صالح غير 24 ساعة: من بعد كيتحيد وكيتنزل من جديد
+                val cached = com.etudiantsdroitmaroc.app.utils.PdfTempCache.fileFor(this@PdfViewerActivity, url)
                 val hit = withContext(Dispatchers.IO) {
-                    cached.exists() && cached.length() > 0 && PdfRepository(applicationContext).isRealPdf(cached.absolutePath)
+                    com.etudiantsdroitmaroc.app.utils.PdfTempCache.isFresh(cached) &&
+                        PdfRepository(applicationContext).isRealPdf(cached.absolutePath)
                 }
                 if (hit) {
-                    cached.setLastModified(System.currentTimeMillis())
                     binding.tvDownloadProgress.visibility = View.GONE
                     openFile(cached)
                     return@launch
+                }
+                withContext(Dispatchers.IO) {
+                    if (cached.exists()) cached.delete()
+                    com.etudiantsdroitmaroc.app.utils.PdfTempCache.purgeExpired(applicationContext)
                 }
                 binding.tvDownloadProgress.visibility = View.VISIBLE
                 binding.tvDownloadProgress.text = "جاري التحميل…"
@@ -223,7 +206,8 @@ class PdfViewerActivity : AppCompatActivity() {
                         if (cached.exists()) cached.delete()
                         if (!part.renameTo(cached)) throw java.io.IOException("rename")
                     }
-                    trimCache(cached)
+                    cached.setLastModified(System.currentTimeMillis())
+                    com.etudiantsdroitmaroc.app.utils.PdfTempCache.trim(cached)
                     cached
                 }
                 binding.tvDownloadProgress.visibility = View.GONE

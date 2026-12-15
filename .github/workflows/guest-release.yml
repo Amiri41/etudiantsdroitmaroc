@@ -1,0 +1,67 @@
+name: Guest build (signed APK for testing)
+
+# نسخة تجريبية موقعة باش وليد يجربها بيدو قبل أي نشر.
+# كتبنى غير ملي كيتعمل push على فرع cache-* ولا يدويا.
+on:
+  push:
+    branches: ['cache-*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  guest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v3
+        with:
+          gradle-version: '8.11.1'
+
+      - name: Bundle the library index into the APK (if published)
+        run: |
+          if [ -f docs/library/index.json ]; then
+            mkdir -p app/src/main/assets
+            cp docs/library/index.json app/src/main/assets/library_index.json
+            echo "bundled index: $(wc -c < app/src/main/assets/library_index.json) bytes"
+          else
+            echo "no index published yet - the app will fetch it on first launch"
+          fi
+
+      - name: Read version name
+        id: ver
+        run: |
+          v=$(grep -m1 'versionName' app/build.gradle | sed -E 's/.*versionName[[:space:]]*"([^"]+)".*/\1/')
+          echo "name=$v" >> "$GITHUB_OUTPUT"
+          echo "version: $v"
+
+      - name: Decode release keystore
+        run: echo '${{ secrets.RELEASE_KEYSTORE_BASE64 }}' | base64 -d > "$RUNNER_TEMP/release.keystore"
+
+      - name: Build signed release APK
+        env:
+          RELEASE_KEYSTORE_PATH: ${{ runner.temp }}/release.keystore
+          RELEASE_KEYSTORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
+          RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
+          RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
+        run: gradle assembleRelease --stacktrace
+
+      - name: Publish guest release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: guest-${{ steps.ver.outputs.name }}
+          name: "نسخة تجريبية ${{ steps.ver.outputs.name }}"
+          body: "نسخة تجريبية للتجربة فقط (ماشي على Google Play)."
+          make_latest: false
+          files: app/build/outputs/apk/release/app-release.apk
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
