@@ -41,8 +41,8 @@ jobs:
       - name: Publish guest release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: guest-${{ github.ref_name }}
-          name: "نسخة تجريبية ${{ github.ref_name }}"
+          tag_name: guest-1.3.210
+          name: "نسخة تجريبية 1.3.210"
           body: "نسخة تجريبية للتجربة فقط (ماشي على Google Play)."
           make_latest: false
           files: app/build/outputs/apk/release/app-release.apk
