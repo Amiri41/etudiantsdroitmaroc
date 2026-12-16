@@ -1,5 +1,6 @@
 package com.etudiantsdroitmaroc.app.ui.videos
 
+import com.etudiantsdroitmaroc.app.utils.AdSettings
 import android.content.Intent
 import android.os.Bundle
 import android.view.View
@@ -38,7 +39,7 @@ class VideosListActivity : AppCompatActivity() {
         val videoSubjectId = intent.getStringExtra("videoSubjectId")
         binding.toolbar.title = intent.getStringExtra("videoSubjectName") ?: "🎥 فيديوهات"
         binding.toolbar.setNavigationOnClickListener { finish() }
-        BannerAdHelper.attach(this, binding.bannerAdContainer)
+        BannerAdHelper.attach(this, binding.bannerAdContainer, AdSettings.SCREEN_FILES)
         AdManager.loadRewarded(this)
 
         adapter = ContentCardAdapter(onClick = { card ->

@@ -8,8 +8,14 @@ import com.google.android.gms.ads.AdView
 
 /** كيزيد بانر إعلان (Banner) فأي container، كيستعمل فكل الصفحات الرئيسية */
 object BannerAdHelper {
-    fun attach(context: Context, container: FrameLayout) {
+    fun attach(context: Context, container: FrameLayout, screen: String = "") {
         container.removeAllViews()
+        // إعدادات اللوحة: البانر مطفي ولا مطفي فهاد الشاشة
+        if (!AdSettings.bannerOn(context, screen)) {
+            container.visibility = android.view.View.GONE
+            return
+        }
+        container.visibility = android.view.View.VISIBLE
         if (!ConsentManager.canRequestAds(context)) return
         val adView = AdView(context)
         adView.setAdSize(AdSize.BANNER)

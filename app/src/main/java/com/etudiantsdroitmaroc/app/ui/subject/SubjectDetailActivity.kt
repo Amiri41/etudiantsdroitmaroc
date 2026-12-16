@@ -1,5 +1,6 @@
 package com.etudiantsdroitmaroc.app.ui.subject
 
+import com.etudiantsdroitmaroc.app.utils.AdSettings
 import android.content.Intent
 import android.os.Bundle
 import android.view.View
@@ -52,7 +53,7 @@ class SubjectDetailActivity : AppCompatActivity() {
         setContentView(binding.root)
 
         subjectId = intent.getStringExtra("subjectId")
-        com.etudiantsdroitmaroc.app.utils.BannerAdHelper.attach(this, binding.bannerAdContainer)
+        com.etudiantsdroitmaroc.app.utils.BannerAdHelper.attach(this, binding.bannerAdContainer, AdSettings.SCREEN_FILES)
         section = intent.getStringExtra("section")
         if (subjectId == null && section == null) {
             finish()
@@ -180,6 +181,8 @@ class SubjectDetailActivity : AppCompatActivity() {
 
     private fun downloadPdf(pdf: PdfDocument) {
         if (pdf.linkOnly) { openPdf(pdf); return }
+        // من اللوحة: الإعلان مطفي ولا المستخدم مازال قبل الحد → تحميل دغيا
+        if (!com.etudiantsdroitmaroc.app.utils.AdSettings.shouldOfferRewarded(this)) { doDownloadPdf(pdf); return }
         com.etudiantsdroitmaroc.app.ui.common.AppDialog.Builder(this)
             .setTitle("تحميل الملف")
             .setMessage("شوف إعلان قصير باش تحمل هاد الملف وتقدر تقراه بلا أنترنت")
@@ -195,6 +198,7 @@ class SubjectDetailActivity : AppCompatActivity() {
     }
 
     private fun doDownloadPdf(pdf: PdfDocument) {
+        com.etudiantsdroitmaroc.app.utils.AdSettings.noteDownload(this)
         lifecycleScope.launch {
             Toast.makeText(this@SubjectDetailActivity, "جاري التحميل…", Toast.LENGTH_SHORT).show()
             val result = repository.downloadForOffline(pdf)

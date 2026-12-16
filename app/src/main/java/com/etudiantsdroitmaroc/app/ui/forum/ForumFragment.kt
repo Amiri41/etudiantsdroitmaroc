@@ -1,5 +1,6 @@
 package com.etudiantsdroitmaroc.app.ui.forum
 
+import com.etudiantsdroitmaroc.app.utils.AdSettings
 import android.app.AlertDialog
 import android.content.Intent
 import android.net.Uri
@@ -152,7 +153,7 @@ class ForumFragment : Fragment() {
         setupTabs()
         loadGroups()
 
-        com.etudiantsdroitmaroc.app.utils.BannerAdHelper.attach(requireContext(), binding.bannerAdContainer)
+        com.etudiantsdroitmaroc.app.utils.BannerAdHelper.attach(requireContext(), binding.bannerAdContainer, AdSettings.SCREEN_FORUM)
 
         binding.etSearch.addTextChangedListener(object : android.text.TextWatcher {
             override fun afterTextChanged(s: android.text.Editable?) {

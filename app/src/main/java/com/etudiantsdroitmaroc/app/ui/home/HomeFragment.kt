@@ -120,6 +120,10 @@ class HomeFragment : Fragment() {
 
     private fun adSlot(token: String): FrameLayout = adSlots.getOrPut(token) {
         val ctx = requireContext()
+        // البانر مطفي من اللوحة؟ كنرجعو بلاصة خاوية بلا حجم
+        if (!com.etudiantsdroitmaroc.app.utils.AdSettings.bannerOn(ctx, com.etudiantsdroitmaroc.app.utils.AdSettings.SCREEN_HOME)) {
+            return@getOrPut FrameLayout(ctx)
+        }
         val frame = FrameLayout(ctx)
         frame.layoutParams = LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT

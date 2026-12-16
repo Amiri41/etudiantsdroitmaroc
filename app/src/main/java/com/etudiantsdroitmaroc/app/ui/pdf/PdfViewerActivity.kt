@@ -80,6 +80,8 @@ class PdfViewerActivity : AppCompatActivity() {
     }
 
     private fun confirmDownload(pdf: PdfDocument, item: android.view.MenuItem) {
+        // من اللوحة: الإعلان مطفي ولا المستخدم مازال قبل الحد → تحميل دغيا
+        if (!com.etudiantsdroitmaroc.app.utils.AdSettings.shouldOfferRewarded(this)) { doDownload(pdf, item); return }
         AppDialog.Builder(this)
             .setTitle("تحميل الملف")
             .setMessage("شوف إعلان قصير باش تحمل هاد الملف وتقدر تقراه بلا أنترنت")
@@ -95,6 +97,7 @@ class PdfViewerActivity : AppCompatActivity() {
     }
 
     private fun doDownload(pdf: PdfDocument, item: android.view.MenuItem) {
+        com.etudiantsdroitmaroc.app.utils.AdSettings.noteDownload(this)
         lifecycleScope.launch {
             Toast.makeText(this@PdfViewerActivity, "جاري التحميل…", Toast.LENGTH_SHORT).show()
             val result = PdfRepository(applicationContext).downloadForOffline(pdf)

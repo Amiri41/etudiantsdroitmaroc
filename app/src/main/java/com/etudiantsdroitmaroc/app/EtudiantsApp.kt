@@ -86,6 +86,15 @@ class EtudiantsApp : Application() {
                         d.getLong("everyN")?.let { e.putInt("every_n", it.toInt()) }
                         d.getLong("skipSessions")?.let { e.putInt("skip_sessions", it.toInt()) }
                         d.getBoolean("interstitialEnabled")?.let { e.putBoolean("interstitial_on", it) }
+                        // البانر: مفتاح عام + مفتاح لكل شاشة
+                        d.getBoolean("bannerEnabled")?.let { e.putBoolean("banner_on", it) }
+                        d.getBoolean("bannerHome")?.let { e.putBoolean("banner_home", it) }
+                        d.getBoolean("bannerFiles")?.let { e.putBoolean("banner_files", it) }
+                        d.getBoolean("bannerForum")?.let { e.putBoolean("banner_forum", it) }
+                        d.getBoolean("bannerAccount")?.let { e.putBoolean("banner_account", it) }
+                        // الإعلان المكافأة: مفتاح + شحال من تحميل
+                        d.getBoolean("rewardedEnabled")?.let { e.putBoolean("rewarded_on", it) }
+                        d.getLong("rewardedAfterDownloads")?.let { e.putInt("rewarded_after", it.toInt().coerceIn(0, 50)) }
                         e.apply()
                     }
                 }

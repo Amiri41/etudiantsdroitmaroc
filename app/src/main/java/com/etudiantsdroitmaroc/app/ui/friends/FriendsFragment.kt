@@ -1,5 +1,6 @@
 package com.etudiantsdroitmaroc.app.ui.friends
 
+import com.etudiantsdroitmaroc.app.utils.AdSettings
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
@@ -45,7 +46,7 @@ class FriendsFragment : Fragment() {
         }
         binding.rvPeople.layoutManager = LinearLayoutManager(context)
 
-        com.etudiantsdroitmaroc.app.utils.BannerAdHelper.attach(requireContext(), binding.bannerAdContainer)
+        com.etudiantsdroitmaroc.app.utils.BannerAdHelper.attach(requireContext(), binding.bannerAdContainer, AdSettings.SCREEN_FORUM)
 
         // التبويبات التلاتة (الكل / أصدقاؤك / طلبات الصداقة) فسطر واحد بحال المنتدى
         binding.chipAll.setOnClickListener { selectFilter(FILTER_ALL) }

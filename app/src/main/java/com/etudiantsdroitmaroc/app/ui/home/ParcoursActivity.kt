@@ -1,5 +1,6 @@
 package com.etudiantsdroitmaroc.app.ui.home
 
+import com.etudiantsdroitmaroc.app.utils.AdSettings
 import android.content.Intent
 import android.os.Bundle
 import android.view.View
@@ -77,7 +78,7 @@ class ParcoursActivity : AppCompatActivity() {
             override fun handleOnBackPressed() { goUp() }
         })
 
-        BannerAdHelper.attach(this, binding.bannerAdContainer)
+        BannerAdHelper.attach(this, binding.bannerAdContainer, AdSettings.SCREEN_FILES)
         adapter = NavButtonAdapter { onItemClick(it) }
         binding.rvItems.layoutManager = LinearLayoutManager(this)
         binding.rvItems.adapter = adapter

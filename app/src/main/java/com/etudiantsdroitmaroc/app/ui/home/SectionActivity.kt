@@ -1,5 +1,6 @@
 package com.etudiantsdroitmaroc.app.ui.home
 
+import com.etudiantsdroitmaroc.app.utils.AdSettings
 import android.content.Intent
 import android.os.Bundle
 import android.view.View
@@ -49,7 +50,7 @@ class SectionActivity : AppCompatActivity() {
         binding.toolbar.title = intent.getStringExtra("title") ?: ""
         binding.toolbar.setNavigationOnClickListener { finish() }
 
-        com.etudiantsdroitmaroc.app.utils.BannerAdHelper.attach(this, binding.bannerAdContainer)
+        com.etudiantsdroitmaroc.app.utils.BannerAdHelper.attach(this, binding.bannerAdContainer, AdSettings.SCREEN_FILES)
         adapter = NavButtonAdapter { onItemClick(it) }
         binding.rvItems.layoutManager = LinearLayoutManager(this)
         binding.rvItems.adapter = adapter
