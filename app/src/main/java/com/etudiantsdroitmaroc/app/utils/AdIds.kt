@@ -10,5 +10,7 @@ object AdIds {
     const val REWARDED_INTERSTITIAL = "ca-app-pub-5606142224218961/9751821689"
     const val REWARDED = "ca-app-pub-5606142224218961/3555893088"
     const val NATIVE_ADVANCED = "ca-app-pub-5606142224218961/9091290791"
+    /** إعلان أصلي مضغوط فـ لائحة ملفات المادة (شاشة SubjectDetail) */
+    const val FILE_LIST_NATIVE = "ca-app-pub-5606142224218961/9091290791"
     const val APP_OPEN = "ca-app-pub-5606142224218961/5812576673"
 }

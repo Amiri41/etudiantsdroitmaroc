@@ -15,10 +15,18 @@ import com.etudiantsdroitmaroc.app.data.model.Subject
 import com.etudiantsdroitmaroc.app.data.remote.PdfRepository
 import com.etudiantsdroitmaroc.app.databinding.ActivitySubjectDetailBinding
 import com.etudiantsdroitmaroc.app.ui.common.ContentCard
-import com.etudiantsdroitmaroc.app.ui.common.ContentCardAdapter
 import com.etudiantsdroitmaroc.app.ui.pdf.PdfViewerActivity
+import com.etudiantsdroitmaroc.app.utils.AdDiag
+import com.etudiantsdroitmaroc.app.utils.AdIds
 import com.etudiantsdroitmaroc.app.utils.AdManager
+import com.etudiantsdroitmaroc.app.utils.ConsentManager
 import com.etudiantsdroitmaroc.app.utils.ErrorUtils
+import com.etudiantsdroitmaroc.app.utils.NetworkStatus
+import com.google.android.gms.ads.AdListener
+import com.google.android.gms.ads.AdLoader
+import com.google.android.gms.ads.AdRequest
+import com.google.android.gms.ads.LoadAdError
+import com.google.android.gms.ads.nativead.NativeAd
 import com.google.firebase.firestore.Source
 import com.google.firebase.firestore.ktx.firestore
 import com.google.firebase.firestore.ktx.toObjects
@@ -40,7 +48,9 @@ class SubjectDetailActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivitySubjectDetailBinding
     private lateinit var repository: PdfRepository
-    private lateinit var adapter: ContentCardAdapter
+    private lateinit var adapter: SubjectFilesAdapter
+    private var fileListAd: NativeAd? = null
+    private var fileListAdRequested = false
     private val downloadedIds = mutableSetOf<String>()
     private var pdfs: List<PdfDocument> = emptyList()
     private var lastPdfs: List<PdfDocument>? = null
@@ -65,7 +75,7 @@ class SubjectDetailActivity : AppCompatActivity() {
         repository = PdfRepository(this)
         AdManager.loadRewarded(this)
 
-        adapter = ContentCardAdapter(
+        adapter = SubjectFilesAdapter(
             onClick = { card -> pdfs.firstOrNull { it.id == card.id }?.let { openPdf(it) } },
             onStatusClick = { card ->
                 pdfs.firstOrNull { it.id == card.id }?.let {
@@ -74,9 +84,19 @@ class SubjectDetailActivity : AppCompatActivity() {
             },
             portrait = true
         )
-        // شبكة من عمودين، بطاقات عمودية متوسطة الحجم (4:5)
-        binding.rvPdfs.layoutManager = GridLayoutManager(this, 2)
+        // شبكة من عمودين، بطاقات عمودية متوسطة الحجم (4:5). سطر الإعلان كياخد العرض كامل.
+        val grid = GridLayoutManager(this, 2)
+        grid.spanSizeLookup = object : GridLayoutManager.SpanSizeLookup() {
+            override fun getSpanSize(position: Int): Int =
+                if (adapter.isAdPosition(position)) 2 else 1
+        }
+        binding.rvPdfs.layoutManager = grid
         binding.rvPdfs.adapter = adapter
+
+        // إعلان أصلي واحد مضغوط بين الملفات: كيتطلب غير إلا رجع النت
+        NetworkStatus.online.observe(this) { online ->
+            if (online == true) maybeLoadFileListAd()
+        }
 
         load()
     }
@@ -128,6 +148,38 @@ class SubjectDetailActivity : AppCompatActivity() {
         list.forEach { if (repository.isDownloaded(it.id)) downloadedIds.add(it.id) }
         render()
         binding.tvEmpty.visibility = if (list.isEmpty()) View.VISIBLE else View.GONE
+        maybeLoadFileListAd()
+    }
+
+    /**
+     * إعلان أصلي (Native advanced) واحد، مضغوط، فوسط لائحة الملفات.
+     * كيطلب غير مرة وحدة فهاد الشاشة؛ إلا ما كانش النت ولا ما كايناش الموافقة ولا ما رجعش إعلان،
+     * ما كيتزاد حتى شي سطر فالشبكة (المحتوى ما كيتحركش).
+     */
+    private fun maybeLoadFileListAd() {
+        if (fileListAdRequested || fileListAd != null) return
+        if (pdfs.size <= 4) return
+        if (NetworkStatus.online.value == false) return
+        if (!ConsentManager.canRequestAds(this)) return
+        fileListAdRequested = true
+
+        val loader = AdLoader.Builder(this, AdIds.FILE_LIST_NATIVE)
+            .forNativeAd { nativeAd ->
+                if (isFinishing || isDestroyed) {
+                    nativeAd.destroy()
+                    return@forNativeAd
+                }
+                fileListAd = nativeAd
+                adapter.setAd(nativeAd, 4)
+                AdDiag.log(this, "ad_ok", "native_file_list")
+            }
+            .withAdListener(object : AdListener() {
+                override fun onAdFailedToLoad(error: LoadAdError) {
+                    AdDiag.log(this@SubjectDetailActivity, "ad_fail", "native_file_list", error.code, error.message)
+                }
+            })
+            .build()
+        loader.loadAd(AdRequest.Builder().build())
     }
 
     private suspend fun fetchAndRender(source: Source): Boolean {
@@ -167,7 +219,7 @@ class SubjectDetailActivity : AppCompatActivity() {
     }
 
     private fun render() {
-        adapter.submitList(pdfs.map { p ->
+        adapter.submit(pdfs.map { p ->
             ContentCard(
                 id = p.id,
                 title = p.title,
@@ -177,6 +229,12 @@ class SubjectDetailActivity : AppCompatActivity() {
                 downloaded = downloadedIds.contains(p.id)
             )
         })
+    }
+
+    override fun onDestroy() {
+        adapter.releaseAd()
+        fileListAd = null
+        super.onDestroy()
     }
 
     private fun downloadPdf(pdf: PdfDocument) {
