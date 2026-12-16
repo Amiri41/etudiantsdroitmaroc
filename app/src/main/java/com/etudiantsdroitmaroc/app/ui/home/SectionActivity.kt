@@ -47,7 +47,13 @@ class SectionActivity : AppCompatActivity() {
         chapterId = intent.getStringExtra("chapterId")
         binding.header.tvHeaderTitle.text = intent.getStringExtra("title") ?: ""
         binding.header.btnHeaderBack.visibility = View.VISIBLE
-        binding.header.btnHeaderBack.setOnClickListener { finish() }
+        binding.header.btnHeaderBack.setOnClickListener { com.etudiantsdroitmaroc.app.utils.PeriodicAdManager.showOnExit(this) { finish() } }
+        // الرجوع: إلا كان الإعلان البيني مستحق، كيبان هنا (ماشي فوق قارئ PDF ولا فوق مشغل الفيديو)
+        onBackPressedDispatcher.addCallback(this, object : androidx.activity.OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                com.etudiantsdroitmaroc.app.utils.PeriodicAdManager.showOnExit(this@SectionActivity) { finish() }
+            }
+        })
         binding.header.btnHeaderSearch.setOnClickListener { showFilterDialog() }
 
         // سطر فوق اللائحة: اسم القسم اللي جينا منو (بلا عدد، بلا نقطة)
