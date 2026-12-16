@@ -84,12 +84,13 @@ adb shell settings put system screen_off_timeout 1800000
 adb shell svc power stayon true
 adb shell input keyevent KEYCODE_WAKEUP
 adb shell wm dismiss-keyguard
-adb shell pm grant "$PKG" android.permission.POST_NOTIFICATIONS
 adb shell am force-stop com.google.android.apps.nexuslauncher
 sleep 2
 
 echo "=== 1. splash + onboarding ==="
+# pm clear كيمسح الإذن، فكنعطيوه من بعدو باش ديالوغ الإشعارات ما يغطيش الرئيسية
 adb shell pm clear "$PKG"
+adb shell pm grant "$PKG" android.permission.POST_NOTIFICATIONS
 adb shell am start -W -n "$PKG/.ui.SplashActivity"
 sleep 9
 step 01_splash
