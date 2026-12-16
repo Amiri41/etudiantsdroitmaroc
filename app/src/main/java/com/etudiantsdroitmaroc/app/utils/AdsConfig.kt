@@ -19,6 +19,8 @@ data class CustomAd(
 object AdsConfig {
 
     const val DEFAULT_POSTS_BETWEEN_ADS = 10
+    const val DEFAULT_INTERSTITIAL_INTERVAL_MIN = 8
+    const val DEFAULT_INTERSTITIAL_MAX_PER_DAY = 10
     const val DEFAULT_ROTATE_SECONDS = 6
     private const val PREFS = "ad_prefs"
 
@@ -26,6 +28,27 @@ object AdsConfig {
         c.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
     fun bannerEnabled(c: Context): Boolean = prefs(c).getBoolean("banner_on", true)
+
+    /** تشغيل/توقيف إعلان الشاشة الكاملة من لوحة التحكم */
+    fun interstitialEnabled(c: Context): Boolean = prefs(c).getBoolean("interstitial_on", true)
+
+    /**
+     * شحال من دقيقة استعمال فعلي قبل ما يولي الإعلان البيني مستحق.
+     * أي قيمة خايبة (ناقصة، نص، خارج المدى) كترجع للافتراضي 8.
+     */
+    fun interstitialIntervalMinutes(c: Context): Int {
+        val v = prefs(c).getInt("interstitial_interval_min", DEFAULT_INTERSTITIAL_INTERVAL_MIN)
+        return if (v in 1..120) v else DEFAULT_INTERSTITIAL_INTERVAL_MIN
+    }
+
+    /**
+     * أقصى عدد إعلانات بينية فالنهار. 0 = بلا حد.
+     * أي قيمة خايبة كترجع للافتراضي، باش ما تزيدش الإعلانات بالغلط.
+     */
+    fun interstitialMaxPerDay(c: Context): Int {
+        val v = prefs(c).getInt("interstitial_max_per_day", DEFAULT_INTERSTITIAL_MAX_PER_DAY)
+        return if (v in 0..50) v else DEFAULT_INTERSTITIAL_MAX_PER_DAY
+    }
 
     fun feedAdEnabled(c: Context): Boolean = prefs(c).getBoolean("feed_ad_on", true)
 
@@ -107,6 +130,8 @@ object AdsConfig {
                         d.getLong("everyN")?.let { e.putInt("every_n", it.toInt()) }
                         d.getLong("skipSessions")?.let { e.putInt("skip_sessions", it.toInt()) }
                         d.getBoolean("interstitialEnabled")?.let { e.putBoolean("interstitial_on", it) }
+                        d.getLong("interstitialIntervalMinutes")?.let { e.putInt("interstitial_interval_min", it.toInt()) }
+                        d.getLong("interstitialMaxPerDay")?.let { e.putInt("interstitial_max_per_day", it.toInt()) }
                         d.getBoolean("bannerEnabled")?.let { e.putBoolean("banner_on", it) }
                         d.getBoolean("feedAdEnabled")?.let { e.putBoolean("feed_ad_on", it) }
                         d.getBoolean("groupsAdEnabled")?.let { e.putBoolean("groups_ad_on", it) }
