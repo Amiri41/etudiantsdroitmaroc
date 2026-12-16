@@ -165,6 +165,8 @@ class AnnouncementFullscreenActivity : AppCompatActivity() {
 
     /** كنفتحو غير http/https/mailto/tel، وبلا crash إلا ما كاين حتى تطبيق */
     private fun openExternal(uri: Uri) {
+        // رابط ديال التطبيق نفسو (مادة/ملف): كيتحل داخلو بلا متصفح
+        if (com.etudiantsdroitmaroc.app.utils.DeepLinkRouter.handleInApp(this, uri) { finish() }) return
         val scheme = uri.scheme?.lowercase()
         if (scheme !in listOf("https", "http", "mailto", "tel")) return
         try {

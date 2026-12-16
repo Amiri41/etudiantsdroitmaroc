@@ -172,6 +172,12 @@ class MainActivity : AppCompatActivity() {
         super.onResume()
         com.etudiantsdroitmaroc.app.utils.ReviewPrompt.onAppUsed(this)
         updateUnreadBadge()
+        // رابط عميق مخزن (مادة أو ملف): كيتحل ملي المستخدم يكون داخل
+        com.etudiantsdroitmaroc.app.utils.DeepLinkRouter.consumePending(this)?.let { target ->
+            lifecycleScope.launch {
+                com.etudiantsdroitmaroc.app.utils.DeepLinkRouter.open(this@MainActivity, target)
+            }
+        }
     }
 
     private fun updateUnreadBadge() {

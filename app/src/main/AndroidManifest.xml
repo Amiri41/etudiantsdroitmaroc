@@ -139,5 +139,21 @@
                 android:resource="@xml/file_paths" />
         </provider>
 
+        <!-- روابط عميقة موثقة (App Links): مادة أو ملف. هاد الـ Activity هي الوحيدة المكشوفة -->
+        <activity
+            android:name=".ui.DeepLinkActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar">
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="edm-links.netlify.app" android:pathPrefix="/s/" />
+                <data android:scheme="https" android:host="edm-links.netlify.app" android:pathPrefix="/p/" />
+            </intent-filter>
+        </activity>
+
     </application>
 </manifest>
