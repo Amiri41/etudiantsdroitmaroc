@@ -238,7 +238,9 @@ data class VideoSubject(
     var iconUrl: String = "",
     var orderIndex: Int = 0,
     @get:PropertyName("active") @set:PropertyName("active")
-    var active: Boolean = true
+    var active: Boolean = true,
+    /** المسالك اللي كتنتمي ليها مادة الفيديو (فارغة = «وحدات أخرى») */
+    var parcoursIds: List<String> = emptyList()
 )
 
 data class VideoLesson(

@@ -1192,6 +1192,21 @@ function parcoursOf(chapterId) {
 function parcoursById(id) {
   return (CACHE.parcours || []).find(p => p.id === id) || null;
 }
+/** فصل الـ PDF اللي كيقابل فصل الفيديوهات: نفس القسم ونفس الترتيب (S5 = الفصل 5) */
+function pdfChapterOfVideo(vch) {
+  if (!vch) return null;
+  return (CACHE.chapters || []).find(c =>
+    (c.section || "") === (vch.section || "") &&
+    Number(c.orderIndex || 0) === Number(vch.orderIndex || 0)) || null;
+}
+/** مسالك مادة الفيديو */
+function videoParcoursOf(vs) {
+  return (vs.parcoursIds || []).map(id => parcoursById(id)).filter(Boolean);
+}
+function videoParcoursSuffix(vs) {
+  const names = videoParcoursOf(vs).map(p => p.name);
+  return names.length ? " · " + names.join(" · ") : " · وحدات أخرى";
+}
 function subjectParcoursNames(s) {
   return (s.parcoursIds || []).map(id => { const p = parcoursById(id); return p ? p.name : ""; }).filter(Boolean);
 }
@@ -1334,9 +1349,10 @@ async function toggleParcours(p) {
 
 async function deleteParcoursFlow(p) {
   const affected = (CACHE.subjects || []).filter(s => (s.parcoursIds || []).indexOf(p.id) >= 0);
+  const vaffected = (CACHE.videoSubjects || []).filter(s => (s.parcoursIds || []).indexOf(p.id) >= 0);
   openSheet("حذف المسلك «" + p.name + "»", body => {
     body.appendChild(el("div", "notice err",
-      "غادي يتحذف المسلك. " + affected.length + " مادة مرتبطة بيه ما كتتحذفش: غير كترجع لـ «وحدات أخرى» فالتطبيق."));
+      "غادي يتحذف المسلك. " + affected.length + " مادة و" + vaffected.length + " مادة فيديو مرتبطة بيه ما كتتحذفش: غير كترجع لـ «وحدات أخرى» فالتطبيق."));
     sheetField(body, "كتب سمية المسلك باش تأكد", { key: "confirm", placeholder: p.name });
   }, async () => {
     if (fieldValue("confirm") !== p.name) throw new Error("السمية ما مطابقاش");
@@ -1350,6 +1366,16 @@ async function deleteParcoursFlow(p) {
       await batch.commit();
     }
     affected.forEach(s => { s.parcoursIds = (s.parcoursIds || []).filter(x => x !== p.id); });
+    for (let i = 0; i < vaffected.length; i += 400) {
+      const batch = db.batch();
+      vaffected.slice(i, i + 400).forEach(s => {
+        batch.update(db.collection("videoSubjects").doc(s.id), {
+          parcoursIds: (s.parcoursIds || []).filter(x => x !== p.id)
+        });
+      });
+      await batch.commit();
+    }
+    vaffected.forEach(s => { s.parcoursIds = (s.parcoursIds || []).filter(x => x !== p.id); });
     await db.collection("parcours").doc(p.id).delete();
     CACHE.parcours = (CACHE.parcours || []).filter(x => x.id !== p.id);
     persistCache();
@@ -1598,10 +1624,13 @@ async function renderVideos(view) {
     chaps.forEach(ch => {
       const n = subsOf(ch.id).length;
       const off = ch.active === false;
+      const pdfCh = pdfChapterOfVideo(ch);
+      const pcount = pdfCh ? parcoursOf(pdfCh.id).length : 0;
       card.appendChild(row({
         icon: "🎬",
         title: ch.name + (off ? " (معطل)" : ""),
-        sub: n + " مادة · " + (ch.section === "private" ? "القانون الخاص" : "القانون العام"),
+        sub: n + " مادة · " + (ch.section === "private" ? "القانون الخاص" : "القانون العام") +
+          (pcount ? " · " + pcount + " مسلك" : ""),
         badge: off ? "معطل" : null, badgeKind: "off",
         onclick: () => { v.chapter = ch.id; v.subject = null; go("videos"); },
         actions: [
@@ -1645,7 +1674,7 @@ async function renderVideos(view) {
       const r = row({
         icon: "🎞️", image: s.iconUrl,
         title: s.name + (off ? " (معطلة)" : ""),
-        sub: (typeof VIDEO_COUNTS[s.id] === "number" ? VIDEO_COUNTS[s.id] + " فيديو" : "…"),
+        sub: (typeof VIDEO_COUNTS[s.id] === "number" ? VIDEO_COUNTS[s.id] + " فيديو" : "…") + videoParcoursSuffix(s),
         badge: off ? "معطلة" : "ظاهرة", badgeKind: off ? "off" : "on",
         onclick: () => { v.subject = s.id; go("videos"); },
         actions: [
@@ -1779,10 +1808,13 @@ async function deleteVideoChapterFlow(ch, subs) {
   go("videos");
 }
 function addVideoSubjectSheet(chapter) {
+  let picker = null;
+  const pdfCh = pdfChapterOfVideo(chapter);
   openSheet("مادة فيديو جديدة · " + chapter.name, body => {
     sheetField(body, "اسم المادة", { key: "name" });
     sheetField(body, "ترتيب العرض", { key: "order", type: "number", value: 1 });
     imageField(body, "أيقونة المادة (اختياري)", "", "icon");
+    picker = parcoursPicker(body, pdfCh ? pdfCh.id : "", []);
   }, async () => {
     const name = fieldValue("name");
     if (!name) throw new Error("دخل اسم المادة");
@@ -1790,7 +1822,8 @@ function addVideoSubjectSheet(chapter) {
     const ref = db.collection("videoSubjects").doc();
     const doc = {
       id: ref.id, name, section: chapter.section, chapterId: chapter.id,
-      orderIndex: parseInt(fieldValue("order"), 10) || 1, active: true, iconUrl
+      orderIndex: parseInt(fieldValue("order"), 10) || 1, active: true, iconUrl,
+      parcoursIds: picker ? picker.getIds() : []
     };
     await ref.set(doc);
     CACHE.videoSubjects.push(doc);
@@ -1800,16 +1833,23 @@ function addVideoSubjectSheet(chapter) {
   });
 }
 function editVideoSubjectSheet(s) {
+  let picker = null;
+  const chapter = (CACHE.videoChapters || []).find(c => c.id === s.chapterId) || null;
+  const pdfCh = pdfChapterOfVideo(chapter);
   openSheet("تعديل مادة الفيديو", body => {
     sheetField(body, "اسم المادة", { key: "name", value: s.name });
     sheetField(body, "ترتيب العرض", { key: "order", type: "number", value: s.orderIndex || 1 });
     sheetField(body, "ظاهرة فالتطبيق", { key: "active", type: "checkbox", value: s.active !== false, checkLabel: "نشطة" });
     imageField(body, "أيقونة المادة", s.iconUrl || "", "icon");
+    picker = parcoursPicker(body, pdfCh ? pdfCh.id : "", s.parcoursIds || []);
   }, async () => {
     const name = fieldValue("name");
     if (!name) throw new Error("دخل اسم المادة");
     const iconUrl = await imageValue("icon", s.iconUrl || "");
-    const updates = { name, orderIndex: parseInt(fieldValue("order"), 10) || 1, active: fieldValue("active"), iconUrl };
+    const updates = {
+      name, orderIndex: parseInt(fieldValue("order"), 10) || 1, active: fieldValue("active"), iconUrl,
+      parcoursIds: picker ? picker.getIds() : (s.parcoursIds || [])
+    };
     await db.collection("videoSubjects").doc(s.id).update(updates);
     Object.assign(s, updates);
     persistCache();
