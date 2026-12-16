@@ -83,7 +83,12 @@ class PdfPagesAdapter(
         try {
             val page = renderer.openPage(index)
             val ratio = page.height.toFloat() / page.width.toFloat()
-            val bmp = Bitmap.createBitmap(pageWidthPx, (pageWidthPx * ratio).toInt().coerceAtLeast(1), Bitmap.Config.ARGB_8888)
+            // RGB_565: نص الصفحة ما كيحتاجش الشفافية، وهاكذا كل صفحة كتاخد نص الذاكرة (4 بايت/بيكسل -> 2)
+            val bmp = Bitmap.createBitmap(
+                pageWidthPx,
+                (pageWidthPx * ratio).toInt().coerceAtLeast(1),
+                Bitmap.Config.RGB_565
+            )
             bmp.eraseColor(Color.WHITE)
             page.render(bmp, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
             page.close()

@@ -115,7 +115,9 @@ class PdfViewerActivity : AppCompatActivity() {
             descriptor = pfd
             renderer = r
 
-            val width = (resources.displayMetrics.widthPixels * 1.5f).toInt().coerceAtMost(1600)
+            // عرض الصفحة: 1.25× عرض الشاشة بحد أقصى 1280 بيكسل. كل زيادة فالعرض كتربع الذاكرة
+            // (صفحة A4 بـ1600 بيكسل = ~14 ميغا، وبـ1280 = ~6 ميغا حتى بـRGB_565)
+            val width = (resources.displayMetrics.widthPixels * 1.25f).toInt().coerceAtMost(1280)
             val adapter = PdfPagesAdapter(r, lifecycleScope, renderDispatcher, width)
             val lm = LinearLayoutManager(this)
             binding.rvPages.layoutManager = lm
