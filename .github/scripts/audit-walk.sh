@@ -26,8 +26,10 @@ for m in re.finditer(r'<node[^>]*>', xml):
         continue
     text = t.group(1) if t else ''
     rid = i.group(1) if i else ''
+    d = re.search(r'content-desc="([^"]*)"', tag)
+    desc = d.group(1) if d else ''
     x1, y1, x2, y2 = map(int, b.groups())
-    nodes.append((text, rid, x1, y1, x2, y2))
+    nodes.append((text, rid, x1, y1, x2, y2, desc))
 
 def hit(n):
     text, rid = n[0], n[1]
@@ -37,6 +39,8 @@ def hit(n):
         return want in text
     if mode == 'id':
         return rid.endswith(want)
+    if mode == 'desc':
+        return want.lower() in (n[6] or '').lower()
     return False
 
 hits = [n for n in nodes if hit(n) and n[4] > n[2] and n[5] > n[3]]
@@ -121,6 +125,37 @@ echo "=== 2. guest entry ==="
 tapw id "btnGuest" guest_button
 sleep 7
 step 06_home_guest
+
+echo "=== 2b. الإعلان البيني: مستحق من بعد الاستعمال (20 ثانية فنسخة الاختبار) ==="
+ensure_app
+sleep 25
+step 60_before_interstitial
+ad_shown=0
+for attempt in 1 2 3; do
+  ensure_app
+  tapw text "الفيديوهات" "home_videos_ad_$attempt"
+  sleep 6
+  step "61_videos_home_ad_$attempt"
+  back
+  sleep 9
+  if has desc "Close"; then
+    ad_shown=1
+    step 62_interstitial
+    break
+  fi
+  step "62_interstitial_try$attempt"
+done
+if [ "$ad_shown" = "1" ]; then
+  tapw desc "Close" ad_close
+  sleep 3
+  if has desc "Close"; then adb shell input tap 1010 90; sleep 2; fi
+  step 63_after_interstitial
+else
+  step 63_no_interstitial
+fi
+ensure_app
+sleep 2
+step 64_home_after_interstitial
 
 echo "=== 3. promo card ==="
 if has id "btnPromoClose"; then
