@@ -6,36 +6,41 @@
     android:orientation="vertical"
     android:background="@drawable/bg_screen">
 
-    <androidx.appcompat.widget.Toolbar
-        android:id="@+id/toolbar"
+    <!-- هيدر موحد: 76dp، رجوع فاليمين، اللوغو فاليسار، بلا بحث -->
+    <include
+        android:id="@+id/header"
+        layout="@layout/view_app_header" />
+
+    <!-- لائحة الصفحات: سطور رقيقة على صفحة بيضاء -->
+    <TextView
+        android:id="@+id/tvPagesEmpty"
         android:layout_width="match_parent"
-        android:layout_height="85dp"
-        android:background="@drawable/bg_header_gold"
-        android:paddingBottom="5dp"
-        app:title="صفحات إضافية"
-        app:titleTextColor="@color/white"
-        app:titleTextAppearance="@style/ToolbarTitleBig"
-        app:subtitle="اكتشف المزيد من الموارد التي تساعدك في مسارك القانوني"
-        app:subtitleTextColor="#B8D4FF"
-        app:subtitleTextAppearance="@style/ToolbarSubtitleSmall"
-        app:navigationIcon="@drawable/ic_back" />
+        android:layout_height="wrap_content"
+        android:layout_marginTop="48dp"
+        android:gravity="center"
+        android:text="ماكاينش صفحات زايدة دابا"
+        android:textColor="@color/text_secondary"
+        android:textSize="13sp"
+        android:visibility="gone" />
 
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/rvPages"
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
+        android:background="@color/card_bg"
         android:clipToPadding="false"
         android:paddingStart="15dp"
         android:paddingEnd="15dp"
-        android:paddingTop="15dp"
-        android:paddingBottom="10dp" />
+        android:paddingTop="2dp"
+        android:paddingBottom="6dp" />
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
         android:gravity="center_horizontal"
+        android:paddingTop="6dp"
         android:paddingBottom="15dp">
 
         <TextView

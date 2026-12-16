@@ -1,8 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <style name="NavIndicator" parent="Widget.Material3.BottomNavigationView.ActiveIndicator">
-        <item name="android:color">@color/chip_bg</item>
+        <!-- الخاتم الذهبي هو علامة التبويب النشيط، فالمؤشر القديم كيتخبى -->
+        <item name="android:color">@android:color/transparent</item>
         <item name="android:width">64dp</item>
         <item name="android:height">32dp</item>
+    </style>
+
+    <!-- نص الشريط السفلي: 10sp، بحال فيسبوك -->
+    <style name="NavTextAppearance" parent="TextAppearance.Material3.LabelSmall">
+        <item name="android:textSize">10sp</item>
+        <item name="android:letterSpacing">0.01</item>
     </style>
 </resources>

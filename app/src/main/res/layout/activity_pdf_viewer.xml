@@ -4,15 +4,17 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
-    android:background="@color/off_white">
+    android:background="@color/canvas">
 
     <androidx.appcompat.widget.Toolbar
         android:id="@+id/toolbar"
         android:layout_width="match_parent"
-        android:layout_height="?attr/actionBarSize"
-        android:background="@drawable/bg_gradient_toolbar"
-        app:titleTextColor="@color/white"
-        app:navigationIcon="@drawable/ic_back" />
+        android:layout_height="76dp"
+        android:background="@drawable/bg_header_folded"
+        android:paddingBottom="14dp"
+        app:titleTextColor="@color/hdr_fg"
+        app:navigationIcon="@drawable/ic_back"
+        app:navigationIconTint="@color/hdr_fg" />
 
     <FrameLayout
         android:layout_width="match_parent"
@@ -43,7 +45,7 @@
             android:layout_height="wrap_content"
             android:layout_gravity="center"
             android:layout_marginTop="64dp"
-            android:textColor="#0A1F3D"
+            android:textColor="@color/text_primary"
             android:textSize="14sp"
             android:visibility="gone" />
 

@@ -72,24 +72,17 @@ class EtudiantsApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        // لائحة الكلمات الممنوعة: كتتحدث من Firebase Remote Config بلا ما نطلعو نسخة جديدة
+        com.etudiantsdroitmaroc.app.utils.BadWordFilter.syncRemote(this)
         getSharedPreferences("ad_prefs", MODE_PRIVATE).let {
             it.edit().putInt("session_count", it.getInt("session_count", 0) + 1).apply()
         }
-        // إعدادات الإعلانات من لوحة الأدمين (قراءة فقط، إلا فشلات كنبقاو بالقيم القديمة)
-        try {
-            com.google.firebase.firestore.FirebaseFirestore.getInstance()
-                .collection("app_config").document("ads").get()
-                .addOnSuccessListener { d ->
-                    if (d != null && d.exists()) {
-                        val e = getSharedPreferences("ad_prefs", MODE_PRIVATE).edit()
-                        d.getLong("gapMinutes")?.let { e.putInt("gap_min", it.toInt()) }
-                        d.getLong("everyN")?.let { e.putInt("every_n", it.toInt()) }
-                        d.getLong("skipSessions")?.let { e.putInt("skip_sessions", it.toInt()) }
-                        d.getBoolean("interstitialEnabled")?.let { e.putBoolean("interstitial_on", it) }
-                        e.apply()
-                    }
-                }
-        } catch (_: Exception) {}
+        // كابح القراءات: وقت آخر قراية كيتسجل فالهاتف باش يبقى شاد حتى بعد ما يتسد التطبيق
+        com.etudiantsdroitmaroc.app.utils.ReadThrottle.init(this)
+        com.etudiantsdroitmaroc.app.utils.DailyRefresh.init(this)
+
+        // إعدادات الإعلانات والإعلانات المخصصة من لوحة الأدمين (قراية وحدة، والباقي من الكاش)
+        com.etudiantsdroitmaroc.app.utils.AdsConfig.syncFromServer(this)
         registerActivityLifecycleCallbacks(com.etudiantsdroitmaroc.app.utils.EdgeToEdgeHelper)
         com.etudiantsdroitmaroc.app.utils.NetworkStatus.init(this)
 
@@ -157,7 +150,8 @@ class EtudiantsApp : Application() {
         } catch (_: Exception) {
         }
 
-        // AdMob: ما كيبداش هنا. ConsentManager.gather (فـ SplashActivity) كيبدا الإعلانات بعد الموافقة.
+        // AdMob: ما كيبداش هنا. ConsentManager.gatherOnce (فـ MainActivity، من بعد الدخول)
+        // كيجمع الموافقة وكيبدا الإعلانات، والـsplash ما بقاش كيتسنى الموافقة.
 
         // تتبع حالة "متصل الآن" بدقة (كيتحدث ملي التطبيق يبان/يخبى، مع نبضة كل 30 ثانية)
         com.etudiantsdroitmaroc.app.utils.PresenceManager.init(this)

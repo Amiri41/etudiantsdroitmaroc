@@ -43,6 +43,10 @@
     <string name="forum_fab_add_group">إضافة مجموعة</string>
     <string name="forum_fab_add_post">إنشاء منشور</string>
 
+    <!-- حسابي: العدادات -->
+    <string name="stat_unavailable">غير متاح</string>
+    <string name="stat_cached_suffix">%1$s (آخر تحديث)</string>
+
     <!-- نافذة إنشاء منشور -->
     <string name="post_dialog_title">إنشاء منشور جديد</string>
     <string name="post_dialog_subtitle">شارك أفكارك، أسئلتك أو معلوماتك مع مجتمعنا</string>
@@ -62,6 +66,8 @@
     <string name="video_open_youtube">▶ افتح فـ YouTube</string>
     <string name="video_open_youtube_hint">ما خدامش الفيديو؟ افتحو فـ YouTube ›</string>
     <string name="video_open_failed">ما قدرناش نفتحو، جرب من بعد</string>
+    <string name="videos_badge">فيديو</string>
+    <string name="videos_open_youtube">حل فـيوتوب</string>
     <string name="video_error_offline">ماكاينش انترنت. الفيديوهات كتحتاج انترنت باش تتشغل.</string>
     <string name="video_error_timeout">الفيديو ما بغاش يتشغل داخل التطبيق. جرب تفتحو فـ YouTube.</string>
 
@@ -76,4 +82,30 @@
     <string name="group_dialog_desc_hint">اكتب وصفاً مختصراً يوضح فكرة المجموعة…</string>
     <string name="group_dialog_create">إنشاء المجموعة</string>
     <string name="group_dialog_creating">جاري الإنشاء…</string>
+    <string name="forum_composer_hint">شارك سؤال ولا صورة مع زملائك…</string>
+    <string name="forum_chip_all">الكل</string>
+    <string name="forum_chip_announce">إعلانات</string>
+    <string name="forum_chip_question">أسئلة</string>
+    <string name="forum_chip_summary">ملخصات</string>
+    <string name="forum_chip_discuss">نقاش</string>
+    <string name="post_cat_question">سؤال</string>
+    <string name="post_cat_summary">ملخص</string>
+    <string name="post_cat_discuss">نقاش</string>
+    <string name="post_blocked_word">فيه كلمة ماشي مناسبة: «%1$s». بدلها باش تنشر</string>
+
+    <!-- الإعلان بحال إعلان مكافأة -->
+    <string name="chat_new_messages">رسائل جديدة</string>
+    <string name="chat_search_hint">ابحث في المحادثة...</string>
+    <string name="chat_forwarded">محوّل</string>
+    <string name="chat_emoji_title">الرموز التعبيرية</string>
+    <string name="group_members">أعضاء المجموعة</string>
+    <string name="group_members_count">الأعضاء (%1$d)</string>
+    <string name="group_members_empty">مازال ما كاين حتى عضو</string>
+    <string name="group_admin_tag">أدمين</string>
+    <string name="ad_tag">إعلان</string>
+    <string name="ad_closes_in">يُغلق بعد %1$d</string>
+    <string name="ad_reward_watch">شاهد</string>
+    <string name="ad_cta_default">اكتشف المزيد</string>
+    <string name="ad_sound_hint">اضغط للصوت</string>
+    <string name="ad_close">إغلاق</string>
 </resources>

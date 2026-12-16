@@ -4,7 +4,7 @@ name: Guest build (signed APK for testing)
 # كتبنى غير ملي كيتعمل push على فرع cache-* ولا يدويا.
 on:
   push:
-    branches: ['cache-*']
+    branches: ['cache-*', 'restyle-*']
   workflow_dispatch:
 
 permissions:
@@ -27,15 +27,19 @@ jobs:
         with:
           gradle-version: '8.11.1'
 
-      - name: Bundle the library index into the APK (if published)
+      - name: Bundle the library index into the APK
         run: |
-          if [ -f docs/library/index.json ]; then
-            mkdir -p app/src/main/assets
+          # الفهرس المنشور (فيه الباركور) قبل النسخة المحلية فالمستودع، حيت هاديك ممكن تكون قديمة
+          mkdir -p app/src/main/assets
+          if curl -fsSL --max-time 60 "https://amiri41.github.io/etudiantsdroitmaroc/library/index.json" -o app/src/main/assets/library_index.json; then
+            echo "bundled live index: $(wc -c < app/src/main/assets/library_index.json) bytes"
+          elif [ -f docs/library/index.json ]; then
             cp docs/library/index.json app/src/main/assets/library_index.json
-            echo "bundled index: $(wc -c < app/src/main/assets/library_index.json) bytes"
+            echo "bundled repo index: $(wc -c < app/src/main/assets/library_index.json) bytes"
           else
             echo "no index published yet - the app will fetch it on first launch"
           fi
+          python3 -c "import json;d=json.load(open('app/src/main/assets/library_index.json'));print('index v',d['v'],d['counts'])" || true
 
       - name: Read version name
         id: ver

@@ -7,9 +7,17 @@ import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
 import com.etudiantsdroitmaroc.app.databinding.ItemNavButtonBinding
 
-data class NavItem(val id: String, val title: String)
+data class NavItem(
+    val id: String,
+    val title: String,
+    /** سطر صغير تحت الاسم: شحال من ملف فالمادة، ولا فارغ */
+    val subtitle: String = "",
+    /** لون حلقة الكارط (لون القسم)، وشارة داخلها: رقم الفصل ولا أول حرف من المادة */
+    val ringColor: String = "#5B7FB9",
+    val badge: String = ""
+)
 
-/** أزرار عمودية عريضة (بحال صفحة "حسابي")، والعنوان الطويل كيتحرك marquee */
+/** أسطر بسيطة (فصل/مادة/نتيجة بحث): كارط أبيض، الاسم والسهم، بلا شارات ولا مربعات حروف */
 class NavButtonAdapter(
     private val onClick: (NavItem) -> Unit
 ) : ListAdapter<NavItem, NavButtonAdapter.VH>(Diff) {
@@ -22,7 +30,9 @@ class NavButtonAdapter(
     override fun onBindViewHolder(holder: VH, position: Int) {
         val item = getItem(position)
         holder.b.tvNavTitle.text = item.title
-        holder.b.tvNavTitle.isSelected = true
+        val sub = item.subtitle.trim()
+        holder.b.tvNavSub.text = sub
+        holder.b.tvNavSub.visibility = if (sub.isEmpty()) android.view.View.GONE else android.view.View.VISIBLE
         holder.b.root.setOnClickListener { onClick(item) }
     }
 

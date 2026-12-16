@@ -27,17 +27,30 @@ class MessageAdapter(
     private var messages: List<ChatMessage>,
     private val onReportClick: (ChatMessage) -> Unit = {},
     private val onInfoClick: (ChatMessage) -> Unit = {},
-    private val onLongPress: ((View, ChatMessage, Boolean) -> Unit)? = null
+    private val onLongPress: ((View, ChatMessage, Boolean) -> Unit)? = null,
+    private val onImageClick: ((ChatMessage) -> Unit)? = null
 ) : RecyclerView.Adapter<MessageAdapter.VH>() {
 
     private val myUid = FirebaseAuth.getInstance().currentUser?.uid.orEmpty()
+    /** فالبحث: الضغطة على الرسالة كترجع للقائمة الكاملة وكتنقز ليها */
+    var onRowClick: ((ChatMessage) -> Unit)? = null
+    /** أول رسالة ما قراتش منين تحلات المحادثة: فوقها كيبان فاصل "رسائل جديدة" */
+    var firstUnreadId: String? = null
+    /** الضغط على العلامة الحمرا (ما صيفطاتش) كيعاود يرسل الرسالة */
+    var onRetry: ((ChatMessage) -> Unit)? = null
+    /** إشعارات القراءة مطفية: ما كتبانش نجمة القراية، كتبان غير اللي وصلات */
+    var showReadState: Boolean = true
     private var darkBackground = false
     private val timeFormat = SimpleDateFormat("HH:mm", Locale.US)
     private val dateFormat = SimpleDateFormat("d MMMM yyyy", Locale("ar"))
 
     inner class VH(val binding: ItemMessageBinding) : RecyclerView.ViewHolder(binding.root)
 
-    /** كنبدلو ألوان الفقاعات حسب الخلفية (فاتحة/داكنة) باش النص يبقى واضح */
+    /**
+     * خلفية المحادثة ما كتبدلش ألوان الفقاعات: الفقاعة والنص كيتبعو الوضع الليلي بوحدو
+     * (bubble_me/bubble_other فـ values-night). قبل كانت الخلفية الداكنة كتخلي النص أبيض
+     * والفقاعة كتبقى فاتحة، فالرسالة كانت كتبان خاوية.
+     */
     fun setDarkBackground(dark: Boolean) {
         if (darkBackground != dark) {
             darkBackground = dark
@@ -54,7 +67,12 @@ class MessageAdapter(
         val b = holder.binding
         val message = messages[position]
         val isMine = message.senderUid == myUid
-        val dark = darkBackground
+        // الوضع الليلي كيتبع النظام. هو اللي كيبدل لوحة الفقاعات (bubble_me/bubble_other
+        // فـ values-night)، والنص كيتبع نفس اللوحة: أبيض فوق فقاعة داكنة، غامق فوق فقاعة فاتحة.
+        val night = (b.root.context.resources.configuration.uiMode and
+            android.content.res.Configuration.UI_MODE_NIGHT_MASK) ==
+            android.content.res.Configuration.UI_MODE_NIGHT_YES
+        val darkBubbles = night
         val rtl = b.root.layoutDirection == View.LAYOUT_DIRECTION_RTL
 
         b.rootContainer.gravity = if (isMine) Gravity.END else Gravity.START
@@ -64,31 +82,51 @@ class MessageAdapter(
         b.tvDateSeparator.visibility = if (showDate) View.VISIBLE else View.GONE
         if (showDate) b.tvDateSeparator.text = dayLabel(message.sentAt)
 
+        // فاصل "رسائل جديدة" فوق أول رسالة ما قراتش
+        b.tvNewDivider.visibility =
+            if (!firstUnreadId.isNullOrEmpty() && message.id == firstUnreadId) View.VISIBLE else View.GONE
+
         // الفقاعة
-        val bubbleColor = when {
-            isMine && !dark -> 0xFFD9EAFF.toInt()
-            isMine -> 0xFF1F63D6.toInt()
-            !dark -> 0xFFFFFFFF.toInt()
-            else -> 0xFF1B2A47.toInt()
-        }
-        val textColor = when {
-            isMine && !dark -> 0xFF0A1F3D.toInt()
-            !isMine && !dark -> 0xFF1A1A1A.toInt()
-            else -> Color.WHITE
-        }
-        val metaColor = if (dark || (isMine && dark)) 0xFFC9D6EA.toInt() else 0xFF6B7C93.toInt()
+        val bubbleColor = androidx.core.content.ContextCompat.getColor(
+            b.root.context,
+            if (isMine) com.etudiantsdroitmaroc.app.R.color.bubble_me
+            else com.etudiantsdroitmaroc.app.R.color.bubble_other
+        )
+        val textColor = if (darkBubbles) Color.WHITE
+        else androidx.core.content.ContextCompat.getColor(
+            b.root.context,
+            if (isMine) com.etudiantsdroitmaroc.app.R.color.navy_dark
+            else com.etudiantsdroitmaroc.app.R.color.text_primary
+        )
+        val metaColor = if (darkBubbles) 0xFFC9D6EA.toInt() else 0xFF6B7C93.toInt()
         b.bubble.background = bubbleBackground(bubbleColor, isMine, rtl, b.root.resources.displayMetrics.density)
 
         if (message.type == "image" && message.imageUrl.isNotEmpty()) {
             b.tvMessageText.visibility = View.GONE
             b.ivMessageImage.visibility = View.VISIBLE
-            ImageLoader.load(b.ivMessageImage, message.imageUrl)
+            // الصورة بنسبتها الحقيقية (بحد أقصى) والضغط عليها كيفتحها بالزوم
+            com.bumptech.glide.Glide.with(b.ivMessageImage.context)
+                .load(message.imageUrl)
+                .diskCacheStrategy(com.bumptech.glide.load.engine.DiskCacheStrategy.ALL)
+                .into(b.ivMessageImage)
+            b.ivMessageImage.setOnClickListener {
+                if (onRowClick != null) onRowClick?.invoke(message) else onImageClick?.invoke(message)
+            }
         } else {
             b.ivMessageImage.visibility = View.GONE
             b.tvMessageText.visibility = View.VISIBLE
-            com.etudiantsdroitmaroc.app.utils.LinkifyHelper.setText(b.tvMessageText, message.text)
             b.tvMessageText.setTextColor(textColor)
+            // الروابط كتبان وتتفتح بالضغط: اللون كيتحدد بعد لون النص باش ما يضيعش
+            com.etudiantsdroitmaroc.app.utils.LinkifyHelper.setText(
+                b.tvMessageText,
+                message.text,
+                if (darkBubbles) 0xFF9CC8FF.toInt() else 0xFF1F63D6.toInt()
+            )
         }
+
+        // رسالة محوّلة
+        b.tvForwarded.visibility = if (message.forwarded) View.VISIBLE else View.GONE
+        b.tvForwarded.setTextColor(metaColor)
 
         // اقتباس الرد
         if (message.replyText.isNotEmpty()) {
@@ -104,23 +142,37 @@ class MessageAdapter(
         b.tvTime.setTextColor(metaColor)
         if (isMine) {
             b.ivStatus.visibility = View.VISIBLE
-            val seen = message.seen
-            val delivered = message.deliveredAt > 0L
+            // النجوم ديال الحالة: واحدة رمادية (صيفطات)، جوج رماديين (وصلات)،
+            // جوج نجمة وحدة خضرا ووحدة حمرا (تقرات).
+            // ملي ما تصيفطش: ما كايناش نجمة، كاين غير علامة حمرا (والضغط عليها كيعاود يرسل).
+            b.ivStatus.clearColorFilter()
+            val read = message.seen && showReadState
             b.ivStatus.setImageResource(
                 when {
-                    message.pending -> R.drawable.ic_tick_pending
-                    seen || delivered -> R.drawable.ic_tick_double
-                    else -> R.drawable.ic_tick_single
+                    message.failed -> R.drawable.ic_send_failed
+                    message.pending -> R.drawable.ic_star_sent
+                    read -> R.drawable.ic_star_read
+                    message.deliveredAt > 0L -> R.drawable.ic_star_delivered
+                    else -> R.drawable.ic_star_sent
                 }
             )
-            val tint = when {
-                seen -> if (dark) 0xFF7FD3FF.toInt() else 0xFF1E88E5.toInt()
-                else -> metaColor
+            b.ivStatus.alpha = if (message.pending && !message.failed) 0.55f else 1f
+            b.ivStatus.contentDescription = when {
+                message.failed -> "ما صيفطاتش، عاود جرب"
+                message.pending -> "كتصيفط"
+                read -> "تقرات"
+                message.deliveredAt > 0L -> "وصلات"
+                else -> "صيفطات"
             }
-            b.ivStatus.setColorFilter(tint, PorterDuff.Mode.SRC_IN)
+            b.ivStatus.setOnClickListener(
+                if (message.failed) View.OnClickListener { onRetry?.invoke(message) } else null
+            )
         } else {
             b.ivStatus.visibility = View.GONE
         }
+
+        // الضغطة العادية ما كتديرش شي حاجة، غير فالبحث كتنقز للرسالة
+        b.bubble.setOnClickListener(if (onRowClick != null) View.OnClickListener { onRowClick?.invoke(message) } else null)
 
         // ضغطة مطولة: رسائل الآخرين ← إبلاغ، رسائلي ← معلومات الرسالة
         b.bubble.setOnLongClickListener {
@@ -160,6 +212,9 @@ class MessageAdapter(
     }
 
     override fun getItemCount() = messages.size
+
+    /** الرسالة اللي فهاد الموضع (للسحب وللبحث) */
+    fun itemAt(position: Int): ChatMessage? = messages.getOrNull(position)
 
     /**
      * كنستعملو DiffUtil بدل notifyDataSetChanged() باش ملي توصل رسالة جديدة

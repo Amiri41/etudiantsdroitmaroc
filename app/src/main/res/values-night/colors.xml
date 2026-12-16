@@ -13,11 +13,11 @@
     <color name="white">#FFFFFF</color>
 
     <!-- ألوان الخلفية والمحتوى - هادو اللي كيتبدلو فعليا فالوضع الليلي -->
-    <color name="off_white">#121722</color>
-    <color name="text_primary">#F1F3F6</color>
-    <color name="text_secondary">#9CA6B5</color>
-    <color name="card_bg">#1B2130</color>
-    <color name="divider">#2C3444</color>
+    <color name="off_white">#0D1626</color>
+    <color name="text_primary">#E8EEF8</color>
+    <color name="text_secondary">#8C9CB4</color>
+    <color name="card_bg">#16233A</color>
+    <color name="divider">#1E2C44</color>
     <color name="login_title">#FFFFFF</color>
     <color name="login_subtitle">#9DB7E3</color>
     <color name="login_button_text">#FFFFFF</color>
@@ -27,4 +27,60 @@
     <color name="chip_bg">#1A3A66</color>
     <color name="chip_text">#9DC4FF</color>
     <color name="hint_blue">#7DB8FF</color>
+    <!-- ===== أسطح الواجهة فالوضع الليلي ===== -->
+    <color name="canvas">#0D1626</color>
+    <color name="status_bar">#0A1F3D</color>
+    <color name="hdr_start">#0A1F3D</color>
+    <color name="hdr_center">#12305C</color>
+    <color name="hdr_end">#1E4785</color>
+    <color name="hdr_fg">#FFFFFF</color>
+    <color name="hdr_btn_top">#52FFFFFF</color>
+    <color name="hdr_btn_bottom">#1FFFFFFF</color>
+    <color name="hdr_btn_hl">#59FFFFFF</color>
+    <color name="hdr_btn_shadow">#3D041022</color>
+    <color name="icon_muted">#6C7C93</color>
+    <color name="nav_icon">#7D8CA3</color>
+    <!-- شريط التنقل فالليل: نفس اللوحة القديمة (كتبان مزيان على #16233A) -->
+    <color name="nav_selected">#F5B324</color>
+    <color name="nav_icon_unselected">#7D8CA3</color>
+    <color name="ad_dash">#2A3A54</color>
+    <!-- ===== المنتدى فالوضع الليلي ===== -->
+    <color name="pill_bg">#1E2C44</color>
+    <color name="pinned_bg">#4A3A16</color>
+    <color name="pinned_fg">#F5D48A</color>
+    <color name="pdf_done_bg">#16311F</color>
+    <color name="pdf_thumb_num">#F5B324</color>
+    <color name="action_bg">#1E2C44</color>
+    <color name="chip_off_bg">#1E2C44</color>
+    <color name="chip_off_line">#2A3A54</color>
+    <color name="chip_on_bg">#2C5493</color>
+    <color name="link_blue">#7DB8FF</color>
+    <color name="like_fg">#7DB8FF</color>
+    <color name="like_bg">#1B3A63</color>
+    <!-- فقاعات الدردشة -->
+    <color name="bubble_me">#1F63D6</color>
+    <color name="bubble_other">#1B2A47</color>
+    <!-- إطار صورة القسم فالرئيسية: ذهبي فالنهار وهادي فالليل -->
+    <color name="section_ring">#3A4A66</color>
+    <!-- الديالوغات وصفحة النشر: أسطح وحقول كتتبع الوضع -->
+    <color name="on_navy_soft">#CFE3FF</color>
+    <color name="field_icon">#A9BCD6</color>
+    <color name="field_stroke">#2A3B57</color>
+    <color name="aud_on_bg">#17325C</color>
+    <color name="aud_on_line">#2B4C80</color>
+    <color name="aud_off_bg">#16233A</color>
+    <color name="aud_off_line">#1E2C44</color>
+    <color name="danger_bg">#3A1D1D</color>
+    <color name="danger_line">#6B3333</color>
+    <color name="badge_bg">#3A2E12</color>
+    <color name="badge_line">#6B5520</color>
+    <color name="ripple">#33FFFFFF</color>
+    <color name="ad_pill_bg">#3A2E12</color>
+    <color name="ad_pill_fg">#F0D9A6</color>
+    <!-- سطر «متصل دابا» فوق الهيدر: غامق فالنهار باش يتقرا على أبيض، ونفس اللون الليلي بلا تبديل -->
+    <color name="online_fg">#5FD48E</color>
+    <!-- هيدر الديالوغ فالليلي: نفس الألوان اللي كانت -->
+    <color name="dialog_sub">#CFE3FF</color>
+    <color name="dialog_ring">#FFFFFF</color>
+    <color name="dialog_circle">#26FFFFFF</color>
 </resources>

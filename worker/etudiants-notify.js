@@ -123,15 +123,15 @@ function listField(doc, name) {
 
 // ---------- FCM ----------
 let accessCache = { token: null, exp: 0 };
-async function getAccessToken(serviceAccount) {
-  const nowMs = Date.now();
-  if (accessCache.token && nowMs < accessCache.exp) return accessCache.token;
+let datastoreCache = { token: null, exp: 0 };
 
+// كنسينيو JWT ديال حساب الخدمة ونبدلوه بتوكن ديال Google، بالـ scope اللي بغينا
+async function mintAccessToken(serviceAccount, scope) {
   const header = { alg: "RS256", typ: "JWT" };
-  const now = Math.floor(nowMs / 1000);
+  const now = Math.floor(Date.now() / 1000);
   const claim = {
     iss: serviceAccount.client_email,
-    scope: "https://www.googleapis.com/auth/firebase.messaging",
+    scope,
     aud: "https://oauth2.googleapis.com/token",
     exp: now + 3600,
     iat: now
@@ -158,9 +158,50 @@ async function getAccessToken(serviceAccount) {
     body: `grant_type=urn:ietf:params:oauth:grant-type:jwt-bearer&assertion=${jwt}`
   });
   const tokenJson = await tokenRes.json();
-  if (!tokenJson.access_token) throw new HttpError(500, "fcm_auth_failed");
-  accessCache = { token: tokenJson.access_token, exp: nowMs + 50 * 60 * 1000 };
+  if (!tokenJson.access_token) throw new HttpError(500, "token_failed");
   return tokenJson.access_token;
+}
+
+// توكن ديال FCM
+async function getAccessToken(serviceAccount) {
+  const nowMs = Date.now();
+  if (accessCache.token && nowMs < accessCache.exp) return accessCache.token;
+  const token = await mintAccessToken(serviceAccount, "https://www.googleapis.com/auth/firebase.messaging");
+  accessCache = { token, exp: nowMs + 50 * 60 * 1000 };
+  return accessCache.token;
+}
+
+// توكن ديال Firestore: كنقراو بيه إعدادات المحادثة ديال المستقبل، اللي قواعد الأمان كتخبيها على الآخرين
+async function getDatastoreToken(serviceAccount) {
+  const nowMs = Date.now();
+  if (datastoreCache.token && nowMs < datastoreCache.exp) return datastoreCache.token;
+  const token = await mintAccessToken(serviceAccount, "https://www.googleapis.com/auth/datastore");
+  datastoreCache = { token, exp: nowMs + 50 * 60 * 1000 };
+  return datastoreCache.token;
+}
+
+// قراءة وثيقة بحساب الخدمة. إلا فشلت، كنرجعو null وما كنمنعوش الإشعار
+async function fsGetAsAdmin(projectId, path, serviceAccount) {
+  // أي خطأ هنا (توكن، شبكة، صلاحية) كيرجع null: الإشعار كيمشي عادي ولا ما كيتوقفش
+  try {
+    const token = await getDatastoreToken(serviceAccount);
+    const res = await fetch(
+      `https://firestore.googleapis.com/v1/projects/${projectId}/databases/(default)/documents/${path}`,
+      { headers: { Authorization: "Bearer " + token } }
+    );
+    if (!res.ok) {
+      console.log("fsGetAsAdmin_status", path, res.status);
+      return null;
+    }
+    return await res.json();
+  } catch (e) {
+    console.log("fsGetAsAdmin_error", path, (e && e.message) || String(e));
+    return null;
+  }
+}
+
+function boolField(doc, name) {
+  return !!(doc && doc.fields && doc.fields[name] && doc.fields[name].booleanValue === true);
 }
 
 async function sendFcm(serviceAccount, fcmMessage) {
@@ -221,6 +262,10 @@ async function handleChat(body, caller, idToken, sa) {
   const other = uids.find((u) => u !== caller.uid);
   if (!other) throw new HttpError(400, "no_recipient");
 
+  // إلا كان المستقبل كاتم هاد المحادثة، ما كنصيفطوش ليه حتى إشعار
+  const settings = await fsGetAsAdmin(sa.project_id, `users/${other}/chat_settings/${threadId}`, sa);
+  if (boolField(settings, "muted")) return { status: 200, json: { sent: false, reason: "muted" } };
+
   const userDoc = await fsGet(sa.project_id, `users/${other}`, idToken);
   const token = strField(userDoc, "fcmToken");
   if (!token) return { status: 200, json: { sent: false, reason: "no_token" } };
@@ -229,6 +274,40 @@ async function handleChat(body, caller, idToken, sa) {
   const data = { title: t, body: clip(message, 300), kind: "chat", threadId, otherUid: caller.uid, otherName: t };
   if (messageId && ID_RE.test(String(messageId))) data.messageId = String(messageId);
   return sendFcm(sa, { token, data, android: { priority: "high" } });
+}
+
+// إشعار رسالة فمجموعة: كيتأكد بلي المرسل عضو فالمجموعة، وكيصيفط لبقية الأعضاء اللي عندهم توكن
+async function handleGroupChat(body, caller, idToken, sa) {
+  const { groupId, title, message } = body;
+  if (!ID_RE.test(String(groupId || ""))) throw new HttpError(400, "bad_groupId");
+  const group = await fsGet(sa.project_id, `forum_groups/${groupId}`, idToken);
+  if (!group) throw new HttpError(403, "forbidden");
+  const members = listField(group, "memberUids");
+  if (!members.includes(caller.uid)) throw new HttpError(403, "forbidden");
+
+  const groupName = clip(strField(group, "name") || title, 60);
+  const senderName = clip(title, 60);
+  const preview = clip(message, 200);
+  const targets = members.filter((u) => u && u !== caller.uid).slice(0, 60);
+  let sent = 0;
+  for (const uid of targets) {
+    // إلا كان العضو كاتم المجموعة، ما كنصيفطوش ليه (قراية وحدة لكل عضو، ولو فشلت كيمشي الإشعار)
+    const prefs = await fsGetAsAdmin(sa.project_id, `users/${uid}/chat_settings/${groupId}`, sa);
+    if (boolField(prefs, "muted")) continue;
+    const userDoc = await fsGet(sa.project_id, `users/${uid}`, idToken);
+    const token = strField(userDoc, "fcmToken");
+    if (!token) continue;
+    const data = {
+      title: groupName,
+      body: senderName ? `${senderName}: ${preview}` : preview,
+      kind: "group_chat",
+      groupId,
+      groupName
+    };
+    const r = await sendFcm(sa, { token, data, android: { priority: "high" } });
+    if (r && r.status === 200) sent++;
+  }
+  return { status: 200, json: { sent } };
 }
 
 // إشعار إعجاب/تعليق على منشور: كيتأكد بلي الإعجاب/التعليق كاين فعلا وديال المرسل، والمستقبل هو كاتب المنشور
@@ -264,7 +343,9 @@ async function handleFriendRequest(body, caller, idToken, sa) {
   const userDoc = await fsGet(sa.project_id, `users/${toUid}`, idToken);
   const token = strField(userDoc, "fcmToken");
   if (!token) return { status: 200, json: { sent: false, reason: "no_token" } };
-  return sendFcm(sa, { token, notification: { title: clip(title, 100), body: clip(message, 300) } });
+  // data-only (بحال post_activity): التطبيق هو اللي كيبني الإشعار، باش الضغط عليه يحل طلبات الصداقة
+  const data = { title: clip(title, 100), body: clip(message, 300), kind: "friend_request" };
+  return sendFcm(sa, { token, data, android: { priority: "high" } });
 }
 
 async function handleTopic(body, caller, adminUid, sa) {
@@ -355,11 +436,228 @@ async function handleUpload(request, env) {
   }
 }
 
+// ---------- كتالوج المواد والملفات: JSON واحد فـR2، بلا حتى قراية من التطبيق ----------
+// الفكرة: التطبيق كيقرا catalog.json من R2 (كاش Cloudflare)، وFirestore كيبقى غير
+// للحسابات والمنتدى والمحادثات. الكتالوج كيتبنى من الـworker بالـservice account
+// اللي كاين ديجا، وكيتكتب فـR2 بالـbinding (بلا حتى توكن).
+//
+// باش ما ناكلوش الكوطا: فكل تشغيل كنقراو غير آخر ملف (1 قراية). إلا كان جديد
+// على آخر نسخة، كنعاودو نبنيو الكتالوج كامل (حوالي 1000 قراية). يعني التغيير
+// كيبان فأقل من ربع ساعة، والقراءات فالنهار قليلة بزاف.
+
+const CATALOG_KEY = "catalog.json";
+
+function fsValue(v) {
+  if (!v || typeof v !== "object") return null;
+  if ("stringValue" in v) return v.stringValue;
+  if ("booleanValue" in v) return v.booleanValue;
+  if ("integerValue" in v) return Number(v.integerValue);
+  if ("doubleValue" in v) return Number(v.doubleValue);
+  if ("timestampValue" in v) return v.timestampValue;
+  if ("nullValue" in v) return null;
+  if ("arrayValue" in v) return (v.arrayValue.values || []).map(fsValue);
+  if ("mapValue" in v) {
+    const out = {};
+    const f = v.mapValue.fields || {};
+    for (const k of Object.keys(f)) out[k] = fsValue(f[k]);
+    return out;
+  }
+  return null;
+}
+
+function fsDoc(doc) {
+  const out = { id: (doc.name || "").split("/").pop() };
+  const f = doc.fields || {};
+  for (const k of Object.keys(f)) out[k] = fsValue(f[k]);
+  return out;
+}
+
+async function fsFetch(url, token) {
+  const res = await fetch(url, { headers: { Authorization: "Bearer " + token } });
+  if (!res.ok) throw new HttpError(502, "firestore_" + res.status);
+  return res.json();
+}
+
+/** كل وثائق مجموعة (بالصفحات) */
+async function fsListAll(base, path, token, pageSize) {
+  const out = [];
+  let pageToken = "";
+  do {
+    const url = `${base}/${path}?pageSize=${pageSize || 300}${pageToken ? "&pageToken=" + encodeURIComponent(pageToken) : ""}`;
+    const json = await fsFetch(url, token);
+    (json.documents || []).forEach((d) => out.push(fsDoc(d)));
+    pageToken = json.nextPageToken || "";
+  } while (pageToken);
+  return out;
+}
+
+/** كل ملفات كل المواد بضربة وحدة (collection group) */
+async function fsAllPdfs(base, token) {
+  const out = [];
+  let pageToken = "";
+  do {
+    const body = {
+      structuredQuery: {
+        from: [{ collectionId: "pdfs", allDescendants: true }],
+        limit: 300
+      }
+    };
+    if (pageToken) body.structuredQuery.offset = Number(pageToken);
+    const res = await fetch(`${base}:runQuery`, {
+      method: "POST",
+      headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
+      body: JSON.stringify(body)
+    });
+    if (!res.ok) throw new HttpError(502, "firestore_runquery_" + res.status);
+    const rows = await res.json();
+    const docs = rows.filter((r) => r.document).map((r) => {
+      const d = fsDoc(r.document);
+      // اسم الوثيقة: projects/x/databases/(default)/documents/subjects/{sid}/pdfs/{pid}
+      const parts = (r.document.name || "").split("/");
+      d.subjectId = parts[parts.length - 3] || "";
+      return d;
+    });
+    docs.forEach((d) => out.push(d));
+    pageToken = docs.length === 300 ? String(out.length) : "";
+  } while (pageToken);
+  return out;
+}
+
+/** آخر ملف تزاد: قراية وحدة، كافية باش نعرفو واش تبدل شي حاجة */
+async function newestPdfStamp(base, token) {
+  const body = {
+    structuredQuery: {
+      from: [{ collectionId: "pdfs", allDescendants: true }],
+      orderBy: [{ field: { fieldPath: "uploadedAt" }, direction: "DESCENDING" }],
+      limit: 1
+    }
+  };
+  const res = await fetch(`${base}:runQuery`, {
+    method: "POST",
+    headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
+    body: JSON.stringify(body)
+  });
+  if (!res.ok) throw new HttpError(502, "firestore_runquery_" + res.status);
+  const rows = await res.json();
+  const first = rows.find((r) => r.document);
+  if (!first) return "0";
+  const d = fsDoc(first.document);
+  return String(d.uploadedAt || 0);
+}
+
+async function buildCatalog(env) {
+  const sa = JSON.parse(env.FIREBASE_SERVICE_ACCOUNT);
+  const token = await getDatastoreToken(sa);
+  const base = `https://firestore.googleapis.com/v1/projects/${sa.project_id}/databases/(default)/documents`;
+  const chapters = await fsListAll(base, "chapters", token);
+  const subjects = await fsListAll(base, "subjects", token);
+  const pdfs = await fsAllPdfs(base, token);
+  const stamp = await newestPdfStamp(base, token);
+  const doc = {
+    version: Date.now(),
+    stamp,
+    chapters: chapters.map((c) => ({
+      id: c.id, section: c.section, name: c.name, orderIndex: c.orderIndex || 0, active: c.active !== false
+    })),
+    subjects: subjects.map((s) => ({
+      id: s.id, name: s.name, section: s.section, chapterId: s.chapterId || "",
+      active: s.active !== false, orderIndex: s.orderIndex || 0, iconUrl: s.iconUrl || ""
+    })),
+    pdfs: pdfs.map((p) => ({
+      id: p.id, subjectId: p.subjectId, title: p.title, description: p.description || "",
+      storageUrl: p.storageUrl || "", fileSizeKb: p.fileSizeKb || 0,
+      isNew: p.isNew === true, uploadedAt: p.uploadedAt || 0,
+      linkOnly: p.linkOnly === true, hidden: p.hidden === true
+    }))
+  };
+  await env.BUCKET.put(CATALOG_KEY, JSON.stringify(doc), {
+    httpMetadata: { contentType: "application/json; charset=utf-8", cacheControl: "public, max-age=300" }
+  });
+  return doc;
+}
+
+/** كيخدم الكتالوج من R2، وكيبنيو غير إلا كان خاص */
+async function handleCatalog(env, force) {
+  if (!env.BUCKET) return new Response(JSON.stringify({ error: "no_bucket_binding" }), { status: 500 });
+  let cached = null;
+  try {
+    const obj = await env.BUCKET.get(CATALOG_KEY);
+    if (obj) cached = await obj.text();
+  } catch (e) {
+    cached = null;
+  }
+  if (cached && !force) {
+    return new Response(cached, {
+      headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "public, max-age=300" }
+    });
+  }
+  try {
+    const doc = await buildCatalog(env);
+    return new Response(JSON.stringify(doc), {
+      headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "public, max-age=300" }
+    });
+  } catch (e) {
+    if (cached) return new Response(cached, { headers: { "Content-Type": "application/json; charset=utf-8" } });
+    return new Response(JSON.stringify({ error: "catalog_failed" }), { status: 500 });
+  }
+}
+
+/** cron: كيبني الكتالوج غير إلا تبدل شي ملف جديد */
+async function cronCatalog(env) {
+  if (!env.BUCKET) return;
+  try {
+    const sa = JSON.parse(env.FIREBASE_SERVICE_ACCOUNT);
+    const token = await getDatastoreToken(sa);
+    const base = `https://firestore.googleapis.com/v1/projects/${sa.project_id}/databases/(default)/documents`;
+    const stamp = await newestPdfStamp(base, token);
+    const obj = await env.BUCKET.get(CATALOG_KEY);
+    if (obj) {
+      const head = JSON.parse(await obj.text());
+      if (String(head.stamp || "") === String(stamp)) return;
+    }
+    await buildCatalog(env);
+  } catch (e) {
+    console.log("cron_catalog_failed", String(e && e.message || e));
+  }
+}
+
+/** استقبال غلاف مولّد (PNG/JPEG) وكتابتو فـR2 فنفس مفتاح الملف */
+async function handleCoverUpload(request, env) {
+  if (!env.BUCKET) return new Response("no_bucket_binding", { status: 500 });
+  const secret = env.COVER_SECRET || "";
+  if (!secret || request.headers.get("X-Cover-Secret") !== secret) {
+    return new Response("unauthorized", { status: 401 });
+  }
+  const key = new URL(request.url).searchParams.get("key") || "";
+  if (!key || key.includes("..") || !key.endsWith(".cover.jpg")) {
+    return new Response("bad_key", { status: 400 });
+  }
+  const bytes = await request.arrayBuffer();
+  if (!bytes || bytes.byteLength < 100) return new Response("empty", { status: 400 });
+  await env.BUCKET.put(key, bytes, {
+    httpMetadata: { contentType: "image/jpeg", cacheControl: "public, max-age=31536000" }
+  });
+  return new Response(JSON.stringify({ ok: true, key, size: bytes.byteLength }), {
+    headers: { "Content-Type": "application/json" }
+  });
+}
+
 export default {
   async fetch(request, env) {
     if (request.method === "OPTIONS") {
       return new Response(null, { status: 204, headers: corsHeaders(request) });
     }
+
+    // كتالوج المواد والملفات (GET، مقروء من R2)، واستقبال الأغلفة المولدة (POST)
+    const _url = new URL(request.url);
+    if (_url.pathname === "/catalog") {
+      const secret = env.COVER_SECRET || "";
+      const force = !!secret && _url.searchParams.get("refresh") === "1" &&
+        request.headers.get("X-Cover-Secret") === secret;
+      return handleCatalog(env, force);
+    }
+    if (_url.pathname === "/cover" && request.method === "POST") return handleCoverUpload(request, env);
+
     if (request.method !== "POST") return json(request, 405, { error: "method_not_allowed" });
 
     if (new URL(request.url).pathname === "/upload") return handleUpload(request, env);
@@ -391,6 +689,7 @@ export default {
         if (body.kind === "chat") result = await handleChat(body, caller, idToken, sa);
         else if (body.kind === "post_activity") result = await handlePostActivity(body, caller, idToken, sa);
         else if (body.kind === "friend_request") result = await handleFriendRequest(body, caller, idToken, sa);
+        else if (body.kind === "group_chat") result = await handleGroupChat(body, caller, idToken, sa);
         else if (body.topic) result = await handleTopic(body, caller, adminUid, sa);
         else throw new HttpError(400, "unknown_kind");
       } else {
@@ -404,5 +703,10 @@ export default {
       if (e instanceof HttpError) return json(request, e.status, { error: e.message });
       return json(request, 500, { error: "server_error" });
     }
+  },
+
+  // Cron: كيحدث الكتالوج غير إلا تزاد ولا تبدل شي ملف
+  async scheduled(event, env, ctx) {
+    ctx.waitUntil(cronCatalog(env));
   }
 };

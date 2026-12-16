@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <dimen name="profile_tile_z">1.5dp</dimen>
+    <dimen name="profile_tile_z_pressed">3.5dp</dimen>
+    <dimen name="profile_tile_z_rest">0dp</dimen>
+</resources>

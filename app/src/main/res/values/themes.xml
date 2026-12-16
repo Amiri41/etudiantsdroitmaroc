@@ -5,14 +5,22 @@
         <item name="colorPrimaryVariant">@color/navy_dark</item>
         <item name="colorSecondary">@color/gold</item>
         <item name="colorSecondaryVariant">@color/gold_light</item>
-        <item name="android:statusBarColor">@color/navy_dark</item>
-        <item name="android:windowBackground">@color/off_white</item>
+        <item name="android:statusBarColor">@color/status_bar</item>
+        <item name="android:windowBackground">@color/canvas</item>
         <item name="android:windowLightStatusBar" tools:targetApi="23">false</item>
+        <!-- أسطح Material كتتبع نفس لوحة التطبيق فالوضعين -->
+        <item name="colorSurface">@color/card_bg</item>
+        <item name="colorOnSurface">@color/text_primary</item>
+        <item name="colorSurfaceVariant">@color/action_bg</item>
+        <item name="colorOnSurfaceVariant">@color/text_secondary</item>
+        <item name="colorOutline">@color/divider</item>
+        <item name="android:colorBackground">@color/canvas</item>
     </style>
 
     <style name="Theme.EtudiantsDroitMaroc.Splash">
         <item name="android:windowBackground">@drawable/splash_background</item>
         <item name="android:statusBarColor">@color/navy_dark</item>
+        <item name="android:windowLightStatusBar" tools:targetApi="23">false</item>
     </style>
 
     <style name="Theme.EtudiantsDroitMaroc.Fullscreen" parent="Theme.EtudiantsDroitMaroc">
@@ -20,5 +28,14 @@
         <item name="android:windowBackground">@color/navy_dark</item>
         <item name="android:windowAnimationStyle">@android:style/Animation.Activity</item>
         <item name="android:windowDisablePreview">true</item>
+    </style>
+
+    <!-- الغلاف: مدوّر غير من التحت -->
+    <style name="ShapeCoverBottom">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSizeTopLeft">0dp</item>
+        <item name="cornerSizeTopRight">0dp</item>
+        <item name="cornerSizeBottomLeft">18dp</item>
+        <item name="cornerSizeBottomRight">18dp</item>
     </style>
 </resources>

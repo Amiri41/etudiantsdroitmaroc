@@ -1,0 +1,83 @@
+name: Release-signed APK (branch test build)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ forum-redesign-1.3.103, ads-banner-206 ]
+
+jobs:
+  release-apk:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Write YouTube API key
+        run: echo "YOUTUBE_API_KEY=${{ secrets.YOUTUBE_API_KEY }}" >> gradle.properties
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v3
+        with:
+          gradle-version: '8.11.1'
+
+      - name: Decode release keystore
+        run: echo '${{ secrets.RELEASE_KEYSTORE_BASE64 }}' | base64 -d > "$RUNNER_TEMP/release.keystore"
+
+      - name: Build signed Release APK
+        id: build_release
+        continue-on-error: true
+        env:
+          RELEASE_KEYSTORE_PATH: ${{ runner.temp }}/release.keystore
+          RELEASE_KEYSTORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
+          RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
+          RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
+        run: gradle assembleRelease --stacktrace > build_release_output.log 2>&1
+
+      - name: Show compiler and R8 errors
+        if: always()
+        run: |
+          grep -nE "^e: |error:|AAPT: error|What went wrong|FAILURE|R8" build_release_output.log | while IFS= read -r line; do
+            echo "::error::$line"
+          done || true
+          if [ "${{ steps.build_release.outcome }}" = "failure" ]; then
+            tail -n 60 build_release_output.log
+            exit 1
+          fi
+
+      - name: Show signing certificate
+        if: always() && steps.build_release.outcome == 'success'
+        run: |
+          BT=$(ls -d /usr/local/lib/android/sdk/build-tools/* 2>/dev/null | sort -V | tail -1)
+          echo "build-tools: $BT"
+          "$BT/apksigner" verify --print-certs app/build/outputs/apk/release/app-release.apk | head -20
+
+      - name: Build signed AAB for Play
+        id: build_bundle
+        continue-on-error: true
+        env:
+          RELEASE_KEYSTORE_PATH: ${{ runner.temp }}/release.keystore
+          RELEASE_KEYSTORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
+          RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
+          RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
+        run: gradle bundleRelease --stacktrace > build_bundle_output.log 2>&1
+
+      - name: Upload signed AAB
+        if: always() && steps.build_bundle.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: play-bundle-aab
+          path: app/build/outputs/bundle/release/app-release.aab
+
+      - name: Upload signed Release APK
+        if: always() && steps.build_release.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: etudiants-droit-maroc-release-apk-forum-redesign-1.3.103
+          path: app/build/outputs/apk/release/app-release.apk

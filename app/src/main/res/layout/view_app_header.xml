@@ -1,0 +1,117 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- هيدر موحد فكل التطبيقات: 62dp، العنوان فاليمين، زر البحث واللوغو الدائري فاليسار -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@drawable/bg_header_folded"
+    android:orientation="vertical"
+    android:paddingBottom="14dp">
+
+<LinearLayout
+    android:layout_width="match_parent"
+    android:layout_height="62dp"
+    android:layoutDirection="rtl"
+    android:orientation="horizontal"
+    android:gravity="center_vertical"
+    android:paddingStart="14dp"
+    android:paddingEnd="14dp">
+
+    <ImageView
+        android:id="@+id/btnHeaderBack"
+        android:layout_width="32dp"
+        android:layout_height="32dp"
+        android:layout_marginEnd="8dp"
+        android:background="@drawable/bg_header_btn"
+        android:padding="7dp"
+        android:src="@drawable/ic_back"
+        android:visibility="gone"
+        app:tint="@color/hdr_fg"
+        android:contentDescription="رجوع" />
+
+    <TextView
+        android:id="@+id/tvHeaderTitle"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:singleLine="true"
+        android:ellipsize="end"
+        android:text="الرئيسية"
+        android:textColor="@color/hdr_fg"
+        android:textSize="17sp"
+        android:textStyle="bold" />
+
+    <!-- خيارات إضافية (بحال الإبلاغ/الحظر فبروفايل شخص آخر): مخبية بالافتراضي -->
+    <ImageView
+        android:id="@+id/btnHeaderMenu"
+        android:layout_width="32dp"
+        android:layout_height="32dp"
+        android:layout_marginEnd="8dp"
+        android:background="@drawable/bg_header_btn"
+        android:padding="7dp"
+        android:src="@drawable/ic_more_vert"
+        android:visibility="gone"
+        app:tint="@color/hdr_fg"
+        android:contentDescription="خيارات" />
+
+    <!-- زر "زيد مجموعة" (كيبان غير فالمنتدى) -->
+    <ImageView
+        android:id="@+id/btnHeaderAddGroup"
+        android:layout_width="32dp"
+        android:layout_height="32dp"
+        android:layout_marginEnd="8dp"
+        android:background="@drawable/bg_header_btn"
+        android:padding="7dp"
+        android:src="@drawable/ic_group_add"
+        android:visibility="gone"
+        app:tint="@color/hdr_fg"
+        android:contentDescription="زيد مجموعة" />
+
+    <!-- زر "كتب منشور" (كيبان غير فالمنتدى): ذهبي باش يكون هو الأساسي -->
+    <ImageView
+        android:id="@+id/btnHeaderCompose"
+        android:layout_width="32dp"
+        android:layout_height="32dp"
+        android:layout_marginEnd="8dp"
+        android:background="@drawable/bg_header_btn_gold"
+        android:padding="7dp"
+        android:src="@drawable/ic_edit"
+        android:visibility="gone"
+        app:tint="#0A1F3D"
+        android:contentDescription="كتب منشور" />
+
+    <ImageView
+        android:id="@+id/btnHeaderSearch"
+        android:layout_width="32dp"
+        android:layout_height="32dp"
+        android:background="@drawable/bg_header_btn"
+        android:padding="7dp"
+        android:src="@drawable/ic_search"
+        app:tint="@color/hdr_fg"
+        android:contentDescription="بحث" />
+
+    <!-- زر "زيد صديق" (كيبان غير فالأصدقاء): ذهبي بحال زر النشر فالمنتدى -->
+    <ImageView
+        android:id="@+id/btnHeaderAddFriend"
+        android:layout_width="32dp"
+        android:layout_height="32dp"
+        android:layout_marginEnd="8dp"
+        android:background="@drawable/bg_header_btn_gold"
+        android:padding="7dp"
+        android:src="@drawable/ic_person_add"
+        android:visibility="gone"
+        app:tint="#0A1F3D"
+        android:contentDescription="زيد صديق" />
+
+    <!-- اللوغو: أيقونة التطبيق نفسها (دائرة بخاتم ذهبي) بلا قرص أبيض -->
+    <ImageView
+        android:id="@+id/ivHeaderLogo"
+        android:layout_width="38dp"
+        android:layout_height="38dp"
+        android:layout_marginStart="10dp"
+        android:scaleType="fitCenter"
+        android:src="@drawable/header_logo"
+        android:contentDescription="@string/app_name" />
+</LinearLayout>
+
+</LinearLayout>

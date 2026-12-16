@@ -5,6 +5,8 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- حفظ PDF فمجلد Downloads: غير قبل أندرويد 10، من بعد كنديرو MediaStore بلا إذن -->
+    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28" />
 
     <application
         android:name=".EtudiantsApp"
@@ -43,6 +45,11 @@
             android:exported="false" />
 
         <activity
+            android:name=".ui.VersionGateActivity"
+            android:exported="false"
+            android:excludeFromRecents="true" />
+
+        <activity
             android:name=".ui.MainActivity"
             android:exported="false" />
 
@@ -71,8 +78,14 @@
             android:exported="false" />
 
         <activity
+            android:name=".ui.search.SearchActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize|stateVisible" />
+
+        <activity
             android:name=".ui.forum.GroupChatActivity"
-            android:exported="false" />
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
 
         <activity
             android:name=".ui.forum.GroupSettingsActivity"
@@ -94,6 +107,11 @@
             android:name=".ui.videos.VideoPlayerActivity"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden"
             android:exported="false" />
+
+        <activity
+            android:name=".ui.common.ImageFullscreenActivity"
+            android:exported="false"
+            android:theme="@style/Theme.EtudiantsDroitMaroc.Fullscreen" />
 
         <activity
             android:name=".ui.AnnouncementFullscreenActivity"
@@ -122,8 +140,14 @@
             android:exported="false" />
 
         <activity
+            android:name=".ui.forum.ComposePostActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
             android:name=".ui.chat.ChatActivity"
-            android:exported="false" />
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
 
         <service
             android:name=".utils.NotificationService"

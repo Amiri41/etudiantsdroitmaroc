@@ -16,6 +16,7 @@ import com.etudiantsdroitmaroc.app.ui.chat.ChatListFragment
 import com.etudiantsdroitmaroc.app.ui.forum.ForumFragment
 import com.etudiantsdroitmaroc.app.ui.friends.FriendsFragment
 import com.etudiantsdroitmaroc.app.ui.home.HomeFragment
+import com.etudiantsdroitmaroc.app.ui.profile.GuestProfileFragment
 import com.etudiantsdroitmaroc.app.ui.profile.ProfileFragment
 import com.google.android.material.bottomnavigation.BottomNavigationView
 import com.google.firebase.firestore.ktx.firestore
@@ -27,6 +28,8 @@ class MainActivity : AppCompatActivity() {
 
     private lateinit var bottomNav: BottomNavigationView
     private var currentTabId = R.id.homeFragment
+    /** وضع الزائر: المحتوى مفتوح، والمنتدى والدردشة والأصدقاء مسدودين حتى يسجل الدخول */
+    private var isGuest = false
 
     private val notificationPermissionLauncher =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { /* ماشي مشكل إلا رفض */ }
@@ -34,6 +37,12 @@ class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
+
+        // إلا كان ثمة حساب مسجل، الزيارة كزائر سالات (مثلا من بعد الدخول بحساب)
+        if (com.etudiantsdroitmaroc.app.utils.GuestMode.isSignedIn()) {
+            com.etudiantsdroitmaroc.app.utils.GuestMode.leave(this)
+        }
+        isGuest = com.etudiantsdroitmaroc.app.utils.GuestMode.isGuest(this)
 
         bottomNav = findViewById(R.id.bottom_nav)
         val offlineBanner = findViewById<android.view.View>(R.id.tvOfflineBanner)
@@ -47,8 +56,14 @@ class MainActivity : AppCompatActivity() {
 
         bottomNav.selectedItemId = currentTabId
         bottomNav.setOnItemSelectedListener { item ->
-            switchToTab(item.itemId)
-            true
+            if (isGuest && isGatedTab(item.itemId)) {
+                // تاب مسدود على الزائر: ما كنتحلوهش، وكنبينو الباب ديال الدخول
+                com.etudiantsdroitmaroc.app.utils.GuestMode.promptSignIn(this, gatedTabName(item.itemId))
+                false
+            } else {
+                switchToTab(item.itemId)
+                true
+            }
         }
         bottomNav.setOnItemReselectedListener { /* ما كنعاودو والو */ }
 
@@ -59,6 +74,11 @@ class MainActivity : AppCompatActivity() {
         ensureFcmTokenSaved()
         checkNotBanned()
         cleanOldEmailField()
+
+        // موافقة الإعلانات: مرة وحدة فكل فتح، من بعد الدخول، وبلا ما تحبس الواجهة.
+        // الإعلانات الداخلية فالصفحات ما كتبدا حتى يرد هاد الـcallback؛ إلا فشل،
+        // التطبيق كيكمل بلا إعلانات مخصصة.
+        com.etudiantsdroitmaroc.app.utils.ConsentManager.gatherOnce(this)
     }
 
     /** مرة وحدة: نمسحو الإيميل القديم من الوثيقة العامة ديال المستعمل */
@@ -75,6 +95,8 @@ class MainActivity : AppCompatActivity() {
     /** إلا الأدمين وقف الحساب: كنخرجو المستعمل ونرجعوه لصفحة الدخول */
     private fun checkNotBanned() {
         val user = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser ?: return
+        // قراية وحدة كل 10 دقايق بركة: هاد الفحص كان كيقرا وثيقة المستعمل فكل فتحة للتطبيق
+        if (!com.etudiantsdroitmaroc.app.utils.ReadThrottle.shouldHitServer("banned:${user.uid}", 10 * 60 * 1000L)) return
         com.google.firebase.firestore.FirebaseFirestore.getInstance()
             .collection("users").document(user.uid)
             .get(com.google.firebase.firestore.Source.SERVER)
@@ -97,7 +119,11 @@ class MainActivity : AppCompatActivity() {
     override fun onNewIntent(intent: android.content.Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        if (intent.getStringExtra("tab") == "forum") bottomNav.selectedItemId = R.id.forumFragment
+        when (intent.getStringExtra("tab")) {
+            // الإشعارات كتحل تاب؛ الزائر ما كيتحل ليه حتى تاب مسدود
+            "forum" -> if (!isGuest) bottomNav.selectedItemId = R.id.forumFragment
+            "friends" -> if (!isGuest) bottomNav.selectedItemId = R.id.friendsFragment
+        }
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -133,13 +159,23 @@ class MainActivity : AppCompatActivity() {
         com.etudiantsdroitmaroc.app.utils.PeriodicAdManager.setOnHomeScreen(id == R.id.homeFragment)
     }
 
+    /** التابات اللي كتحتاج حساب: المنتدى، الأصدقاء، والدردشة */
+    private fun isGatedTab(id: Int): Boolean =
+        id == R.id.forumFragment || id == R.id.friendsFragment || id == R.id.chatListFragment
+
+    private fun gatedTabName(id: Int): String = when (id) {
+        R.id.forumFragment -> "المنتدى"
+        R.id.friendsFragment -> "الأصدقاء"
+        else -> "الدردشة"
+    }
+
     private fun tagFor(id: Int) = "tab_$id"
 
     private fun createTab(id: Int): Fragment = when (id) {
         R.id.forumFragment -> ForumFragment()
         R.id.friendsFragment -> FriendsFragment()
         R.id.chatListFragment -> ChatListFragment()
-        R.id.profileFragment -> ProfileFragment()
+        R.id.profileFragment -> if (isGuest) GuestProfileFragment() else ProfileFragment()
         else -> HomeFragment()
     }
 
@@ -171,10 +207,22 @@ class MainActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         com.etudiantsdroitmaroc.app.utils.ReviewPrompt.onAppUsed(this)
+        // تحديث مرن من Google Play (زيادة على بوابة Firestore): كيبان غير إلا كانت النسخة من Play
+        com.etudiantsdroitmaroc.app.utils.InAppUpdate.check(this)
+        // إعدادات الإعلانات كتتحدث عند الرجوع للتطبيق بفاصل 10 دقايق (قراية وحدة كل مرة)،
+        // باش إعلان جديد يبان بلا ما يعاود يحل التطبيق، وبلا ما ناكلو الكوطا
+        if (com.etudiantsdroitmaroc.app.utils.ReadThrottle.shouldHitServer(
+                "app_config:ads", 10 * 60 * 1000L
+            )
+        ) {
+            com.etudiantsdroitmaroc.app.utils.AdsConfig.syncFromServer(this)
+        }
         updateUnreadBadge()
     }
 
     private fun updateUnreadBadge() {
+        // الزائر ما عندوش محادثات: لا قراية ولا عدّاد
+        if (isGuest) return
         lifecycleScope.launch {
             try {
                 val count = ChatRepository().getTotalUnreadCount()

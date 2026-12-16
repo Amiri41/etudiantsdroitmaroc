@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- هيدر كحلي بلا الأزرق الفاقع، مستعمل غير فالديالوغات اللي طلبها وليد (المسح + محادثة جديدة) -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <gradient android:angle="0" android:startColor="#0A1F3D" android:centerColor="#12305C" android:endColor="#1E4785" />
+    <corners android:topLeftRadius="26dp" android:topRightRadius="26dp" android:bottomLeftRadius="26dp" android:bottomRightRadius="26dp" />
+</shape>

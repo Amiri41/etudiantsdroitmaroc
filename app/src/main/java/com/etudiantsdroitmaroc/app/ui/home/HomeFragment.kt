@@ -2,42 +2,52 @@ package com.etudiantsdroitmaroc.app.ui.home
 
 import android.content.Intent
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.view.LayoutInflater
-import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
-import android.widget.FrameLayout
-import android.widget.LinearLayout
+import android.widget.Toast
+import androidx.appcompat.app.AlertDialog
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
-import com.etudiantsdroitmaroc.app.data.model.AppSectionsConfig
+import androidx.recyclerview.widget.LinearLayoutManager
+import com.etudiantsdroitmaroc.app.R
+import com.etudiantsdroitmaroc.app.data.model.Subject
 import com.etudiantsdroitmaroc.app.data.remote.AppConfigRepository
+import com.etudiantsdroitmaroc.app.databinding.DialogSearchBinding
 import com.etudiantsdroitmaroc.app.databinding.FragmentHomeBinding
+import com.etudiantsdroitmaroc.app.ui.common.NavButtonAdapter
+import com.etudiantsdroitmaroc.app.ui.common.NavItem
+import com.etudiantsdroitmaroc.app.ui.subject.SubjectDetailActivity
 import com.etudiantsdroitmaroc.app.ui.videos.VideosHomeActivity
-import com.etudiantsdroitmaroc.app.utils.AdIds
-import com.google.android.gms.ads.AdRequest
-import com.google.android.gms.ads.AdSize
-import com.google.android.gms.ads.AdView
+import com.etudiantsdroitmaroc.app.utils.AdsConfig
 import com.google.firebase.firestore.Source
+import com.google.firebase.firestore.ktx.firestore
+import com.google.firebase.ktx.Firebase
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.tasks.await
 
-/** الشاشة الرئيسية: 6 أزرار عمودية عريضة، كل واحد كيفتح قسمو */
+/**
+ * الرئيسية: هيدر قصير (بحث + لوغو دائري) + 4 سطور عريضة للأقسام، كل سطر بصورة حقيقية
+ * فالبلاصة الملونة فالبداية، والاسم فالنص، والسهم فالآخر. من بعدهم بلاصة البانر.
+ */
 class HomeFragment : Fragment() {
 
     private var _binding: FragmentHomeBinding? = null
     private val binding get() = _binding!!
     private val appConfigRepository = AppConfigRepository()
+    private lateinit var rowsAdapter: HomeRowsAdapter
 
-    private var sectionsConfig = AppSectionsConfig()
-    private var order: List<String> = DEFAULT_ORDER
-    private var renderedKey: String? = null
-    private val adSlots = mutableMapOf<String, FrameLayout>()
-    private val adViews = mutableListOf<AdView>()
-
-    companion object {
-        /** الترتيب الافتراضي إلا ماكاينش home_layout: إعلان فوق، من بعد الأقسام */
-        private val DEFAULT_ORDER = listOf("ad1", "videos", "private", "public", "master", "phd", "general")
-        private val AD_SLOTS = (1..7).map { "ad$it" }.toSet()
+    // تبديل الإعلان المخصص بالدور: كيوقف فاش الشاشة ما كتكونش باينة (onPause)
+    private val rotateHandler = Handler(Looper.getMainLooper())
+    private val rotateRunnable = object : Runnable {
+        override fun run() {
+            val ctx = context ?: return
+            rowsAdapter.advanceCustomAd()
+            rotateHandler.postDelayed(this, AdsConfig.customRotateSeconds(ctx) * 1000L)
+        }
     }
 
     override fun onCreateView(
@@ -49,131 +59,415 @@ class HomeFragment : Fragment() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
-        // marquee كيتحرك غير إلا كان النص كبر من العرض
-        listOf(binding.tvVideos, binding.tvPrivate, binding.tvPublic, binding.tvMaster, binding.tvPhd, binding.tvGeneral)
-            .forEach { it.isSelected = true }
 
-        binding.btnVideos.setOnClickListener {
-            startActivity(Intent(requireContext(), VideosHomeActivity::class.java))
-        }
-        binding.btnPrivate.setOnClickListener { openSection("private", "القانون الخاص") }
-        binding.btnPublic.setOnClickListener { openSection("public", "القانون العام") }
-        binding.btnMaster.setOnClickListener { openSection("master", "بحوث الماستر") }
-        binding.btnPhd.setOnClickListener { openSection("phd", "بحوث الدكتوراه") }
-        // زر واحد للبحوث: كيجمع الماستر والدكتوراه والمواضيع العامة (أزرار الماستر والدكتوراه ما بقاوش كيبانو)
-        binding.btnGeneral.setOnClickListener { openSection("research", "بحوث ومقالات") }
+        binding.header.btnHeaderSearch.setOnClickListener { showSearchDialog() }
+        setupPromo()
 
+        rowsAdapter = HomeRowsAdapter(requireContext())
+        binding.homeRowsList.layoutManager = LinearLayoutManager(requireContext())
+        // الأنيماسيون ديالنا هي اللي كتحكم فالسطور، بلا ما تزيد حركة ديال الـ RecyclerView
+        binding.homeRowsList.itemAnimator = null
+        binding.homeRowsList.adapter = rowsAdapter
+
+
+        // سحب للأسفل = قراية جديدة من السيرفر بلا ما نستناو الساعة
+        binding.swipeHome.setOnRefreshListener { loadHome(force = true) }
+
+        loadHome(force = false)
+    }
+
+    /**
+     * الرئيسية: الترتيب المحفوظ + أعداد الفصول. الكاش أولا دايما، والسيرفر غير إلا دازت ساعة
+     * (ولا فاش الكاش خاوي، بحال أول تثبيت ولا بعد ما تمسح الكاش).
+     */
+    /** إلا كان true كنقرو أعداد الفصول من السيرفر فهاد المرة (سحب للأسفل) */
+    private var forceChapters = false
+
+    private fun loadHome(force: Boolean) {
         viewLifecycleOwner.lifecycleScope.launch {
-            // فوري من الكاش، ومن بعد تحديث من السيرفر
-            appConfigRepository.getCachedSectionsConfig()?.let { sectionsConfig = it }
-            appConfigRepository.getHomeOrder(Source.CACHE)?.let { order = it }
-            render()
-            appConfigRepository.getFreshSectionsConfig()?.let { sectionsConfig = it }
-            appConfigRepository.getHomeOrder(Source.SERVER)?.let { order = it }
-            render()
+            forceChapters = force
+            // قراية وحدة: الترتيب المحفوظ من لوحة التحكم (كاش أولا، وإلا السيرفر)
+            val order = appConfigRepository.getHomeOrder(Source.CACHE)
+                ?: appConfigRepository.getHomeOrder(Source.SERVER)
+            rowsAdapter.submit(buildItems(order), sectionSubtitles(emptyMap()))
+            startCustomAdRotation()
+            // الأعداد الحقيقية للفصول كتوصل من بعد، وكتعمر السطر الباهت بلا ما تعاود الشاشة تترسم
+            val counts = chapterCounts()
+            if (counts.isNotEmpty()) rowsAdapter.updateSubtitles(sectionSubtitles(counts))
+            showStale()
+            _binding?.swipeHome?.isRefreshing = false
         }
     }
 
     /**
-     * كيرتب الأقسام وأماكن الإعلانات (ad1..ad7) حسب home_layout.order.
-     * القسم المخفي كيتحيد والباقي كيتزحلق، والإعلانات المتتالية كيبان غير الأول فيهم.
+     * بلاصة إشهار فالرئيسية فوق لائحة المواد: صورة (اختيارية) + عنوان + سطر + رابط.
+     * المحتوى كيجي من بعيد (app_config/home_promo) باش يتبدل بلا نسخة جديدة، وإلا ما كانش
+     * كنستعملو القيمة الافتراضية. إلا كان المحتوى خاوي ولا مطفي، البلاصة ما كتبانش أصلا.
+     * السد كيتسجل فالهاتف باش ما يرجعش.
      */
-    private fun render() {
-        val b = _binding ?: return
-        val c = sectionsConfig
-        val key = order.joinToString(",") + "|" +
-            listOf(c.showVideos, c.showPrivate, c.showPublic, c.showMaster, c.showPhd, c.showGeneral).joinToString(",")
-        if (key == renderedKey) return
-        renderedKey = key
-
-        val sections = mapOf(
-            "videos" to (b.btnVideos to c.showVideos),
-            "private" to (b.btnPrivate to c.showPrivate),
-            "public" to (b.btnPublic to c.showPublic),
-            "general" to (b.btnGeneral to (c.showGeneral || c.showMaster || c.showPhd))
-        )
-        val container = b.homeContainer
-        container.removeAllViews()
-        val seen = mutableSetOf<String>()
-        var lastWasAd = false
-        for (token in order) {
-            if (!seen.add(token)) continue
-            val section = sections[token]
-            if (section != null) {
-                if (section.second) {
-                    container.addView(section.first)
-                    lastWasAd = false
-                }
-            } else if (token in AD_SLOTS && !lastWasAd) {
-                container.addView(adSlot(token))
-                lastWasAd = true
-            }
+    private fun setupPromo() {
+        val prefs = requireContext().getSharedPreferences("home_prefs", android.content.Context.MODE_PRIVATE)
+        val card = binding.promoInclude.promoCard
+        if (prefs.getBoolean(KEY_PROMO_DISMISSED, false)) {
+            card.visibility = View.GONE
+            return
         }
-        // أي قسم ظاهر ماشي فـ home_layout.order المحفوظ كيتزاد فاللخر (توافق مع التركيبات القديمة)
-        for ((token, section) in sections) {
-            if (token !in seen && section.second) {
-                container.addView(section.first)
-                lastWasAd = false
+        renderPromo(defaultPromo())
+
+        // القراية من بعد ما تبان البلاصة: كاش أولا، وإلا السيرفر (قراية وحدة على وثيقة وحدة)
+        viewLifecycleOwner.lifecycleScope.launch {
+            val remote = try {
+                val docRef = com.google.firebase.ktx.Firebase.firestore
+                    .collection("app_config").document("home_promo")
+                docRef.get(com.google.firebase.firestore.Source.CACHE).await().takeIf { it.exists() }
+                    ?: docRef.get(com.google.firebase.firestore.Source.SERVER).await().takeIf { it.exists() }
+            } catch (e: Exception) {
+                if (e is kotlinx.coroutines.CancellationException) throw e
+                null
+            }
+            if (remote != null) {
+                val list = parsePromos(remote)
+                if (list.isEmpty()) {
+                    binding.promoInclude.promoCard.visibility = View.GONE
+                } else {
+                    renderNextPromo(list)
+                }
             }
         }
     }
 
-    private fun adSlot(token: String): FrameLayout = adSlots.getOrPut(token) {
-        val ctx = requireContext()
-        val frame = FrameLayout(ctx)
-        frame.layoutParams = LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
-        ).apply {
-            // مسافة واضحة بين الإعلان والأزرار باش ما تتضغطش بالغلط (سياسة Google)
-            val d = resources.displayMetrics.density
-            topMargin = (24 * d).toInt()
-            bottomMargin = (14 * d).toInt()
-        }
-        val adView = AdView(ctx)
-        adView.setAdSize(AdSize.BANNER)
-        adView.adUnitId = AdIds.BANNER
-        frame.addView(adView, FrameLayout.LayoutParams(
-            ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL
-        ))
-        adView.adListener = object : com.google.android.gms.ads.AdListener() {
-            override fun onAdLoaded() { com.etudiantsdroitmaroc.app.utils.AdDiag.log(ctx, "ad_ok", "banner_home") }
-            override fun onAdFailedToLoad(error: com.google.android.gms.ads.LoadAdError) {
-                com.etudiantsdroitmaroc.app.utils.AdDiag.log(ctx, "ad_fail", "banner_home", error.code, error.message)
+    /**
+     * شكل الوثيقة app_config/home_promo:
+     *   items: [ { imageUrl, title, text, linkUrl, active } ]  (حتى 10)
+     * وإلا بقات الحقول القديمة (title/text/imageUrl/linkUrl/active) كنقروها كعنصر واحد.
+     * العناصر المطفية ولا الناقصة كيتخطاو.
+     */
+    private fun parsePromos(doc: com.google.firebase.firestore.DocumentSnapshot): List<Promo> {
+        val out = ArrayList<Promo>()
+        val raw = doc.get("items")
+        if (raw is List<*>) {
+            for (entry in raw) {
+                val map = entry as? Map<*, *> ?: continue
+                val promo = Promo(
+                    title = (map["title"] as? String).orEmpty(),
+                    text = (map["text"] as? String).orEmpty(),
+                    imageUrl = (map["imageUrl"] as? String).orEmpty(),
+                    linkUrl = (map["linkUrl"] as? String).orEmpty(),
+                    active = map["active"] as? Boolean ?: false
+                )
+                if (promo.active && promo.title.isNotBlank() && promo.linkUrl.isNotBlank()) out.add(promo)
+                if (out.size >= MAX_PROMOS) break
             }
         }
-        adViews.add(adView)
-        if (com.etudiantsdroitmaroc.app.utils.ConsentManager.canRequestAds(ctx)) {
-            adView.loadAd(AdRequest.Builder().build())
+        if (out.isEmpty()) {
+            val legacy = Promo(
+                title = doc.getString("title").orEmpty(),
+                text = doc.getString("text").orEmpty(),
+                imageUrl = doc.getString("imageUrl").orEmpty(),
+                linkUrl = doc.getString("linkUrl").orEmpty(),
+                active = doc.getBoolean("active") ?: false
+            )
+            if (legacy.active && legacy.title.isNotBlank() && legacy.linkUrl.isNotBlank()) out.add(legacy)
         }
-        frame
+        return out
+    }
+
+    /** كل مرة كتحل الرئيسية كيبان الإشهار اللي من بعد، بالترتيب، وكيدور */
+    private fun renderNextPromo(list: List<Promo>) {
+        if (list.isEmpty()) {
+            binding.promoInclude.promoCard.visibility = View.GONE
+            return
+        }
+        val prefs = requireContext().getSharedPreferences("home_prefs", android.content.Context.MODE_PRIVATE)
+        val stored = prefs.getInt(KEY_PROMO_INDEX, -1)
+        val next = if (stored + 1 >= list.size) 0 else stored + 1
+        prefs.edit().putInt(KEY_PROMO_INDEX, next).apply()
+        renderPromo(list[next])
+    }
+
+    private fun defaultPromo() = Promo(
+        title = "شرح دروس القانون",
+        text = "تابع قناتنا على واتساب: ملخصات وأسئلة جديدة كل يوم",
+        imageUrl = "",
+        linkUrl = WHATSAPP_CHANNEL_URL,
+        active = true
+    )
+
+    private fun renderPromo(promo: Promo) {
+        val v = binding.promoInclude
+        val show = promo.active && promo.title.isNotBlank() && promo.linkUrl.isNotBlank()
+        v.promoCard.visibility = if (show) View.VISIBLE else View.GONE
+        if (!show) return
+        v.tvPromoTitle.text = promo.title
+        v.tvPromoText.text = promo.text
+        v.tvPromoText.visibility = if (promo.text.isBlank()) View.GONE else View.VISIBLE
+        if (promo.imageUrl.isBlank()) {
+            v.ivPromoImage.visibility = View.GONE
+        } else {
+            v.ivPromoImage.visibility = View.VISIBLE
+            com.bumptech.glide.Glide.with(this).load(promo.imageUrl).centerCrop().into(v.ivPromoImage)
+        }
+        v.btnPromoOpen.setOnClickListener { openPromoLink(promo.linkUrl) }
+        v.btnPromoClose.setOnClickListener {
+            requireContext().getSharedPreferences("home_prefs", android.content.Context.MODE_PRIVATE)
+                .edit().putBoolean(KEY_PROMO_DISMISSED, true).apply()
+            v.promoCard.visibility = View.GONE
+        }
+    }
+
+    private fun openPromoLink(url: String) {
+        try {
+            startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url)))
+        } catch (e: Exception) {
+            if (e is kotlinx.coroutines.CancellationException) throw e
+            android.widget.Toast.makeText(requireContext(), "ما قدرناش نفتحو الرابط", android.widget.Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    private data class Promo(
+        val title: String,
+        val text: String,
+        val imageUrl: String,
+        val linkUrl: String,
+        val active: Boolean
+    )
+
+    override fun onResume() {
+        super.onResume()
+        if (::rowsAdapter.isInitialized) startCustomAdRotation()
+    }
+
+    override fun onPause() {
+        super.onPause()
+        rotateHandler.removeCallbacks(rotateRunnable)
+    }
+
+    /** التبديل كيخدم غير إلا كان أكثر من إعلان مخصص واحد */
+    private fun startCustomAdRotation() {
+        rotateHandler.removeCallbacks(rotateRunnable)
+        val ctx = context ?: return
+        if (rowsAdapter.customAdCount() > 1) {
+            rotateHandler.postDelayed(rotateRunnable, AdsConfig.customRotateSeconds(ctx) * 1000L)
+        }
+    }
+
+    /**
+     * السطر الباهت تحت كل قسم. الأعداد ديال الفصول كتجي من مجموعة chapters،
+     * وإلا ما توصلاتش كنخليو غير الكلمات بلا رقم (باش ما نكذبوش على المستعمل).
+     */
+    private fun sectionSubtitles(chapterCounts: Map<String, Int>): Map<String, String> {
+        fun lawLine(section: String): String {
+            val n = chapterCounts[section] ?: 0
+            val chapters = when {
+                n <= 0 -> "فصول"
+                n == 1 -> "فصل واحد"
+                n == 2 -> "فصلان"
+                else -> "$n " + com.etudiantsdroitmaroc.app.utils.Plural.label(n, "فصل", "فصول")
+            }
+            return "$chapters · محاضرات وملخصات"
+        }
+        return mapOf(
+            "private" to lawLine("private"),
+            "public" to lawLine("public"),
+            "videos" to "مقاطع يوتيوب لمواد القانون",
+            "research" to "ماستر · دكتوراه · مواضيع عامة"
+        )
+    }
+
+    /** عدد الفصول النشيطة فكل قسم (قراية وحدة صغيرة، كاش أولا) */
+    private suspend fun chapterCounts(): Map<String, Int> = try {
+        val db = Firebase.firestore
+        val cached = db.collection("chapters").get(Source.CACHE).await()
+        // السيرفر غير إلا كان الكاش خاوي، ولا إلا سحب المستخدم للأسفل
+        val daily = !forceChapters && com.etudiantsdroitmaroc.app.utils.DailyRefresh.claim(
+            this@HomeFragment.requireContext(), KEY_CHAPTERS
+        )
+        val snap = if (cached.isEmpty || forceChapters || daily) {
+            db.collection("chapters").get(Source.SERVER).await().also {
+                com.etudiantsdroitmaroc.app.utils.DailyRefresh.markRefreshed(
+                    this@HomeFragment.requireContext(), KEY_CHAPTERS
+                )
+            }
+        } else cached
+        snap.documents
+            .mapNotNull { it.toObject(com.etudiantsdroitmaroc.app.data.model.Chapter::class.java) }
+            .filter { it.active && it.section.isNotBlank() }
+            .groupingBy { it.section }
+            .eachCount()
+    } catch (e: Exception) {
+        if (e is CancellationException) throw e
+        emptyMap()
+    }
+
+    /** سطر صادق إلا كانت الأسطر من الكاش وقديمة أكثر من نهار، وإلا ما كتبينش والو */
+    private fun showStale() {
+        val line = com.etudiantsdroitmaroc.app.utils.DailyRefresh.staleLine(requireContext(), KEY_CHAPTERS)
+        binding.tvStale.text = line.orEmpty()
+        binding.tvStale.visibility = if (line == null) View.GONE else View.VISIBLE
+    }
+
+    /** سطر قسم حسب المعرّف اللي كتحفظو لوحة التحكم */
+    private fun sectionItem(token: String): HomeItem.Section? = when (token) {
+        "private" -> HomeItem.Section("private", "القانون الخاص", R.drawable.section_private, "#8138DF") {
+            openSection("private", "القانون الخاص")
+        }
+        "public" -> HomeItem.Section("public", "القانون العام", R.drawable.section_public, "#30B284") {
+            openSection("public", "القانون العام")
+        }
+        "videos" -> HomeItem.Section("videos", "الفيديوهات", R.drawable.section_videos, "#2B6CDF") {
+            startActivity(Intent(requireContext(), VideosHomeActivity::class.java))
+        }
+        // زر واحد للبحوث: كيجمع الماستر والدكتوراه والمواضيع العامة
+        "research", "master", "phd", "general" ->
+            HomeItem.Section("research", "بحوث ومقالات", R.drawable.section_research, "#0F9AA8") {
+                openSection("research", "بحوث ومقالات")
+            }
+        else -> null
+    }
+
+    /**
+     * الترتيب: كل معرّف فـ app_config/home_layout كيتحول لسطر.
+     * الأقسام المخفية ما كترجعش، وأماكن الإعلانات كترجع غير إلا كانت الإعلانات خدامة.
+     */
+    private fun buildItems(order: List<String>?): List<HomeItem> {
+        val ctx = requireContext()
+        val adsOn = AdsConfig.feedAdEnabled(ctx)
+        val customAds = AdsConfig.customAds(ctx)
+        val tokens = order?.filter { it.isNotBlank() }?.takeIf { it.isNotEmpty() } ?: DEFAULT_ORDER
+        val out = ArrayList<HomeItem>()
+        val seen = HashSet<String>()
+        tokens.forEach { token ->
+            if (token == "custom") {
+                // الإعلان الخاص بالأدمين: كيبان غير إلا كان عندو إعلان مخصص واحد على الأقل
+                if (customAds.isNotEmpty() && seen.add("custom")) {
+                    out.add(HomeItem.CustomAdSlot("custom", customAds))
+                }
+            } else if (token.startsWith("ad")) {
+                if (adsOn) out.add(HomeItem.AdSlot(token))
+            } else {
+                val item = sectionItem(token) ?: return@forEach
+                if (seen.add(item.token)) out.add(item)
+            }
+        }
+        // الترتيب ديال الإعلانات: بانر AdMob فوق (فـ fragment_home)، والإعلان الخاص
+        // بالأدمين كيجي مباشرة تحته، يعني أول سطر فاللائحة، كيفما كان ترتيبو فاللوحة
+        val customPos = out.indexOfFirst { it is HomeItem.CustomAdSlot }
+        if (customPos > 0) out.add(0, out.removeAt(customPos))
+        // إلا كان عندو إعلان مخصص والترتيب المحفوظ ما فيهش خانة «custom» (ترتيب قديم)،
+        // كنزيدوه فوق اللائحة باش الإعلان ما يبقاش مخبي بلا ما يبان سبب
+        if (customAds.isNotEmpty() && out.none { it is HomeItem.CustomAdSlot }) {
+            out.add(0, HomeItem.CustomAdSlot("custom", customAds))
+        }
+        // إلا كان الترتيب المحفوظ ما فيهش حتى قسم، كنرجعو للأربعة الافتراضية
+        if (out.none { it is HomeItem.Section }) {
+            DEFAULT_ORDER.forEach { token ->
+                sectionItem(token)?.let { if (seen.add(it.token)) out.add(it) }
+            }
+        }
+        return out
     }
 
     private fun openSection(section: String, title: String) {
         // الماستر والدكتوراه والعام: PDF مباشرة. الخاص والعام: فصول ← مواد ← PDF
         val target = if (section == "master" || section == "phd" || section == "general" || section == "research")
-            com.etudiantsdroitmaroc.app.ui.subject.SubjectDetailActivity::class.java
+            SubjectDetailActivity::class.java
         else SectionActivity::class.java
-        startActivity(Intent(requireContext(), target)
-            .putExtra("section", section)
-            .putExtra("title", title))
+        startActivity(
+            Intent(requireContext(), target)
+                .putExtra("section", section)
+                .putExtra("title", title)
+        )
     }
 
-    override fun onResume() {
-        super.onResume()
-        adViews.forEach { it.resume() }
+    // ---------- البحث: زر الهيدر كيحل نافذة كتقلب فالمواد (من الكاش أولا) ----------
+
+    private fun showSearchDialog() {
+        val d = DialogSearchBinding.inflate(layoutInflater)
+        val dialog = AlertDialog.Builder(requireContext()).setView(d.root).create()
+        dialog.window?.setBackgroundDrawableResource(android.R.color.transparent)
+
+        val adapter = NavButtonAdapter { item ->
+            dialog.dismiss()
+            startActivity(
+                Intent(requireContext(), SubjectDetailActivity::class.java)
+                    .putExtra("subjectId", item.id)
+                    .putExtra("subjectName", item.title)
+            )
+        }
+        d.rvResults.layoutManager = LinearLayoutManager(requireContext())
+        d.rvResults.adapter = adapter
+        d.rvResults.isNestedScrollingEnabled = false
+        d.tvNoResults.visibility = View.GONE
+
+        var all: List<NavItem> = emptyList()
+
+        fun render(query: String) {
+            val q = query.trim()
+            val list = if (q.isEmpty()) all.take(12)
+            else all.filter { it.title.contains(q, ignoreCase = true) }
+            adapter.submitList(list)
+            d.tvNoResults.visibility =
+                if (all.isNotEmpty() && list.isEmpty()) View.VISIBLE else View.GONE
+        }
+
+        d.etSearch.addTextChangedListener(object : android.text.TextWatcher {
+            override fun afterTextChanged(s: android.text.Editable?) = render(s?.toString().orEmpty())
+            override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
+            override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
+        })
+
+        viewLifecycleOwner.lifecycleScope.launch {
+            all = loadSubjects()
+            d.progressSearch.visibility = View.GONE
+            if (all.isEmpty()) {
+                d.tvNoResults.visibility = View.VISIBLE
+                d.tvNoResults.text = "ما قدرناش نجيبو لائحة المواد، تحقق من الإنترنت"
+            }
+            render(d.etSearch.text?.toString().orEmpty())
+        }
+
+        dialog.show()
     }
 
-    override fun onPause() {
-        adViews.forEach { it.pause() }
-        super.onPause()
+    /** كل المواد (كاش أولا، وإلا السيرفر) */
+    private suspend fun loadSubjects(): List<NavItem> {
+        val db = Firebase.firestore
+        suspend fun fetch(source: Source): List<NavItem> =
+            db.collection("subjects").get(source).await().documents.mapNotNull { doc ->
+                val subject = doc.toObject(Subject::class.java) ?: return@mapNotNull null
+                subject.id = doc.id
+                if (!subject.active || subject.name.isBlank()) null else NavItem(subject.id, subject.name)
+            }
+        return try {
+            val cached = fetch(Source.CACHE)
+            if (cached.isNotEmpty()) cached else fetch(Source.SERVER)
+        } catch (e: Exception) {
+            if (e is CancellationException) throw e
+            try {
+                fetch(Source.SERVER)
+            } catch (e2: Exception) {
+                if (e2 is CancellationException) throw e2
+                Toast.makeText(context, com.etudiantsdroitmaroc.app.utils.ErrorUtils.friendly(e2), Toast.LENGTH_SHORT).show()
+                emptyList()
+            }
+        }
+    }
+
+    companion object {
+        private val DEFAULT_ORDER = listOf("private", "public", "ad1", "videos", "research")
+        /** قناة «شرح دروس القانون» على واتساب */
+        const val WHATSAPP_CHANNEL_URL = "https://whatsapp.com/channel/0029Vb7ieLAGehEWRZ3cTq3X"
+        const val KEY_PROMO_DISMISSED = "home_promo_dismissed"
+        const val KEY_PROMO_INDEX = "home_promo_index"
+        const val MAX_PROMOS = 10
+        /** مفاتيح كابح القراءات: أعداد الفصول ولائحة المواد فالرئيسية */
+        const val KEY_CHAPTERS = "home:chapters"
+        const val KEY_SUBJECTS = "home:subjects"
     }
 
     override fun onDestroyView() {
+        rotateHandler.removeCallbacks(rotateRunnable)
         super.onDestroyView()
-        adViews.forEach { it.destroy() }
-        adViews.clear()
-        adSlots.clear()
-        renderedKey = null
         _binding = null
     }
 }

@@ -29,7 +29,7 @@ object LinkifyHelper {
         }
     }
 
-    fun setText(tv: TextView, text: CharSequence?) {
+    fun setText(tv: TextView, text: CharSequence?, linkColor: Int? = null) {
         val t = text?.toString().orEmpty()
         tv.text = t
         val maybeLink = t.contains("http", ignoreCase = true) || t.contains("www.", ignoreCase = true)
@@ -37,7 +37,7 @@ object LinkifyHelper {
             tv.movementMethod = linkOnlyMovement
             tv.isClickable = false       // باش الضغط خارج الرابط يوصل للعنصر
             tv.isLongClickable = false
-            tv.setLinkTextColor(tv.currentTextColor)   // نفس لون النص (مع خط تحت) باش يبقى واضح فأي خلفية
+            tv.setLinkTextColor(linkColor ?: tv.currentTextColor) // لون الرابط (مع خط تحت) باش يبان واضح
         } else {
             tv.movementMethod = null
         }

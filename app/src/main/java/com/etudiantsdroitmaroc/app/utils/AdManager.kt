@@ -32,7 +32,9 @@ object AdManager {
     private var rewardedInterstitialAd: RewardedInterstitialAd? = null
     private var appOpenAd: AppOpenAd? = null
 
-    private var interstitialShownCount = 0
+    // الانتظار ديال عرض الإعلان اللي تحمّل من بعد ما طلبنا (باش ما نضيعوش الفرصة)
+    private var pendingShowActivity: java.lang.ref.WeakReference<Activity>? = null
+    private var pendingShowCallback: (() -> Unit)? = null
 
     // ---------- Interstitial ----------
 
@@ -49,6 +51,12 @@ object AdManager {
 
     private var minGapMs = 4 * 60 * 1000L
     private const val MAX_RETRIES = 3
+    private const val PENDING_SHOW_TIMEOUT_MS = 12_000L
+
+    private fun clearPendingShow() {
+        pendingShowActivity = null
+        pendingShowCallback = null
+    }
 
     private fun cooldownPassed(): Boolean {
         val last = lastInterstitialShownAt
@@ -68,6 +76,14 @@ object AdManager {
                     interstitialLoading = false
                     interstitialRetries = 0
                     interstitialAd = ad
+                    val waiting = pendingShowActivity?.get()
+                    val callback = pendingShowCallback
+                    clearPendingShow()
+                    if (waiting != null && callback != null &&
+                        !waiting.isFinishing && !waiting.isDestroyed
+                    ) {
+                        presentInterstitial(waiting, callback)
+                    }
                 }
                 override fun onAdFailedToLoad(error: LoadAdError) {
                     AdDiag.log(app, "ad_fail", "interstitial", error.code, error.message)
@@ -86,8 +102,14 @@ object AdManager {
     private fun presentInterstitial(activity: Activity, onDismissed: () -> Unit) {
         val ad = interstitialAd
         if (ad == null) {
-            loadInterstitial(activity) // ماكانش جاهز: نحملو للمرة الجاية
-            onDismissed()
+            pendingShowActivity = java.lang.ref.WeakReference(activity)
+            pendingShowCallback = onDismissed
+            loadInterstitial(activity)
+            handler.postDelayed({
+                val callback = pendingShowCallback
+                clearPendingShow()
+                callback?.invoke()
+            }, PENDING_SHOW_TIMEOUT_MS)
             return
         }
         ad.fullScreenContentCallback = object : FullScreenContentCallback() {
@@ -108,8 +130,9 @@ object AdManager {
 
     /** كتبان غير كل 3 خرجات من محتوى، وبشرط 4 دقايق على الأقل من آخر إعلان */
     fun showInterstitialIfReady(activity: Activity, onDismissed: () -> Unit = {}) {
-        interstitialShownCount++
         val prefs = activity.applicationContext.getSharedPreferences("ad_prefs", Context.MODE_PRIVATE)
+        val exits = prefs.getInt("exit_count", 0) + 1
+        prefs.edit().putInt("exit_count", exits).apply()
         val sessions = prefs.getInt("session_count", 0)
         // الإعدادات كتجي من لوحة الأدمين (app_config/ads) وكتتخزن هنا، والقيم الافتراضية: 4 دقايق، كل 3 خرجات، أول جلستين بلا إعلان
         val gapMin = prefs.getInt("gap_min", 4).coerceIn(1, 60)
@@ -117,7 +140,7 @@ object AdManager {
         val skipSessions = prefs.getInt("skip_sessions", 2).coerceIn(0, 20)
         val enabled = prefs.getBoolean("interstitial_on", true)
         minGapMs = gapMin * 60 * 1000L
-        if (!enabled || sessions <= skipSessions || interstitialShownCount % everyN != 0 || !cooldownPassed()) {
+        if (!enabled || sessions <= skipSessions || exits % everyN != 0 || !cooldownPassed()) {
             if (interstitialAd == null) loadInterstitial(activity)
             onDismissed()
             return

@@ -11,8 +11,6 @@ import com.etudiantsdroitmaroc.app.R
 import com.etudiantsdroitmaroc.app.data.model.VideoLesson
 import com.etudiantsdroitmaroc.app.data.remote.VideosRepository
 import com.etudiantsdroitmaroc.app.databinding.ActivityVideosListBinding
-import com.etudiantsdroitmaroc.app.ui.common.ContentCard
-import com.etudiantsdroitmaroc.app.ui.common.ContentCardAdapter
 import com.etudiantsdroitmaroc.app.utils.AdManager
 import com.etudiantsdroitmaroc.app.utils.BannerAdHelper
 import com.etudiantsdroitmaroc.app.utils.ErrorUtils
@@ -26,7 +24,7 @@ class VideosListActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityVideosListBinding
     private val repository = VideosRepository()
-    private lateinit var adapter: ContentCardAdapter
+    private lateinit var adapter: VideoRowAdapter
     private var videos: List<VideoLesson> = emptyList()
     private var lastVideos: List<VideoLesson>? = null
 
@@ -41,11 +39,16 @@ class VideosListActivity : AppCompatActivity() {
         BannerAdHelper.attach(this, binding.bannerAdContainer)
         AdManager.loadRewarded(this)
 
-        adapter = ContentCardAdapter(onClick = { card ->
-            videos.firstOrNull { it.id == card.id }?.let { openVideo(it) }
-        })
+        // سمية المادة هي "القناة" فالبطاقة (بحال يوتيوب)
+        val channelName = intent.getStringExtra("videoSubjectName") ?: "فيديوهات"
+        adapter = VideoRowAdapter(emptyList(), channelName) { video -> openVideo(video) }
         binding.rvVideos.layoutManager = LinearLayoutManager(this)
         binding.rvVideos.adapter = adapter
+        binding.swipeVideosList.setOnRefreshListener {
+            forceRefresh = true
+            lastVideos = emptyList()
+            load(videoSubjectId.orEmpty())
+        }
 
         if (videoSubjectId.isNullOrEmpty()) {
             binding.tvEmpty.visibility = View.VISIBLE
@@ -53,6 +56,9 @@ class VideosListActivity : AppCompatActivity() {
         }
         load(videoSubjectId)
     }
+
+    /** إلا كان true كنقرو من السيرفر فهاد المرة (سحب للأسفل) */
+    private var forceRefresh = false
 
     private fun load(videoSubjectId: String) {
         lifecycleScope.launch {
@@ -62,12 +68,19 @@ class VideosListActivity : AppCompatActivity() {
             } catch (e: Exception) {
                 if (e is CancellationException) throw e
             }
+            // السيرفر غير إلا كان الكاش خاوي ولا إلا سحب المستخدم
+            val daily = !forceRefresh && com.etudiantsdroitmaroc.app.utils.DailyRefresh.claim(
+                this@VideosListActivity, "videos-list:$videoSubjectId"
+            )
+            if (shown && !forceRefresh && !daily) { binding.swipeVideosList.isRefreshing = false; return@launch }
+            forceRefresh = false
             try {
                 fetchAndRender(videoSubjectId, Source.SERVER)
             } catch (e: Exception) {
                 if (e is CancellationException) throw e
                 if (!shown) Toast.makeText(this@VideosListActivity, ErrorUtils.friendly(e), Toast.LENGTH_SHORT).show()
             }
+            binding.swipeVideosList.isRefreshing = false
         }
     }
 
@@ -77,18 +90,28 @@ class VideosListActivity : AppCompatActivity() {
         if (list == lastVideos) return true
         lastVideos = list
         videos = list
-        adapter.submitList(list.map { v ->
-            ContentCard(
-                id = v.id,
-                title = v.title,
-                description = v.description,
-                imageUrl = v.thumbnailUrl.ifEmpty { "https://img.youtube.com/vi/${v.youtubeId}/hqdefault.jpg" },
-                placeholderRes = R.drawable.ic_play_circle,
-                isVideo = true
-            )
-        })
+        adapter.submitList(list)
         binding.tvEmpty.visibility = if (list.isEmpty()) View.VISIBLE else View.GONE
+        loadStats(list)
         return true
+    }
+
+    /**
+     * مشاهدات ومدة من YouTube Data API: الكاش المحلي أولا، والسيرفر غير لللي ناقص.
+     * إلا ما كانش المفتاح ولا الشبكة، البطاقات كتبقى بالعمر بلا مشاهدات.
+     */
+    private fun loadStats(list: List<VideoLesson>) {
+        val ids = list.map { it.youtubeId }.filter { it.isNotBlank() }
+        if (ids.isEmpty()) return
+        lifecycleScope.launch {
+            try {
+                adapter.stats = com.etudiantsdroitmaroc.app.utils.YouTubeStats.cached(this@VideosListActivity, ids)
+                val fresh = com.etudiantsdroitmaroc.app.utils.YouTubeStats.load(this@VideosListActivity, ids)
+                if (fresh.isNotEmpty()) adapter.stats = fresh
+            } catch (e: Exception) {
+                if (e is CancellationException) throw e
+            }
+        }
     }
 
     private fun openVideo(video: VideoLesson) {

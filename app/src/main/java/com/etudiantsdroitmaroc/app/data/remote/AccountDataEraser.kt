@@ -10,7 +10,7 @@ import kotlinx.coroutines.tasks.await
  * كيمسح بيانات المستعمل من Firestore ملي كيحذف حسابو (متطلب Google Play).
  * كل خطوة مستقلة: إلا فشلات وحدة (بحال index ناقص) الباقي كيكمل، وكيرجع false
  * باش التطبيق يعلم المستعمل بلي شي حاجة تبقات (والحساب كيتمسح على كل حال).
- * ما كيمسحش: الإبلاغات (كتبقى لحماية المستعملين)، الإعجابات (علامة بلا محتوى)، صور imgbb.
+ * ما كيمسحش: الإبلاغات (كتبقى لحماية المستعملين)، الإعجابات (علامة بلا محتوى)، الصور فـ Firebase Storage.
  */
 class AccountDataEraser(private val db: FirebaseFirestore = FirebaseFirestore.getInstance()) {
 

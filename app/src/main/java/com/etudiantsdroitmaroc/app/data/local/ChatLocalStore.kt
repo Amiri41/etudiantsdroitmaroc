@@ -36,6 +36,7 @@ data class LocalMessage(
     val replyToId: String = "",
     val replyText: String = "",
     val pending: Boolean,          // مكتوبة محليا وما تأكدتش من السيرفر بعد
+    val failed: Boolean = false,   // ما صيفطاتش: كتبان غير العلامة الحمرا، والضغط عليها كيعاود يرسل
     val participantUids: String    // UID مفصولة بفاصلة
 )
 
@@ -45,12 +46,28 @@ interface LocalMessageDao {
     @Query("SELECT * FROM chat_messages WHERE threadId = :threadId ORDER BY sentAt ASC")
     fun observeThread(threadId: String): Flow<List<LocalMessage>>
 
+    /** آخر وقت رسالة محفوظة فهاد المحادثة: باش نقراو من السيرفر غير اللي بعدها */
+    @Query("SELECT MAX(sentAt) FROM chat_messages WHERE threadId = :threadId")
+    suspend fun lastSentAt(threadId: String): Long?
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertAll(messages: List<LocalMessage>)
 
-    /** رسائل مازال "قيد الإرسال" وما ظهراتش فنتيجة مؤكدة من السيرفر: الإرسال فشل، كنحيدوها */
-    @Query("DELETE FROM chat_messages WHERE threadId = :threadId AND pending = 1 AND id NOT IN (:confirmedIds)")
+    /**
+     * رسائل مازال "قيد الإرسال" وما ظهراتش فنتيجة مؤكدة من السيرفر: الإرسال فشل، كنحيدوها.
+     * ما كنمسحوش اللي تسجل بحالة failed: هاديك هي الرسالة اللي خاصها تبقى كتبان بالعلامة الحمرا
+     * باش المستخدم يعاود يرسلها بضغطة.
+     */
+    @Query("DELETE FROM chat_messages WHERE threadId = :threadId AND pending = 1 AND failed = 0 AND id NOT IN (:confirmedIds)")
     suspend fun deleteFailedPending(threadId: String, confirmedIds: List<String>)
+
+    /**
+     * حذف من السيرفر (رسالة تحيدت ولا ما بقاتش فالاستعلام): كنمسحو غير السطور المؤكدة.
+     * السطر الفاشل كيبقى، وإلا كان المستخدم كيشوف العلامة الحمرا ومن بعد تختفي الرسالة
+     * (السيرفر كيرجع الكتابة المرفوضة، فالـ listener كيشوف REMOVED).
+     */
+    @Query("DELETE FROM chat_messages WHERE id IN (:ids) AND pending = 0 AND failed = 0")
+    suspend fun deleteSyncedByIds(ids: List<String>)
 
     @Query("DELETE FROM chat_messages WHERE id IN (:ids)")
     suspend fun deleteByIds(ids: List<String>)
@@ -59,7 +76,7 @@ interface LocalMessageDao {
     suspend fun clearThread(threadId: String)
 }
 
-@Database(entities = [LocalMessage::class], version = 2, exportSchema = false)
+@Database(entities = [LocalMessage::class], version = 3, exportSchema = false)
 abstract class ChatLocalDatabase : RoomDatabase() {
 
     abstract fun messageDao(): LocalMessageDao
@@ -87,7 +104,7 @@ abstract class ChatLocalDatabase : RoomDatabase() {
     }
 }
 
-fun ChatMessage.toLocal(threadId: String, pending: Boolean) = LocalMessage(
+fun ChatMessage.toLocal(threadId: String, pending: Boolean, failed: Boolean = false) = LocalMessage(
     id = id,
     threadId = threadId,
     senderUid = senderUid,
@@ -101,6 +118,7 @@ fun ChatMessage.toLocal(threadId: String, pending: Boolean) = LocalMessage(
     replyToId = replyToId,
     replyText = replyText,
     pending = pending,
+    failed = failed,
     participantUids = participantUids.joinToString(",")
 )
 
@@ -117,5 +135,6 @@ fun LocalMessage.toChatMessage() = ChatMessage(
     replyToId = replyToId,
     replyText = replyText,
     participantUids = if (participantUids.isEmpty()) emptyList() else participantUids.split(","),
-    pending = pending
+    pending = pending,
+    failed = failed
 )

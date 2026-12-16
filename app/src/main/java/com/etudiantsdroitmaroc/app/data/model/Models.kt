@@ -82,7 +82,13 @@ data class Post(
     var imageUrl: String = "",
     var likesCount: Int = 0,
     var commentsCount: Int = 0,
-    var createdAt: Long = System.currentTimeMillis()
+    var createdAt: Long = System.currentTimeMillis(),
+    var category: String = "سؤال", // سؤال / ملخص / نقاش (الإعلانات كتجي من الحساب الرسمي)
+    var groupId: String = "", // فارغ = المنشورات العامة، وإلا منشور داخل مجموعة
+    var linkUrl: String = "", // رابط المنشور: كيبان زر لتحت المنشور، والضغط على الصورة كيحل نفس الرابط
+    var linkLabel: String = "", // نص الزر. فارغ = كيتحدد أوتوماتيكيا (قيّم التطبيق / فتح الرابط)
+    var announcement: Boolean = false, // منشور مثبت (إعلان الترحيب): كيبقى فوق الجميع
+    var visibility: String = "public" // public = للعامة، friends = للأصدقاء فقط (كيتبان فتبويب الأصدقاء)
 )
 
 data class Comment(
@@ -93,7 +99,9 @@ data class Comment(
     var authorPhotoUrl: String = "",
     var content: String = "",
     var imageUrl: String = "",
-    var createdAt: Long = System.currentTimeMillis()
+    var createdAt: Long = System.currentTimeMillis(),
+    var parentId: String = "",          // الرد على تعليق: معرّف التعليق الأب (فارغ = تعليق عادي)
+    var likesCount: Long = 0L           // عدد الإعجابات على التعليق
 )
 
 /** محادثة خاصة بين طالبين */
@@ -103,7 +111,8 @@ data class ChatThread(
     var participantNames: Map<String, String> = emptyMap(),
     var lastMessage: String = "",
     var lastMessageAt: Long = System.currentTimeMillis(),
-    var unreadCounts: Map<String, Long> = emptyMap() // uid -> عدد الرسائل غير المقروءة
+    var unreadCounts: Map<String, Long> = emptyMap(), // uid -> عدد الرسائل غير المقروءة
+    var lastSenderUid: String = "" // شكون كتب آخر رسالة (باش نكتبو "أنت:" فاللائحة)
 )
 
 data class ChatMessage(
@@ -118,7 +127,9 @@ data class ChatMessage(
     var seenAt: Long = 0L,      // وقت قراءتها
     var replyToId: String = "", // رد على رسالة (فارغ = رسالة عادية)
     var replyText: String = "", // نص مختصر من الرسالة المردود عليها
+    var forwarded: Boolean = false, // رسالة محوّلة من محادثة أخرى
     @get:com.google.firebase.firestore.Exclude var pending: Boolean = false, // محلي فقط: قيد الإرسال (ما كيتكتبش فـ Firestore)
+    @get:com.google.firebase.firestore.Exclude var failed: Boolean = false,  // محلي فقط: ما صيفطاتش (بلا انترنت)
     var participantUids: List<String> = emptyList() // مكررة عمدا هنا باش قواعد الأمان تتحقق بلا ما تحتاج تقرا الوثيقة الأصل (كيفادي مشكل السباق مع المحادثات الجداد)
 )
 
@@ -143,7 +154,9 @@ data class UserProfile(
     var university: String = "",
     var level: String = "",
     var isOnline: Boolean = false,   // قديم: الحالة دابا فـ presence/{uid}
-    var lastSeen: Long = 0L
+    var lastSeen: Long = 0L,
+    var coverUrl: String = "",       // صورة الغلاف فالبروفايل (فارغة = الشريط الكحلي)
+    var youtubeUrl: String = ""      // رابط قناة يوتيوب (فارغ = ما كيبانش فالبروفايل)
 )
 
 /** بانر/إعلان كيتحكم فيه الأدمين، كيبان للمستخدم ملي يحل التطبيق */
@@ -157,6 +170,7 @@ data class AppAnnouncement(
     var intervalMinutes: Int = 0, // 0 = مرة وحدة بس، >0 = يتكرر كل X دقيقة مادام التطبيق نشيط
     var updatedAt: Long = 0,
     var buttonText: String = "",   // نص الزر (فارغ = "اكتشف المزيد")
+    var rewardText: String = "",   // غير مستعمل: الإعلان كيقول "شاهد" ديما، ما كاين حتى وعد
     var htmlContent: String = "",  // كود HTML+CSS اختياري (بلا JavaScript): إلا كان موجود كيعوض التصميم الجاهز
     var videoUrl: String = "",     // رابط فيديو: يوتيوب (مشغل التطبيق) أو mp4 مباشر (داخل الإعلان)؛ غير ذلك كيتحل كرابط
     var minGapMinutes: Int = 15,   // الفاصل بين ظهورين (الحد الأدنى 5 فالتطبيق)
@@ -173,6 +187,14 @@ data class FriendRequest(
     var timestamp: Long = System.currentTimeMillis()
 )
 
+/** طلب صداقة مرسل مني ومازال ما تجاوبش عليه (من collection group ديال incoming_requests) */
+data class SentRequest(
+    var toUid: String = "",
+    var name: String = "",
+    var photoUrl: String = "",
+    var timestamp: Long = 0L
+)
+
 /** مجموعة/مجتمع فالمنتدى (بحال مجموعات واتساب) */
 data class ForumGroup(
     var id: String = "",
@@ -182,7 +204,14 @@ data class ForumGroup(
     var creatorUid: String = "",
     var creatorName: String = "",
     var memberUids: List<String> = emptyList(),
-    var createdAt: Long = System.currentTimeMillis()
+    var createdAt: Long = System.currentTimeMillis(),
+    var adminUids: List<String> = emptyList(), // أدمينات زايدين على اللي خلقها
+    var pendingUids: List<String> = emptyList(), // طلبات الانضمام للمجموعة الخاصة
+    var isPrivate: Boolean = false,
+    var lastMessage: String = "",                                  // آخر رسالة فالمجموعة (لليستة)
+    var lastMessageAt: Long = 0L,
+    var lastSenderUid: String = "",
+    var unreadCounts: Map<String, Long> = emptyMap()               // عدادات غير مقروءة لكل عضو
 )
 
 /** رسالة داخل مجموعة (فيها اسم المرسل، بخلاف الدردشة الفردية) */
@@ -194,7 +223,9 @@ data class GroupMessage(
     var text: String = "",
     var type: String = "text", // "text" أو "image"
     var imageUrl: String = "",
-    var sentAt: Long = System.currentTimeMillis()
+    var sentAt: Long = System.currentTimeMillis(),
+    var replyToId: String = "",   // رد على رسالة فالمجموعة (فارغ = رسالة عادية)
+    var replyText: String = ""    // نص مختصر من الرسالة المردود عليها
 )
 
 /** فيديو تعليمي (يوتيوب) كيتحكم فيه الأدمين، مرتبط بمادة معينة */
@@ -217,6 +248,8 @@ data class VideoLesson(
     var description: String = "",
     var youtubeId: String = "",
     var thumbnailUrl: String = "",
+    /** مدة الفيديو كنص جاهز ("12:30") - اختيارية: كتبان فالشارة غير إلا كانت مسجلة */
+    var duration: String = "",
     @get:PropertyName("active") @set:PropertyName("active")
     var active: Boolean = true,
     var orderIndex: Int = 0,
