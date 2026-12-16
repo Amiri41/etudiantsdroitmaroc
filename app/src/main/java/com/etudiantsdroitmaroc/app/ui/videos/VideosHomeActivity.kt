@@ -37,7 +37,13 @@ class VideosHomeActivity : AppCompatActivity() {
 
         section = intent.getStringExtra("section")
         binding.toolbar.title = intent.getStringExtra("title") ?: "الفيديوهات"
-        binding.toolbar.setNavigationOnClickListener { finish() }
+        binding.toolbar.setNavigationOnClickListener { com.etudiantsdroitmaroc.app.utils.PeriodicAdManager.showOnExit(this) { finish() } }
+        // الرجوع: إلا كان الإعلان البيني مستحق، كيبان هنا (ماشي فوق قارئ PDF ولا فوق مشغل الفيديو)
+        onBackPressedDispatcher.addCallback(this, object : androidx.activity.OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                com.etudiantsdroitmaroc.app.utils.PeriodicAdManager.showOnExit(this@VideosHomeActivity) { finish() }
+            }
+        })
 
         adapter = NavButtonAdapter { onItemClick(it) }
         binding.rvVideoChapters.layoutManager = LinearLayoutManager(this)
