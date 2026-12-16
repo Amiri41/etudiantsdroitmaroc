@@ -37,7 +37,7 @@ object AdsConfig {
         prefs(c).getInt("posts_between_ads", DEFAULT_POSTS_BETWEEN_ADS).coerceIn(3, 50)
 
     fun bannerUnitId(c: Context): String =
-        prefs(c).getString("banner_unit_id", null)?.takeIf { isValidUnit(it) } ?: AdIds.BANNER
+        prefs(c).getString("banner_unit_id", null)?.takeIf { isValidUnit(it) } ?: AdIds.banner()
 
     fun nativeUnitId(c: Context): String =
         prefs(c).getString("native_unit_id", null)?.takeIf { isValidUnit(it) } ?: AdIds.NATIVE_ADVANCED
