@@ -63,6 +63,17 @@ tapw() { # mode value label
 has() { probe; python3 /tmp/pick.py "$1" "$2" 2>/dev/null | grep -q .; }
 back() { adb shell input keyevent KEYCODE_BACK; sleep 2; }
 
+# كيتأكد بلي التطبيق فالمقدمة، وإلا كيرجع يحلو (الزائر محفوظ، فكيدخل ديريكت للرئيسية)
+resumed() { adb shell dumpsys activity activities | grep -m1 -E "ResumedActivity|mResumedActivity" | tr -d '\r'; }
+ensure_app() {
+  if ! resumed | grep -q "$PKG"; then
+    echo "APP NOT IN FOREGROUND -> relaunch"
+    adb shell am start -W -n "$PKG/.ui.SplashActivity"
+    sleep 9
+  fi
+}
+
+
 # ---------- الفيديو: تسجيل مستمر فـ قطع 170 ثانية ----------
 REC_ON=/tmp/rec.on
 touch "$REC_ON"
@@ -169,11 +180,13 @@ step 22_subjects_public
 tapw id "tvNavTitle" public_subject_first
 sleep 5
 step 23_pdf_list_public
-back; back; back; back
+back; back; back
 sleep 3
+ensure_app
 step 24_home_again
 
 echo "=== 6. الفيديوهات ==="
+ensure_app
 tapw text "الفيديوهات" home_videos
 sleep 5
 step 25_videos_home
@@ -194,9 +207,11 @@ sleep 3
 step 30_back_from_player
 back; back; back
 sleep 3
+ensure_app
 step 31_home_from_videos
 
 echo "=== 7. بحوث ومقالات ==="
+ensure_app
 tapw text "بحوث ومقالات" home_research
 sleep 6
 step 32_research
@@ -205,6 +220,7 @@ sleep 3
 step 33_home_from_research
 
 echo "=== 8. البحث من الهيدر ==="
+ensure_app
 tapw id "btnHeaderSearch" header_search
 sleep 3
 step 34_search_dialog
@@ -216,6 +232,7 @@ sleep 2
 step 36_search_closed
 
 echo "=== 9. التابات: المنتدى / الأصدقاء / الدردشة / حسابي ==="
+ensure_app
 tapw text "المنتدى" tab_forum
 sleep 4
 step 37_forum_gate
