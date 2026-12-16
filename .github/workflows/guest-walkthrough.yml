@@ -43,6 +43,9 @@ jobs:
           print("bundled index v", d['v'], "counts", d['counts'])
           PY
 
+      - name: Pass the YouTube API key (secret) to Gradle
+        run: echo "YOUTUBE_API_KEY=${{ secrets.YOUTUBE_API_KEY }}" >> gradle.properties
+
       - name: Build debug APK
         run: gradle assembleDebug --stacktrace
 

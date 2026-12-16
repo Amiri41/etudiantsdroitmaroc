@@ -5,6 +5,9 @@ plugins {
     id 'kotlin-kapt'
 }
 
+// مفتاح YouTube Data API كيجي من خاصية Gradle (secret فـ CI)، وبلاها كيبقى فارغ والتطبيق كيخدم بلا مشاهدات
+def youtubeApiKey = (project.findProperty('YOUTUBE_API_KEY') ?: '').toString()
+
 android {
     namespace 'com.etudiantsdroitmaroc.app'
     compileSdk 36
@@ -60,8 +63,13 @@ android {
         jvmTarget = '17'
     }
 
+    defaultConfig {
+        buildConfigField "String", "YOUTUBE_API_KEY", "\"${youtubeApiKey}\""
+    }
+
     buildFeatures {
         viewBinding true
+        buildConfig true
     }
 
     packagingOptions {
@@ -93,6 +101,9 @@ dependencies {
     implementation 'com.google.firebase:firebase-auth-ktx'
     implementation 'com.google.firebase:firebase-firestore-ktx'
     implementation 'com.google.firebase:firebase-storage-ktx'
+    implementation 'com.google.android.play:app-update-ktx:2.1.0'
+    implementation 'com.google.firebase:firebase-config-ktx'
+    androidTestImplementation 'androidx.test:core:1.5.0'
     implementation 'com.google.firebase:firebase-analytics-ktx'
     implementation 'com.google.firebase:firebase-messaging-ktx'
 

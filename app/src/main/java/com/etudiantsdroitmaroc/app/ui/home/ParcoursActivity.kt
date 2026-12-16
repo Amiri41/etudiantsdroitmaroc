@@ -70,8 +70,11 @@ class ParcoursActivity : AppCompatActivity() {
         section = intent.getStringExtra("section") ?: "private"
         chapterId = intent.getStringExtra("chapterId") ?: ""
         chapterTitle = intent.getStringExtra("title") ?: ""
-        binding.toolbar.title = chapterTitle
-        binding.toolbar.setNavigationOnClickListener { goUp() }
+        // الهيدر القصير الجديد (نفس الرئيسية): العنوان + زر الرجوع، وبلا زر البحث
+        binding.header.tvHeaderTitle.text = chapterTitle
+        binding.header.btnHeaderBack.visibility = View.VISIBLE
+        binding.header.btnHeaderBack.setOnClickListener { goUp() }
+        binding.header.btnHeaderSearch.visibility = View.GONE
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() { goUp() }
@@ -231,7 +234,7 @@ class ParcoursActivity : AppCompatActivity() {
         if (!force && key == lastKey) return
         lastKey = key
 
-        b.toolbar.title = title
+        b.header.tvHeaderTitle.text = title
         b.tvEmptySubjects.text = emptyText
         b.tvEmptySubjects.visibility = if (items.isEmpty()) View.VISIBLE else View.GONE
         adapter.submitList(items)
