@@ -61,6 +61,8 @@ adb shell wm dismiss-keyguard
 # ديالوغ "Pixel Launcher isn't responding" كيغطي الشاشة وكياكل التابات: كنطفيو اللانشر
 adb shell am force-stop com.google.android.apps.nexuslauncher
 adb shell input keyevent KEYCODE_BACK
+# إذن الإشعارات كيبان كديالوغ فوق التطبيق: كنعطيوه بلا ما نحبسو
+adb shell pm grant "$PKG" android.permission.POST_NOTIFICATIONS
 sleep 2
 
 shot() { adb exec-out screencap -p > "ui-shots/$1.png"; }
@@ -79,7 +81,7 @@ tapw() {
 
 echo "=== launch ==="
 adb shell am start -W -n "$PKG/.ui.SplashActivity"
-sleep 7
+sleep 12
 step 01_launch
 
 for i in 1 2 3 4 5; do
