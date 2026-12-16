@@ -45,12 +45,15 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
+          v=$(grep -m1 'versionName' app/build.gradle | sed -E 's/.*versionName[[:space:]]*"([^"]+)".*/\1/')
+          tag="guest-$v"
+          echo "tag: $tag"
           if [ "${{ steps.build_release.outcome }}" = "success" ]; then
-            gh release create guest-1.3.207 \
+            gh release create "$tag" \
               app/build/outputs/apk/release/app-release.apk \
-              --title "1.3.207 - وضع الزائر (نسخة تجربة)" \
+              --title "$v - نسخة تجربة" \
               --notes "نسخة تجريبية من التطبيق: المحتوى (المواد، الملفات، الفيديوهات، البحوث) مفتوح بلا حساب، والمنتدى والدردشة والأصدقاء خاصهم تسجيل الدخول. ماشي فـ Google Play وماشي فـ أي مسار تجريبي." \
-              || gh release upload guest-1.3.207 app/build/outputs/apk/release/app-release.apk --clobber
+              || gh release upload "$tag" app/build/outputs/apk/release/app-release.apk --clobber
           else
             {
               echo "البناء فشل. آخر الأخطاء:"
@@ -58,9 +61,9 @@ jobs:
               grep -nE "^e: |error:|FAILURE|What went wrong|> Task .* FAILED" build_release_output.log | head -60
               echo '```'
             } > "$RUNNER_TEMP/errors.md"
-            gh release create guest-1.3.207 \
-              --title "1.3.207 - البناء فشل" \
+            gh release create "$tag" \
+              --title "$v - البناء فشل" \
               --notes-file "$RUNNER_TEMP/errors.md" \
-              || gh release edit guest-1.3.207 --notes-file "$RUNNER_TEMP/errors.md"
+              || gh release edit "$tag" --notes-file "$RUNNER_TEMP/errors.md"
             exit 1
           fi
