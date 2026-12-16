@@ -116,8 +116,13 @@ adb shell dumpsys activity activities | grep -E "ResumedActivity|mResumedActivit
 # خاصهم تابات من داخل الواجهة، وهادشي للجولة الجاية.
 
 echo "=== videos: S5 parcours split ==="
+# ديالوغ Gmail من خطوة المنتدى كيبقى فوق الشاشة: كنقفلو التطبيق وكنعاودو نحلوه
+# (الزائر محفوظ)، وكنطفيو خدمة تسجيل الدخول ديال جوجل باش ما تبقاش قدامنا.
+adb shell am force-stop "$PKG"
+adb shell am force-stop com.google.android.gms
+sleep 2
 adb shell am start -W -n "$PKG/.ui.SplashActivity"
-sleep 10
+sleep 12
 step 06_home_again
 tapw "الفيديوهات" "" 07a_videos_button
 sleep 3
