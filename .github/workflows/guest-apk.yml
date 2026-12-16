@@ -4,7 +4,7 @@ name: Guest build (signed APK, no Play, no rules deploy)
 # ما كينشرش لا قواعد Firestore لا فهارس لا Google Play: غير APK فـ Release.
 on:
   push:
-    branches: [ guest-entry ]
+    branches: [ guest-entry, 'ads-*' ]
   workflow_dispatch:
 
 permissions:
