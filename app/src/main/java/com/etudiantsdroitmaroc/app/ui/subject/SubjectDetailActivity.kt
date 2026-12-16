@@ -76,7 +76,13 @@ class SubjectDetailActivity : AppCompatActivity() {
         binding.toolbar.navigationIcon?.setTint(
             androidx.core.content.ContextCompat.getColor(this, com.etudiantsdroitmaroc.app.R.color.hdr_fg)
         )
-        binding.toolbar.setNavigationOnClickListener { finish() }
+        binding.toolbar.setNavigationOnClickListener { com.etudiantsdroitmaroc.app.utils.PeriodicAdManager.showOnExit(this) { finish() } }
+        // الرجوع: إلا كان الإعلان البيني مستحق، كيبان هنا (ماشي فوق قارئ PDF ولا فوق مشغل الفيديو)
+        onBackPressedDispatcher.addCallback(this, object : androidx.activity.OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                com.etudiantsdroitmaroc.app.utils.PeriodicAdManager.showOnExit(this@SubjectDetailActivity) { finish() }
+            }
+        })
 
         repository = PdfRepository(this)
         AdManager.loadRewarded(this)
