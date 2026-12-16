@@ -4,7 +4,7 @@ name: Guest build (signed APK for testing)
 # كتبنى غير ملي كيتعمل push على فرع cache-* ولا يدويا.
 on:
   push:
-    branches: ['cache-*']
+    branches: ['cache-*', 'bitmap-*', 'r8-*']
   workflow_dispatch:
 
 permissions:
