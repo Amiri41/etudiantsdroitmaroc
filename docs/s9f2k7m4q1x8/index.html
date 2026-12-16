@@ -293,6 +293,10 @@
 
 firebase.initializeApp(firebaseConfig);
 const auth = firebase.auth();
+/* الجلسة: كنطلبوا من المتصفح يحفظها محليا باش ما تطيحش ملي كيتبدل التاب ولا كتتعاود الصفحة.
+   إلا رفض المتصفح الحفظ المحلي، كنقبلو بجلسة التاب، وكنبينو للمستخدم بلي خاصو يعاود يدخل. */
+auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL)
+  .catch(() => auth.setPersistence(firebase.auth.Auth.Persistence.SESSION).catch(() => {}));
 const db = firebase.firestore();
 /* الأدمن كيتعرف بالـ uid فقط، باش ما يبانش أي إيميل فـ الصفحة.
    غير حساب واحد: الحساب الجديد. الحساب القديم تحيد من هنا (الوثيقة ديالو باقية فـ Firestore). */
@@ -3244,19 +3248,50 @@ function doReset() {
 }
 $("resetBtn").onclick = doReset;
 
+let hadSession = false;
+let firstAuthEvent = true;
+let booted = false;
+function showLogin(message) {
+  $("app").classList.add("hidden");
+  $("loginScreen").classList.remove("hidden");
+  const err = $("loginError");
+  if (err) {
+    err.style.color = "#B83232";
+    err.textContent = message || "";
+  }
+}
 auth.onAuthStateChanged(user => {
   if (isAdminUser(user)) {
+    hadSession = true;
+    firstAuthEvent = false;
     $("loginScreen").classList.add("hidden");
     $("app").classList.remove("hidden");
-    restoreCache();
-    boot();
-  } else if (user) {
+    if (!booted) {
+      booted = true;
+      restoreCache();
+      boot();
+    }
+    return;
+  }
+  if (user) {
     alert("هاد الحساب ماشي أدمن.\nاللوحة كتبقى مسدودة حتى تدخل بالحساب المسموح.");
     auth.signOut();
-  } else {
-    $("app").classList.add("hidden");
-    $("loginScreen").classList.remove("hidden");
+    return;
   }
+  // ما كاينش مستخدم: إما أول فتح، إما جلسة طاحت.
+  if (firstAuthEvent) {
+    firstAuthEvent = false;
+    // بعض المتصفحات كتطلق null قبل ما تكمل استرجاع الجلسة من التخزين: كنعطيوه فرصة أخيرة
+    setTimeout(() => {
+      if (auth.currentUser) return;
+      showLogin("");
+    }, 1500);
+    return;
+  }
+  showLogin(hadSession
+    ? "انتهت الجلسة فهاد المتصفح. دخل من جديد — الإيميل ديالك باقي فوق."
+    : "");
+  hadSession = false;
 });
 </script>
 </body>
