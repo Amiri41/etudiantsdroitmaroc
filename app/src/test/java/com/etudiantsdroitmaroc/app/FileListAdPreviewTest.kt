@@ -51,6 +51,9 @@ class FileListAdPreviewTest {
         val toolbar = root.findViewById<androidx.appcompat.widget.Toolbar>(R.id.toolbar)
         toolbar.title = "قانون الالتزامات والعقود"
         toolbar.setTitleTextColor(android.graphics.Color.WHITE)
+        for (i in 0 until toolbar.childCount) {
+            (toolbar.getChildAt(i) as? TextView)?.let { it.isSingleLine = false; it.maxLines = 1 }
+        }
         val rv = root.findViewById<RecyclerView>(R.id.rvPdfs)
         val parent = rv.parent as ViewGroup
         val index = parent.indexOfChild(rv)
@@ -72,6 +75,10 @@ class FileListAdPreviewTest {
                 val b = ItemContentCardBinding.inflate(inflater, row, false)
                 b.tvCardTitle.text = titles[idx]
                 b.tvCardTitle.isSelected = false
+                // Robolectric native graphics ما كيرسمش النص فـ TextView singleLine: كنستعملو maxLines=1
+                b.tvCardTitle.isSingleLine = false
+                b.tvCardTitle.maxLines = 1
+                b.tvCardTitle.ellipsize = android.text.TextUtils.TruncateAt.END
                 b.tvCardDesc.text = "PDF • ${18 + idx * 7} صفحة"
                 b.ivCardImage.setImageResource(R.drawable.ic_pdf)
                 b.ivCardStatus.visibility = View.VISIBLE
@@ -99,6 +106,9 @@ class FileListAdPreviewTest {
 
         addCardRow(4)
 
+        // نفس الشي بحال تيليفون بالعربية: RTL
+        root.layoutDirection = View.LAYOUT_DIRECTION_RTL
+
         val w = 1080
         val h = 1920
         root.measure(
@@ -111,7 +121,7 @@ class FileListAdPreviewTest {
         val canvas = Canvas(bmp)
         root.draw(canvas)
 
-        val out = File("/tmp/preview_file_list.png")
+        val out = File("/tmp/preview_file_list_rtl.png")
         FileOutputStream(out).use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
         println("PREVIEW_WRITTEN " + out.absolutePath + " " + out.length())
         // تأكيدات بسيطة على القياسات
@@ -119,6 +129,10 @@ class FileListAdPreviewTest {
         println("CTA_HEIGHT_PX " + ad.adCta.height + " CTA_WIDTH_PX " + ad.adCta.width)
         println("CARD_TITLE_PX " + cardW)
         println("TOOLBAR_TITLE_PX " + toolbar.width + "x" + toolbar.height)
+        for (i in 0 until toolbar.childCount) {
+            val c = toolbar.getChildAt(i)
+            println("TB_CHILD$i " + c.javaClass.simpleName + " w=" + c.width + " h=" + c.height + " vis=" + c.visibility + " txt=" + ((c as? TextView)?.text))
+        }
         println("LAYOUT_DIR " + root.layoutDirection + " RTL=" + (root.layoutDirection == View.LAYOUT_DIRECTION_RTL))
     }
 
