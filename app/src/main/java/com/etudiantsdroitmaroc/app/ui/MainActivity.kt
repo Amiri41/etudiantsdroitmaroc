@@ -113,9 +113,6 @@ class MainActivity : AppCompatActivity() {
         }
         bottomNav.setOnItemReselectedListener { /* ما كنعاودو والو */ }
 
-        com.etudiantsdroitmaroc.app.utils.PeriodicAdManager
-            .setOnHomeScreen(currentTabId == R.id.homeFragment)
-
         requestNotificationPermissionIfNeeded()
         ensureFcmTokenSaved()
         checkNotBanned()
@@ -202,7 +199,6 @@ class MainActivity : AppCompatActivity() {
         }.commit()
 
         currentTabId = id
-        com.etudiantsdroitmaroc.app.utils.PeriodicAdManager.setOnHomeScreen(id == R.id.homeFragment)
     }
 
     /** التابات اللي كتحتاج حساب: المنتدى، الأصدقاء، والدردشة */
