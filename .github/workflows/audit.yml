@@ -1,4 +1,4 @@
-name: Audit walk (emulator: screenshots + video)
+name: Audit walk - emulator screenshots and video
 
 # جولة فحص كاملة على محاكي أندرويد 14: صورة + XML ديال كل شاشة، وفيديو ديال الجولة كاملة.
 # كتنشر كلشي فـ Release عمومي باش يتنزّر ويتشاف. ماشي فمسار النشر: ما كتمسش لا main لا Play.
