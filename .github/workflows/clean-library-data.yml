@@ -1,0 +1,25 @@
+name: Clean library data (one-off)
+
+on:
+  workflow_dispatch:
+    inputs:
+      apply:
+        description: 'Write the changes (otherwise dry-run)'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  clean:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Clean titles and video chapter labels
+        env:
+          FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: node tools/clean-library-data.mjs ${{ inputs.apply && '--apply' || '' }}
