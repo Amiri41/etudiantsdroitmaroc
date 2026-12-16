@@ -69,7 +69,7 @@ object AdManager {
         val app = context.applicationContext
         interstitialLoading = true
         InterstitialAd.load(
-            app, AdIds.INTERSTITIAL, AdRequest.Builder().build(),
+            app, AdIds.interstitial(), AdRequest.Builder().build(),
             object : InterstitialAdLoadCallback() {
                 override fun onAdLoaded(ad: InterstitialAd) {
                     AdDiag.log(app, "ad_ok", "interstitial")
@@ -148,6 +148,24 @@ object AdManager {
         presentInterstitial(activity, onDismissed)
     }
 
+    /**
+     * كتبين الإعلان البيني إلا كان تحمّل وجاهز، بلا ما تحبس التنقل:
+     * إلا ما كانش جاهز ولا مطفي من لوحة التحكم، onDone كتتنادى ديريكت وكنعاودو التحميل فالخلفية.
+     * ما كاين حتى خطأ ولا ديالوغ: المستعمل غير كيكمل.
+     */
+    fun showInterstitialOrContinue(activity: Activity, onDismissed: () -> Unit): Boolean {
+        val prefs = activity.applicationContext.getSharedPreferences("ad_prefs", Context.MODE_PRIVATE)
+        val enabled = prefs.getBoolean("interstitial_on", true)
+        minGapMs = prefs.getInt("gap_min", 4).coerceIn(1, 60) * 60 * 1000L
+        val ad = interstitialAd
+        if (!enabled || ad == null || !cooldownPassed()) {
+            if (ad == null) loadInterstitial(activity)
+            return false
+        }
+        presentInterstitial(activity, onDismissed)
+        return true
+    }
+
     /** كتستعمل من PeriodicAdManager: بلا شرط العدد، ولكن بنفس شرط الدقيقتين */
     fun showInterstitialForced(activity: Activity, onDismissed: () -> Unit = {}) {
         if (!cooldownPassed()) {
@@ -165,7 +183,7 @@ object AdManager {
         val app = context.applicationContext
         rewardedLoading = true
         RewardedAd.load(
-            app, AdIds.REWARDED, AdRequest.Builder().build(),
+            app, AdIds.rewarded(), AdRequest.Builder().build(),
             object : RewardedAdLoadCallback() {
                 override fun onAdLoaded(ad: RewardedAd) {
                     AdDiag.log(app, "ad_ok", "rewarded")
