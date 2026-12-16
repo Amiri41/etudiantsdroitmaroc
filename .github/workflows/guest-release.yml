@@ -5,6 +5,10 @@ name: Guest build (signed APK for testing)
 on:
   push:
     branches: ['cache-*', 'restyle-*']
+    # ما كنعاودوش نبنيو APK غير ملي كتبدل سكريبتات CI ولا التوثيق
+    paths-ignore:
+      - '.github/**'
+      - '**.md'
   workflow_dispatch:
 
 permissions:
