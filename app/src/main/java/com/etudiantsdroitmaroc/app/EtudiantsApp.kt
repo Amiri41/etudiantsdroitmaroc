@@ -160,8 +160,6 @@ class EtudiantsApp : Application() {
 
         // إعلان كل 8 دقايق مادام المستخدم نشيط فالتطبيق (بلا ما يبان مباشرة عند الفتح)
         com.etudiantsdroitmaroc.app.utils.PeriodicAdManager.init(this)
-        androidx.lifecycle.ProcessLifecycleOwner.get().lifecycle
-            .addObserver(com.etudiantsdroitmaroc.app.utils.PeriodicAdManager)
 
         // بانر الإعلان بشاشة كاملة كيتحكم فيه الأدمين (توقيت التكرار من لوحة التحكم)
         com.etudiantsdroitmaroc.app.utils.AnnouncementManager.init(this)
