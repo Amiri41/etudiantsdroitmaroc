@@ -35,7 +35,13 @@ class VideosListActivity : AppCompatActivity() {
 
         val videoSubjectId = intent.getStringExtra("videoSubjectId")
         binding.toolbar.title = intent.getStringExtra("videoSubjectName") ?: "🎥 فيديوهات"
-        binding.toolbar.setNavigationOnClickListener { finish() }
+        binding.toolbar.setNavigationOnClickListener { com.etudiantsdroitmaroc.app.utils.PeriodicAdManager.showOnExit(this) { finish() } }
+        // الرجوع: إلا كان الإعلان البيني مستحق، كيبان هنا (ماشي فوق قارئ PDF ولا فوق مشغل الفيديو)
+        onBackPressedDispatcher.addCallback(this, object : androidx.activity.OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                com.etudiantsdroitmaroc.app.utils.PeriodicAdManager.showOnExit(this@VideosListActivity) { finish() }
+            }
+        })
         BannerAdHelper.attach(this, binding.bannerAdContainer)
         AdManager.loadRewarded(this)
 
