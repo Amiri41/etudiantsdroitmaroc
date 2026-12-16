@@ -156,6 +156,34 @@ tapw text "الرئيسية" tab_home
 sleep 3
 step 44_home_final
 
+
+echo "=== 10. الفيديوهات: لائحة الفصول ==="
+ensure_app
+tapw text "الرئيسية" tab_home_v
+sleep 3
+ensure_app
+tapw text "الفيديوهات" home_videos
+sleep 5
+step 45_videos_home
+tapw text "فيديوهات القانون الخاص" videos_private
+sleep 5
+step 46_video_chapters
+back
+sleep 3
+back
+sleep 3
+ensure_app
+step 47_home_from_videos
+
+echo "=== 11. بحوث ومقالات: اللائحة ==="
+ensure_app
+tapw text "بحوث ومقالات" home_research
+sleep 6
+step 48_research
+back
+sleep 3
+step 49_home_from_research
+
 echo "=== done ==="
 adb logcat -d -t 1200 > ui-shots/logcat.txt
 adb shell dumpsys activity activities > ui-shots/activities.txt 2>/dev/null
