@@ -16,9 +16,8 @@ import android.os.SystemClock
  */
 object PeriodicAdManager : Application.ActivityLifecycleCallbacks {
 
-    /** 8 دقايق فالإصدار العادي، و20 ثانية غير فنسخة الاختبار (BuildConfig.TEST_ADS) */
-    private val intervalMs: Long =
-        if (com.etudiantsdroitmaroc.app.BuildConfig.TEST_ADS) 20_000L else 8 * 60 * 1000L
+    /** فنسخة الاختبار كنقصو المدة باش جولة الفحص توصل للإعلان؛ فالإصدار العادي كتجي من لوحة التحكم */
+    private val testIntervalMs: Long = 20_000L
 
     private var activeCount = 0
     private var segmentStart = 0L
@@ -39,7 +38,26 @@ object PeriodicAdManager : Application.ActivityLifecycleCallbacks {
         return accumulatedMs + live
     }
 
-    fun isEligible(): Boolean = usedMs() >= intervalMs
+    /** المدة المطلوبة: من لوحة التحكم (app_config/ads)، والافتراضي 8 دقايق */
+    private fun intervalMs(context: android.content.Context): Long =
+        if (com.etudiantsdroitmaroc.app.BuildConfig.TEST_ADS) testIntervalMs
+        else AdsConfig.interstitialIntervalMinutes(context) * 60_000L
+
+    fun isEligible(context: android.content.Context): Boolean = usedMs() >= intervalMs(context)
+
+    /** عدّاد النهار: كيترجع للصفر ملي يتبدل التاريخ */
+    private fun countToday(context: android.content.Context): Int {
+        val p = context.getSharedPreferences("ad_prefs", android.content.Context.MODE_PRIVATE)
+        val today = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date())
+        return if (p.getString("interstitial_day", "") == today) p.getInt("interstitial_day_count", 0) else 0
+    }
+
+    private fun markShownToday(context: android.content.Context) {
+        val p = context.getSharedPreferences("ad_prefs", android.content.Context.MODE_PRIVATE)
+        val today = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date())
+        val n = countToday(context) + 1
+        p.edit().putString("interstitial_day", today).putInt("interstitial_day_count", n).apply()
+    }
 
     /**
      * كيتنادى من زر الرجوع فلوائح المحتوى: كيبين الإعلان إلا كان مستحق وجاهز،
@@ -54,7 +72,17 @@ object PeriodicAdManager : Application.ActivityLifecycleCallbacks {
             onDone()
             return
         }
-        if (!isEligible()) {
+        val context = activity.applicationContext
+        if (!AdsConfig.interstitialEnabled(context)) {
+            onDone()
+            return
+        }
+        val cap = AdsConfig.interstitialMaxPerDay(context)
+        if (cap > 0 && countToday(context) >= cap) {
+            onDone()
+            return
+        }
+        if (!isEligible(context)) {
             onDone()
             return
         }
@@ -62,6 +90,7 @@ object PeriodicAdManager : Application.ActivityLifecycleCallbacks {
         val shown = AdManager.showInterstitialOrContinue(activity) {
             showing = false
             if (com.etudiantsdroitmaroc.app.BuildConfig.TEST_ADS) shownInDebug = true
+            markShownToday(activity.applicationContext)
             reset()
             onDone()
         }
