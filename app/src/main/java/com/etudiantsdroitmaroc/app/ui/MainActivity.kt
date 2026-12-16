@@ -243,6 +243,10 @@ class MainActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        // إعدادات الإعلانات من لوحة التحكم: كنقراوها مرة كل 10 دقايق باش التبديل يبان بلا ما يعاود يحل التطبيق
+        if (com.etudiantsdroitmaroc.app.utils.ReadThrottle.shouldHitServer("ads_cfg", 10 * 60 * 1000L)) {
+            com.etudiantsdroitmaroc.app.utils.AdsConfig.syncFromServer(this)
+        }
         com.etudiantsdroitmaroc.app.utils.ReviewPrompt.onAppUsed(this)
         // تحديث مرن من Google Play (زيادة على بوابة Firestore): كيبان غير إلا كانت النسخة من Play
         com.etudiantsdroitmaroc.app.utils.InAppUpdate.check(this)
