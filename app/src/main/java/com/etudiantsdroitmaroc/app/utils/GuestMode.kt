@@ -49,15 +49,15 @@ object GuestMode {
      * الباب المسدود: كل نقطة دخول للمنتدى/الدردشة/الأصدقاء كتعيّط هنا.
      * الرسالة كتقول شنو مسدود وشنو مفتوح، والزر كيدّي مباشرة لصفحة الدخول.
      */
-    fun promptSignIn(activity: Activity, feature: String) {
+    fun promptSignIn(activity: Activity, onSignIn: () -> Unit) {
         if (activity.isFinishing || activity.isDestroyed) return
         AppDialog.Builder(activity)
-            .setTitle("$feature خاصو حساب")
+            .setTitle("المرجو تسجيل الحساب لهذه الخاصية")
             .setMessage(
                 "المواد والملفات والفيديوهات مفتوحة بلا حساب. " +
-                    "$feature كيحتاج تسجيل الدخول بحساب Google، باش تعرف شكون كيكتب وتقدر تشارك مع الطلبة."
+                    "المنتدى والدردشة والأصدقاء كيحتاجو تسجيل الدخول بحساب Google."
             )
-            .setPositiveButton("تسجيل الدخول") { _, _ -> signIn(activity) }
+            .setPositiveButton("تسجيل الدخول") { _, _ -> onSignIn() }
             .setNegativeButton("متابعة كزائر", null)
             .show()
     }

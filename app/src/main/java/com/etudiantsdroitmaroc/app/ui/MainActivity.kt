@@ -30,6 +30,47 @@ class MainActivity : AppCompatActivity() {
     private var currentTabId = R.id.homeFragment
     /** وضع الزائر: المحتوى مفتوح، والمنتدى والدردشة والأصدقاء مسدودين حتى يسجل الدخول */
     private var isGuest = false
+    /** التاب المسدود اللي طلبو الزائر: من بعد تسجيل الدخول كنحلوه هو بالضبط */
+    private var pendingGatedTabId: Int = 0
+    private lateinit var authRepository: com.etudiantsdroitmaroc.app.data.remote.AuthRepository
+
+    /** تسجيل الدخول بحساب Google من داخل ديالوغ الباب المسدود، بلا ما ندوزو لصفحة الدخول */
+    private val googleSignInLauncher = registerForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        val task = com.google.android.gms.auth.api.signin.GoogleSignIn
+            .getSignedInAccountFromIntent(result.data)
+        try {
+            val account = task.getResult(com.google.android.gms.common.api.ApiException::class.java)
+            lifecycleScope.launch {
+                val signInResult = authRepository.firebaseAuthWithGoogle(account)
+                if (signInResult.isSuccess) {
+                    com.etudiantsdroitmaroc.app.utils.GuestMode.leave(this@MainActivity)
+                    isGuest = false
+                    val target = pendingGatedTabId
+                    pendingGatedTabId = 0
+                    if (target != 0) {
+                        // كيدوز من نفس المستمع: هاد المرة ماشي زائر، فالتاب كيتحل
+                        bottomNav.selectedItemId = target
+                    }
+                } else {
+                    val err = signInResult.exceptionOrNull()
+                    val msg = if (err != null) com.etudiantsdroitmaroc.app.utils.ErrorUtils.friendly(err)
+                    else "تعذر تسجيل الدخول، عاود المحاولة"
+                    android.widget.Toast.makeText(this@MainActivity, msg, android.widget.Toast.LENGTH_LONG).show()
+                }
+            }
+        } catch (e: com.google.android.gms.common.api.ApiException) {
+            // 12501 = المستخدم سد النافذة بنفسو، ما كنبينوش ليه خطأ
+            if (e.statusCode != com.google.android.gms.auth.api.signin.GoogleSignInStatusCodes.SIGN_IN_CANCELLED) {
+                android.widget.Toast.makeText(
+                    this@MainActivity,
+                    "تعذر الدخول بحساب Google، عاود المحاولة (${e.statusCode})",
+                    android.widget.Toast.LENGTH_LONG
+                ).show()
+            }
+        }
+    }
 
     private val notificationPermissionLauncher =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { /* ماشي مشكل إلا رفض */ }
@@ -42,6 +83,7 @@ class MainActivity : AppCompatActivity() {
         if (com.etudiantsdroitmaroc.app.utils.GuestMode.isSignedIn()) {
             com.etudiantsdroitmaroc.app.utils.GuestMode.leave(this)
         }
+        authRepository = com.etudiantsdroitmaroc.app.data.remote.AuthRepository(this)
         isGuest = com.etudiantsdroitmaroc.app.utils.GuestMode.isGuest(this)
 
         bottomNav = findViewById(R.id.bottom_nav)
@@ -57,8 +99,12 @@ class MainActivity : AppCompatActivity() {
         bottomNav.selectedItemId = currentTabId
         bottomNav.setOnItemSelectedListener { item ->
             if (isGuest && isGatedTab(item.itemId)) {
-                // تاب مسدود على الزائر: ما كنتحلوهش، وكنبينو الباب ديال الدخول
-                com.etudiantsdroitmaroc.app.utils.GuestMode.promptSignIn(this, gatedTabName(item.itemId))
+                // تاب مسدود على الزائر: ما كنتحلوهش، وكنبينو الباب ديال الدخول.
+                // الزر كيحل نافذة Google هنا، ومن بعد النجاح كنحلو نفس التاب.
+                pendingGatedTabId = item.itemId
+                com.etudiantsdroitmaroc.app.utils.GuestMode.promptSignIn(this) {
+                    googleSignInLauncher.launch(authRepository.getGoogleSignInIntent())
+                }
                 false
             } else {
                 switchToTab(item.itemId)
@@ -163,11 +209,6 @@ class MainActivity : AppCompatActivity() {
     private fun isGatedTab(id: Int): Boolean =
         id == R.id.forumFragment || id == R.id.friendsFragment || id == R.id.chatListFragment
 
-    private fun gatedTabName(id: Int): String = when (id) {
-        R.id.forumFragment -> "المنتدى"
-        R.id.friendsFragment -> "الأصدقاء"
-        else -> "الدردشة"
-    }
 
     private fun tagFor(id: Int) = "tab_$id"
 
