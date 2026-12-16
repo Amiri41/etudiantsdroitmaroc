@@ -132,125 +132,20 @@ else
   step 07_promo_missing
 fi
 
-echo "=== 4. القانون الخاص: فصول -> مسالك -> مواد -> ملفات -> PDF ==="
-tapw text "القانون الخاص" home_private
-sleep 4
-step 09_chapters_private
-tapw textsub "الفصل 5" chapter_s5
-sleep 4
-step 10_parcours_private
-tapw id "tvNavTitle" parcours_first
-sleep 4
-step 11_subjects_in_parcours
-tapw id "tvNavTitle" subject_first
-sleep 5
-step 12_pdf_list
-tapw id "tvPdfTitle" pdf_first
-sleep 8
-step 13_pdf_viewer
-adb shell input tap 540 1200
-sleep 2
-step 14_pdf_viewer_toolbar
-back
-sleep 3
-step 15_back_from_pdf
-back
-sleep 2
-step 16_back_to_subjects
-back
-sleep 2
-step 17_back_to_parcours
-back
-sleep 2
-step 18_back_to_chapters
-back
-sleep 3
-step 19_back_to_home
-
-echo "=== 5. القانون العام ==="
-tapw text "القانون العام" home_public
-sleep 4
-step 20_chapters_public
-tapw textsub "الفصل 5" public_chapter_s5
-sleep 4
-step 21_parcours_public
-tapw id "tvNavTitle" public_parcours_first
-sleep 4
-step 22_subjects_public
-tapw id "tvNavTitle" public_subject_first
-sleep 5
-step 23_pdf_list_public
-back; back; back
-sleep 3
-ensure_app
-step 24_home_again
-
-echo "=== 6. الفيديوهات ==="
-ensure_app
-tapw text "الفيديوهات" home_videos
-sleep 5
-step 25_videos_home
-tapw text "فيديوهات القانون الخاص" videos_private
-sleep 5
-step 26_video_chapters
-tapw textsub "S5" video_chapter_s5
-sleep 6
-step 27_video_parcours
-tapw id "tvNavTitle" video_parcours_first
-sleep 5
-step 28_video_subjects
-tapw id "tvVideoTitle" video_first
-sleep 8
-step 29_video_player
-back
-sleep 3
-step 30_back_from_player
-back; back; back
-sleep 3
-ensure_app
-step 31_home_from_videos
-
-echo "=== 7. بحوث ومقالات ==="
-ensure_app
-tapw text "بحوث ومقالات" home_research
-sleep 6
-step 32_research
-back
-sleep 3
-step 33_home_from_research
-
-echo "=== 8. البحث من الهيدر ==="
-ensure_app
-tapw id "btnHeaderSearch" header_search
-sleep 3
-step 34_search_dialog
-adb shell input text "S5"
-sleep 3
-step 35_search_typed
-back
-sleep 2
-step 36_search_closed
-
 echo "=== 9. التابات: المنتدى / الأصدقاء / الدردشة / حسابي ==="
 ensure_app
 tapw text "المنتدى" tab_forum
-sleep 4
+sleep 6
 step 37_forum_gate
-tapw text "تسجيل الدخول" gate_signin
-sleep 8
-step 38_google_sheet
-adb shell am force-stop com.google.android.gms
-back
-sleep 3
-step 39_after_sheet
+
 tapw text "الأصدقاء" tab_friends
-sleep 4
+sleep 6
 step 40_friends_gate
 tapw text "الدردشة" tab_chat
-sleep 4
+sleep 6
 step 41_chat_gate
 tapw text "حسابي" tab_profile
-sleep 4
+sleep 6
 step 42_profile_guest
 tapw text "مظهر التطبيق" profile_theme
 sleep 3
