@@ -115,6 +115,32 @@ adb shell dumpsys activity activities | grep -E "ResumedActivity|mResumedActivit
 # باقي الشاشات (المواد/الملفات/الـPDF) ما كيتفتحوش بـam start: ماشي exported.
 # خاصهم تابات من داخل الواجهة، وهادشي للجولة الجاية.
 
+echo "=== videos: S5 parcours split ==="
+adb shell am start -W -n "$PKG/.ui.SplashActivity"
+sleep 10
+step 06_home_again
+tapw "الفيديوهات" "" 07a_videos_button
+sleep 3
+if ! has "فيديوهات القانون الخاص" ""; then
+  adb shell input swipe 540 1650 540 800 260
+  sleep 2
+  tapw "الفيديوهات" "" 07b_videos_button
+  sleep 3
+fi
+step 07_videos_sections
+tapw "فيديوهات القانون الخاص" "" 08a_videos_private
+sleep 5
+step 08_video_chapters
+tapw "الفصل : S5" "" 09a_video_chapter_s5
+sleep 8
+step 09_video_parcours_s5
+tapw "الدراسات المدنية والتحولات الاقتصادية" "" 10a_parcours_pick
+sleep 5
+step 10_video_subjects_in_parcours
+tapw "وحدات أخرى (1)" "" 11a_other_units
+sleep 3
+step 11_video_other_units
+
 adb logcat -d -t 800 > ui-shots/logcat.txt
 echo "=== walkthrough done ==="
 exit 0
