@@ -232,3 +232,5 @@ for f in $(adb shell ls /sdcard/vid_*.mp4 2>/dev/null | tr -d '\r'); do
 done
 ls -la ui-video ui-shots | head -40
 exit 0
+
+# walk after the rules deploy (1.3.216)
