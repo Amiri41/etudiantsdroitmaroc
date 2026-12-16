@@ -58,6 +58,10 @@ adb shell settings put system screen_off_timeout 1800000
 adb shell svc power stayon true
 adb shell input keyevent KEYCODE_WAKEUP
 adb shell wm dismiss-keyguard
+# ديالوغ "Pixel Launcher isn't responding" كيغطي الشاشة وكياكل التابات: كنطفيو اللانشر
+adb shell am force-stop com.google.android.apps.nexuslauncher
+adb shell input keyevent KEYCODE_BACK
+sleep 2
 
 shot() { adb exec-out screencap -p > "ui-shots/$1.png"; }
 dump() {
@@ -106,23 +110,8 @@ sleep 8
 step 05_google_sheet
 adb shell dumpsys activity activities | grep -E "ResumedActivity|mResumedActivity" > ui-shots/05_activity.txt 2>/dev/null
 
-echo "=== index-driven lists and a PDF in the same guest session ==="
-SUBJ=$(python3 /tmp/indexpick.py subject)
-SID=$(echo "$SUBJ" | cut -f1)
-SNAME=$(echo "$SUBJ" | cut -f2)
-adb shell am start -W -n "$PKG/.ui.home.SectionActivity" --es section bachelor
-sleep 6
-step 06_section_list
-adb shell am start -W -n "$PKG/.ui.subject.SubjectDetailActivity" --es subjectId "$SID" --es subjectName "$SNAME"
-sleep 7
-step 07_subject_files
-PDF=$(python3 /tmp/indexpick.py pdf)
-PURL=$(echo "$PDF" | cut -f4)
-PTITLE=$(echo "$PDF" | cut -f3)
-adb shell am start -W -n "$PKG/.ui.pdf.PdfViewerActivity" --es remoteUrl "$PURL" --es title "$PTITLE"
-sleep 15
-step 08_pdf_viewer
-adb shell dumpsys activity activities | grep -E "ResumedActivity|mResumedActivity" > ui-shots/08_activity.txt 2>/dev/null
+# باقي الشاشات (المواد/الملفات/الـPDF) ما كيتفتحوش بـam start: ماشي exported.
+# خاصهم تابات من داخل الواجهة، وهادشي للجولة الجاية.
 
 adb logcat -d -t 800 > ui-shots/logcat.txt
 echo "=== walkthrough done ==="
