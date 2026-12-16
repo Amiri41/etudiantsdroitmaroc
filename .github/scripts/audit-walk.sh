@@ -112,7 +112,7 @@ sleep 7
 step 06_home_guest
 
 echo "=== 3. promo card ==="
-if has id "promoCard"; then
+if has id "btnPromoClose"; then
   step 07_promo_card
   tapw id "btnPromoClose" promo_close
   sleep 2
@@ -125,7 +125,7 @@ echo "=== 4. القانون الخاص: فصول -> مسالك -> مواد -> م
 tapw text "القانون الخاص" home_private
 sleep 4
 step 09_chapters_private
-tapw textsub "S5" chapter_s5
+tapw textsub "الفصل 5" chapter_s5
 sleep 4
 step 10_parcours_private
 tapw id "tvNavTitle" parcours_first
@@ -160,7 +160,7 @@ echo "=== 5. القانون العام ==="
 tapw text "القانون العام" home_public
 sleep 4
 step 20_chapters_public
-tapw textsub "S5" public_chapter_s5
+tapw textsub "الفصل 5" public_chapter_s5
 sleep 4
 step 21_parcours_public
 tapw id "tvNavTitle" public_parcours_first
