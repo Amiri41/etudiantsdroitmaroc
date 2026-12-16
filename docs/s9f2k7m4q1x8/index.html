@@ -1205,6 +1205,10 @@ function videoParcoursOf(vs) {
   return (vs.parcoursIds || []).map(id => parcoursById(id)).filter(Boolean);
 }
 function videoParcoursSuffix(vs) {
+  // غير إلا كان الفصل فيه مسالك (S5/S6): وإلا ما كنزيدو حتى حاجة
+  const chapter = (CACHE.videoChapters || []).find(c => c.id === vs.chapterId) || null;
+  const pdfCh = pdfChapterOfVideo(chapter);
+  if (!pdfCh || !parcoursOf(pdfCh.id).length) return "";
   const names = videoParcoursOf(vs).map(p => p.name);
   return names.length ? " · " + names.join(" · ") : " · وحدات أخرى";
 }
