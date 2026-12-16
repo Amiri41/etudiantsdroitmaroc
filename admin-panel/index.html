@@ -2238,6 +2238,8 @@ async function renderUi(view) {
   chk("groupsAdEnabled", "إعلان فالمجموعات", false);
   chk("homeAnimEnabled", "حركة فالصفحة الرئيسية", true);
   num("gapMinutes", "الفاصل الأدنى بين إعلانين (دقائق)", 4, "من 1 حتى 60");
+  num("interstitialIntervalMinutes", "المدة قبل ما يولي إعلان الشاشة الكاملة مستحق (دقائق)", 8, "من 1 حتى 120");
+  num("interstitialMaxPerDay", "أقصى عدد إعلانات الشاشة الكاملة فاليوم", 10, "من 1 حتى 50");
   num("everyN", "كل كم خرجة من ملف/فيديو يبان إعلان", 3, "من 1 حتى 20");
   num("skipSessions", "جلسات بلا إعلان للمستخدم الجديد", 2, "من 0 حتى 20");
   num("postsBetweenAds", "كل كم منشور يبان إعلان", 10, "من 3 حتى 50");
@@ -2264,6 +2266,8 @@ async function renderUi(view) {
         groupsAdEnabled: $("ads_groupsAdEnabled").checked,
         homeAnimEnabled: $("ads_homeAnimEnabled").checked,
         gapMinutes: numOr("gapMinutes", 4, 1, 60),
+        interstitialIntervalMinutes: numOr("interstitialIntervalMinutes", 8, 1, 120),
+        interstitialMaxPerDay: numOr("interstitialMaxPerDay", 10, 1, 50),
         everyN: numOr("everyN", 3, 1, 20),
         skipSessions: numOr("skipSessions", 2, 0, 20),
         postsBetweenAds: numOr("postsBetweenAds", 10, 3, 50),
