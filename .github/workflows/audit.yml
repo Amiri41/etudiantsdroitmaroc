@@ -43,8 +43,8 @@ jobs:
       - name: Pass the YouTube API key (secret) to Gradle
         run: echo "YOUTUBE_API_KEY=${{ secrets.YOUTUBE_API_KEY }}" >> gradle.properties
 
-      - name: Build debug APK
-        run: gradle assembleDebug --stacktrace
+      - name: Build debug APK (test ad units)
+        run: gradle assembleDebug --stacktrace -PtestAds=true
 
       - name: Enable KVM
         run: |
