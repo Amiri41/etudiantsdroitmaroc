@@ -7,6 +7,7 @@ import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
+import com.etudiantsdroitmaroc.app.data.library.LibraryIndexStore
 import com.etudiantsdroitmaroc.app.data.model.Subject
 import com.etudiantsdroitmaroc.app.data.remote.ChaptersRepository
 import com.etudiantsdroitmaroc.app.databinding.ActivitySectionBinding
@@ -24,7 +25,10 @@ import kotlinx.coroutines.tasks.await
 
 /**
  * قانون خاص / عام: المستوى 1 = الفصول (أزرار عمودية)، المستوى 2 (chapterId) = المواد (أزرار عمودية)،
- * والمادة كتفتح قائمة بطاقات PDF. كل مستوى كيتعرض من الكاش أولا ومن بعد من السيرفر.
+ * والمادة كتفتح قائمة بطاقات PDF.
+ *
+ * اللائحة كتقرا من فهرس المكتبة المحلي (بلا حتى قراية فـ Firestore).
+ * Firestore كيتستعمل غير كاحتياط إلا ماكانش الفهرس أبدا (أول تشغيل بلا انترنت).
  */
 class SectionActivity : AppCompatActivity() {
 
@@ -55,7 +59,8 @@ class SectionActivity : AppCompatActivity() {
 
     private fun onItemClick(item: NavItem) {
         if (chapterId == null) {
-            startActivity(Intent(this, SectionActivity::class.java)
+            // الفصل ← المسالك (وإلا ما كانش مسلك، مواد الفصل مباشرة) ← المواد
+            startActivity(Intent(this, ParcoursActivity::class.java)
                 .putExtra("section", section)
                 .putExtra("chapterId", item.id)
                 .putExtra("title", item.title))
@@ -68,6 +73,25 @@ class SectionActivity : AppCompatActivity() {
 
     private fun load() {
         lifecycleScope.launch {
+            // 1) الفهرس المحلي: صفر قراية فـ Firestore
+            val index = try {
+                LibraryIndexStore.getOrFetch(this@SectionActivity)
+            } catch (e: Exception) {
+                if (e is CancellationException) throw e
+                null
+            }
+            if (index != null) {
+                val cid = chapterId
+                val items = if (cid == null) {
+                    index.chaptersForSection(section).map { NavItem(it.id, it.name) }
+                } else {
+                    index.subjectsForChapter(cid, section).map { NavItem(it.id, it.name) }
+                }
+                show(items)
+                return@launch
+            }
+
+            // 2) احتياط فقط: ماكانش الفهرس نهائيا (تثبيت جديد بلا انترنت)
             var shown = false
             try {
                 shown = fetchAndRender(Source.CACHE)
@@ -81,6 +105,13 @@ class SectionActivity : AppCompatActivity() {
                 if (!shown) Toast.makeText(this@SectionActivity, ErrorUtils.friendly(e), Toast.LENGTH_SHORT).show()
             }
         }
+    }
+
+    private fun show(items: List<NavItem>) {
+        if (items == lastItems) return
+        lastItems = items
+        adapter.submitList(items)
+        binding.tvEmptySubjects.visibility = if (items.isEmpty()) View.VISIBLE else View.GONE
     }
 
     private suspend fun fetchAndRender(source: Source): Boolean {
@@ -97,10 +128,7 @@ class SectionActivity : AppCompatActivity() {
                 .map { NavItem(it.id, it.name) }
         }
         if (source == Source.CACHE && items.isEmpty()) return false
-        if (items == lastItems) return true
-        lastItems = items
-        adapter.submitList(items)
-        binding.tvEmptySubjects.visibility = if (items.isEmpty()) View.VISIBLE else View.GONE
+        show(items)
         return true
     }
 }
