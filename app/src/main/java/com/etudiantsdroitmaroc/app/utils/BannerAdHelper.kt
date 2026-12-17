@@ -17,8 +17,13 @@ object BannerAdHelper {
 
     private const val MAX_RETRIES = 3
     private const val CONSENT_WAIT_SECONDS = 12
+    private const val TAG_AD_VIEW = "banner_ad_view"
 
     fun attach(context: Context, container: FrameLayout) {
+        // البانر ديجا محمّل فهاد الكونتينر؟ ما كنعاودوش الطلب.
+        // قبل، كل مرة كتتصدر فيها الشاشة ولا يتبدل تاب كانت كتتصيفط طلب جديدة وكيبقى
+        // الـ AdView القديم حي فـ الذاكرة (4.2 طلبات لكل إعلان كيبان فـ AdMob).
+        if (container.findViewWithTag<AdView>(TAG_AD_VIEW) != null) return
         container.removeAllViews()
         // الإعلانات كيتحكمو فيها من لوحة التحكم: إلا كان البانر مطفي ما كنحملو حتى حاجة
         if (!AdsConfig.bannerEnabled(context)) {
@@ -35,6 +40,7 @@ object BannerAdHelper {
             load(context, container, 0)
             return
         }
+        if (!container.isAttachedToWindow && waited > 0) return
         if (waited >= CONSENT_WAIT_SECONDS) {
             container.visibility = View.GONE
             AdDiag.log(context, "ad_skip", "banner_no_consent")
@@ -51,7 +57,9 @@ object BannerAdHelper {
     }
 
     private fun load(context: Context, container: FrameLayout, attempt: Int) {
+        if (!container.isAttachedToWindow && attempt > 0) return
         val adView = AdView(context)
+        adView.tag = TAG_AD_VIEW
         adView.adUnitId = AdsConfig.bannerUnitId(context)
         adView.setAdSize(
             AdSize.getCurrentOrientationAnchoredAdaptiveBannerAdSize(context, adWidthDp(context, container))
@@ -86,6 +94,7 @@ object BannerAdHelper {
                 AdDiag.log(context, "ad_fail", "banner", error.code, error.message)
                 if (attempt < MAX_RETRIES) {
                     container.postDelayed({
+                        if (!container.isAttachedToWindow) return@postDelayed
                         container.removeAllViews()
                         load(context, container, attempt + 1)
                     }, 3000L * (attempt + 1))
@@ -96,6 +105,15 @@ object BannerAdHelper {
             }
         }
         container.addView(adView)
+        // ملي تخرج الشاشة: نحبسو ونمسحو الـ AdView بدل ما يبقى حي
+        container.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
+            override fun onViewAttachedToWindow(v: View) = Unit
+            override fun onViewDetachedFromWindow(v: View) {
+                container.removeOnAttachStateChangeListener(this)
+                adView.destroy()
+                container.removeAllViews()
+            }
+        })
         adView.loadAd(AdRequest.Builder().build())
     }
 }

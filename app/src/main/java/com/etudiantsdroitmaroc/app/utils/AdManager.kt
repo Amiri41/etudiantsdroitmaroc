@@ -50,6 +50,7 @@ object AdManager {
     private const val APP_OPEN_ENABLED = false
 
     private var minGapMs = 4 * 60 * 1000L
+    private const val KEY_LAST_SHOWN_MS = "interstitial_last_shown_ms"
     private const val MAX_RETRIES = 3
     private const val PENDING_SHOW_TIMEOUT_MS = 12_000L
 
@@ -58,9 +59,22 @@ object AdManager {
         pendingShowCallback = null
     }
 
-    private fun cooldownPassed(): Boolean {
-        val last = lastInterstitialShownAt
-        return last == 0L || SystemClock.elapsedRealtime() - last >= minGapMs
+    /**
+     * الفاصل بين إعلانين: كنقارنو بتوقيت حقيقي مخزّن فـ SharedPreferences، حيت
+     * lastInterstitialShownAt كان فـ الذاكرة وكيتبدل كل مرة يتفتح التطبيق،
+     * يعني الفاصل ديال 4 دقايق كان كيبدا من الصفر فكل تشغيل.
+     */
+    private fun cooldownPassed(context: Context? = null): Boolean {
+        val ctx = context ?: pendingShowActivity?.get() ?: return lastInterstitialShownAt == 0L
+        val last = ctx.getSharedPreferences("ad_prefs", Context.MODE_PRIVATE)
+            .getLong(KEY_LAST_SHOWN_MS, 0L)
+        return last == 0L || System.currentTimeMillis() - last >= minGapMs
+    }
+
+    private fun markShown(context: Context) {
+        context.getSharedPreferences("ad_prefs", Context.MODE_PRIVATE).edit()
+            .putLong(KEY_LAST_SHOWN_MS, System.currentTimeMillis()).apply()
+        lastInterstitialShownAt = SystemClock.elapsedRealtime()
     }
 
     fun loadInterstitial(context: Context) {
@@ -115,7 +129,7 @@ object AdManager {
         ad.fullScreenContentCallback = object : FullScreenContentCallback() {
             override fun onAdDismissedFullScreenContent() {
                 interstitialAd = null
-                lastInterstitialShownAt = SystemClock.elapsedRealtime()
+                markShown(activity)
                 loadInterstitial(activity)
                 onDismissed()
             }
@@ -140,7 +154,7 @@ object AdManager {
         val skipSessions = prefs.getInt("skip_sessions", 2).coerceIn(0, 20)
         val enabled = prefs.getBoolean("interstitial_on", true)
         minGapMs = gapMin * 60 * 1000L
-        if (!enabled || sessions <= skipSessions || exits % everyN != 0 || !cooldownPassed()) {
+        if (!enabled || sessions <= skipSessions || exits % everyN != 0 || !cooldownPassed(activity)) {
             if (interstitialAd == null) loadInterstitial(activity)
             onDismissed()
             return
@@ -158,7 +172,7 @@ object AdManager {
         val enabled = prefs.getBoolean("interstitial_on", true)
         minGapMs = prefs.getInt("gap_min", 4).coerceIn(1, 60) * 60 * 1000L
         val ad = interstitialAd
-        if (!enabled || ad == null || !cooldownPassed()) {
+        if (!enabled || ad == null || !cooldownPassed(activity)) {
             if (ad == null) loadInterstitial(activity)
             return false
         }
@@ -168,7 +182,7 @@ object AdManager {
 
     /** كتستعمل من PeriodicAdManager: بلا شرط العدد، ولكن بنفس شرط الدقيقتين */
     fun showInterstitialForced(activity: Activity, onDismissed: () -> Unit = {}) {
-        if (!cooldownPassed()) {
+        if (!cooldownPassed(activity)) {
             onDismissed()
             return
         }

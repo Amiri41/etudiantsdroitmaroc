@@ -129,7 +129,10 @@ class VideoPlayerActivity : AppCompatActivity() {
                     exitFullscreen()
                 } else {
                     isEnabled = false
-                    onBackPressedDispatcher.onBackPressed()
+                    // نفس مسار زر الرجوع فالشريط: الرجوع ديال النظام كان كيسد بلا إعلان
+                    com.etudiantsdroitmaroc.app.utils.AdManager.showInterstitialIfReady(this@VideoPlayerActivity) {
+                        onBackPressedDispatcher.onBackPressed()
+                    }
                 }
             }
         })
