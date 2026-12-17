@@ -2613,6 +2613,74 @@ async function renderPromo(view) {
   view.appendChild(card);
 }
 
+/* ---------------- مراجعة البلاغ: كلشي فبلاصة وحدة ---------------- */
+async function openReportReview(r, labels) {
+  const gm = /^forum_groups\/([^/]+)/.exec(r.targetPath || "");
+  const groupId = (gm && gm[1]) || (r.targetType === "group" ? (r.targetId || "") : "");
+  openSheet("مراجعة الإبلاغ", body => {
+    const line = (parent, k, v) => {
+      const row = el("div");
+      row.style.cssText = "display:flex;gap:8px;padding:4px 0;font-size:13.5px;line-height:1.7";
+      const kk = el("div", "muted", k);
+      kk.style.minWidth = "104px";
+      kk.style.flex = "0 0 auto";
+      row.appendChild(kk);
+      const vv = el("div", null, v);
+      vv.style.flex = "1 1 auto";
+      row.appendChild(vv);
+      parent.appendChild(row);
+    };
+    line(body, "المُبلِغ", r.reporterName || "—");
+    line(body, "صاحب المحتوى", r.targetOwnerName || "—");
+    line(body, "نوع البلاغ", (labels[r.targetType] || r.targetType || "—"));
+    line(body, "السبب", r.reason || "—");
+    line(body, "التفاصيل", r.extraDetails || "—");
+    line(body, "متى", dateStr(r.createdAt));
+    if (!groupId) return;
+    const head = el("div", "muted", "المجموعة اللي عليها البلاغ:");
+    head.style.marginTop = "12px";
+    body.appendChild(head);
+    const gBox = el("div");
+    gBox.style.cssText = "border:1px solid #E3E7F0;border-radius:12px;padding:10px;margin-top:6px";
+    body.appendChild(gBox);
+    gBox.appendChild(el("div", "muted", "جاري التحميل…"));
+    (async () => {
+      let g = { __id: groupId, name: "" };
+      try {
+        const d = await db.collection("forum_groups").doc(groupId).get();
+        countOne();
+        if (d.exists) g = Object.assign({ __id: groupId }, d.data() || {});
+      } catch (e) {}
+      clear(gBox);
+      line(gBox, "الاسم", g.name || "ما لقيناش المجموعة (يمكن تمسحت)");
+      line(gBox, "الوصف", g.description || "—");
+      line(gBox, "الأعضاء", String((g.memberUids || []).length));
+      line(gBox, "اللي خلقها", g.creatorName || g.creatorUid || "—");
+      line(gBox, "تاريخ الإنشاء", dateStr(g.createdAt));
+      const mp = /^forum_groups\/[^/]+\/messages\/([^/]+)$/.exec(r.targetPath || "");
+      if (mp) {
+        try {
+          const m = await db.collection("forum_groups").doc(groupId).collection("messages").doc(mp[1]).get();
+          countOne();
+          if (m.exists) {
+            const md = m.data() || {};
+            line(gBox, "الرسالة المبلّغ عنها", (md.text || "[بلا نص]").slice(0, 400));
+            line(gBox, "كاتبها", md.senderName || md.senderUid || "—");
+          } else {
+            line(gBox, "الرسالة المبلّغ عنها", "ما بقاتش (تمسحت)");
+          }
+        } catch (e) { line(gBox, "الرسالة المبلّغ عنها", "ما قدرناش نقراوها"); }
+      }
+      if (g.name) {
+        const del = el("button", "btn mini danger", "حذف المجموعة");
+        del.style.marginTop = "10px";
+        del.onclick = () => groupDeleteSheet(g, () => go("reports"));
+        gBox.appendChild(del);
+      }
+    })();
+  }, null);
+}
+
 /* ---------------- الإبلاغات ---------------- */
 async function renderReports(view) {
   setCrumb([{ label: "الإبلاغات" }]);
@@ -2663,22 +2731,10 @@ async function renderReports(view) {
       };
       acts.appendChild(b);
     }
-    /* بلاغ على حاجة داخل مجموعة: من هنا كتقدر تمسح المجموعة كاملة بلا ما تقلب عليها. */
-    const gm = /^forum_groups\/([^/]+)/.exec(r.targetPath || "");
-    if (gm) {
-      const gid = gm[1];
-      const gdel = el("button", "btn mini danger", "حذف المجموعة");
-      gdel.onclick = async () => {
-        let g = { __id: gid, name: "" };
-        try {
-          const d = await db.collection("forum_groups").doc(gid).get();
-          countOne();
-          if (d.exists) g = Object.assign({ __id: gid }, d.data() || {});
-        } catch (e) {}
-        groupDeleteSheet(g, () => go("reports"));
-      };
-      acts.appendChild(gdel);
-    }
+    /* مراجعة: كتبان كلشي على البلاغ، ومنها كتقدر تمسح المجموعة. */
+    const rev = el("button", "btn mini", "مراجعة");
+    rev.onclick = () => openReportReview(r, labels);
+    acts.appendChild(rev);
     if (r.targetOwnerUid) {
       const ban = el("button", "btn mini danger", "إيقاف المستعمل");
       ban.onclick = async () => {
