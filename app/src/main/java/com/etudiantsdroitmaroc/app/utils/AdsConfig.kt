@@ -29,6 +29,44 @@ object AdsConfig {
 
     fun bannerEnabled(c: Context): Boolean = prefs(c).getBoolean("banner_on", true)
 
+    /**
+     * واش البانر مسموح فهاد الشاشة بالضبط (لوحة التحكم: bannerHome/bannerFiles/bannerForum/bannerAccount).
+     * أي شاشة ما عرفناهاش كتبقى مسموحة، والماستر banner_on كيغلب على الكل.
+     */
+    fun bannerOn(c: Context, screen: String): Boolean {
+        if (!bannerEnabled(c)) return false
+        val key = when (screen) {
+            SCREEN_HOME -> "banner_home"
+            SCREEN_FILES -> "banner_files"
+            SCREEN_FORUM -> "banner_forum"
+            SCREEN_ACCOUNT -> "banner_account"
+            else -> return true
+        }
+        return prefs(c).getBoolean(key, true)
+    }
+
+    /** مفاتيح الشاشات: نفس التقسيم اللي فلوحة التحكم */
+    const val SCREEN_HOME = "home"
+    const val SCREEN_FILES = "files"
+    const val SCREEN_FORUM = "forum"
+    const val SCREEN_ACCOUNT = "account"
+
+    /** الإعلان بمكافأة: تشغيل/توقيف + شحال من تحميل قبل ما يبدا يبان */
+    fun rewardedEnabled(c: Context): Boolean = prefs(c).getBoolean("rewarded_on", true)
+
+    fun rewardedAfterDownloads(c: Context): Int =
+        prefs(c).getInt("rewarded_after", 0).coerceIn(0, 50)
+
+    fun downloadsCount(c: Context): Int = prefs(c).getInt("downloads_count", 0)
+
+    fun noteDownload(c: Context) {
+        prefs(c).edit().putInt("downloads_count", downloadsCount(c) + 1).apply()
+    }
+
+    /** الإعلان بمكافأة كيبان غير إلا كان مفعّل والمستخدم وصل للحد اللي حط الأدمين */
+    fun shouldOfferRewarded(c: Context): Boolean =
+        rewardedEnabled(c) && downloadsCount(c) >= rewardedAfterDownloads(c)
+
     /** تشغيل/توقيف إعلان الشاشة الكاملة من لوحة التحكم */
     fun interstitialEnabled(c: Context): Boolean = prefs(c).getBoolean("interstitial_on", true)
 
@@ -133,6 +171,12 @@ object AdsConfig {
                         d.getLong("interstitialIntervalMinutes")?.let { e.putInt("interstitial_interval_min", it.toInt()) }
                         d.getLong("interstitialMaxPerDay")?.let { e.putInt("interstitial_max_per_day", it.toInt()) }
                         d.getBoolean("bannerEnabled")?.let { e.putBoolean("banner_on", it) }
+                        d.getBoolean("bannerHome")?.let { e.putBoolean("banner_home", it) }
+                        d.getBoolean("bannerFiles")?.let { e.putBoolean("banner_files", it) }
+                        d.getBoolean("bannerForum")?.let { e.putBoolean("banner_forum", it) }
+                        d.getBoolean("bannerAccount")?.let { e.putBoolean("banner_account", it) }
+                        d.getBoolean("rewardedEnabled")?.let { e.putBoolean("rewarded_on", it) }
+                        d.getLong("rewardedAfterDownloads")?.let { e.putInt("rewarded_after", it.toInt()) }
                         d.getBoolean("feedAdEnabled")?.let { e.putBoolean("feed_ad_on", it) }
                         d.getBoolean("groupsAdEnabled")?.let { e.putBoolean("groups_ad_on", it) }
                         d.getLong("postsBetweenAds")?.let { e.putInt("posts_between_ads", it.toInt()) }

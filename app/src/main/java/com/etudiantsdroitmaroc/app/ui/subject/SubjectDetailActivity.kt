@@ -66,7 +66,7 @@ class SubjectDetailActivity : AppCompatActivity() {
         setContentView(binding.root)
 
         subjectId = intent.getStringExtra("subjectId")
-        com.etudiantsdroitmaroc.app.utils.BannerAdHelper.attach(this, binding.bannerAdContainer)
+        com.etudiantsdroitmaroc.app.utils.BannerAdHelper.attach(this, binding.bannerAdContainer, AdsConfig.SCREEN_FILES)
         section = intent.getStringExtra("section")
         if (subjectId == null && section == null) {
             finish()
@@ -306,6 +306,8 @@ class SubjectDetailActivity : AppCompatActivity() {
 
     private fun downloadPdf(pdf: PdfDocument) {
         if (pdf.linkOnly) { openPdf(pdf); return }
+        // لوحة التحكم: الإعلان بمكافأة يقدر يتوقف، ولا يبدا غير من بعد عدد تحميلات حددو الأدمين
+        if (!AdsConfig.shouldOfferRewarded(this)) { doDownloadPdf(pdf); return }
         com.etudiantsdroitmaroc.app.ui.common.AppDialog.Builder(this)
             .setTitle("تحميل الملف")
             .setMessage("شوف إعلان قصير باش تحمل هاد الملف وتقدر تقراه بلا أنترنت")
@@ -333,6 +335,7 @@ class SubjectDetailActivity : AppCompatActivity() {
             downloadingIds.remove(pdf.id)
             progressById.remove(pdf.id)
             if (result.isSuccess) {
+                AdsConfig.noteDownload(this@SubjectDetailActivity)
                 downloadedIds.add(pdf.id)
                 render()
                 Toast.makeText(this@SubjectDetailActivity, "تم التحميل ✅", Toast.LENGTH_SHORT).show()

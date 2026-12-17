@@ -1,5 +1,6 @@
 package com.etudiantsdroitmaroc.app.ui.forum
 
+import com.etudiantsdroitmaroc.app.utils.AdsConfig
 import android.app.AlertDialog
 import android.content.Intent
 import android.net.Uri
@@ -152,7 +153,7 @@ class ForumFragment : Fragment() {
         setupComposerAndChips()
         loadGroups()
 
-        com.etudiantsdroitmaroc.app.utils.BannerAdHelper.attach(requireContext(), binding.bannerAdContainer)
+        com.etudiantsdroitmaroc.app.utils.BannerAdHelper.attach(requireContext(), binding.bannerAdContainer, AdsConfig.SCREEN_FORUM)
 
         loadPosts()
     }

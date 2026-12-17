@@ -1,5 +1,6 @@
 package com.etudiantsdroitmaroc.app.ui.videos
 
+import com.etudiantsdroitmaroc.app.utils.AdsConfig
 import android.content.Intent
 import android.os.Bundle
 import android.view.View
@@ -91,7 +92,7 @@ class VideoParcoursActivity : AppCompatActivity() {
             override fun handleOnBackPressed() { goUp() }
         })
 
-        BannerAdHelper.attach(this, binding.bannerAdContainer)
+        BannerAdHelper.attach(this, binding.bannerAdContainer, AdsConfig.SCREEN_FILES)
         adapter = NavButtonAdapter { onItemClick(it) }
         binding.rvItems.layoutManager = LinearLayoutManager(this)
         binding.rvItems.adapter = adapter

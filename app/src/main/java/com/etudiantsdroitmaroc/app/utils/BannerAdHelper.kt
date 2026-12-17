@@ -19,14 +19,14 @@ object BannerAdHelper {
     private const val CONSENT_WAIT_SECONDS = 12
     private const val TAG_AD_VIEW = "banner_ad_view"
 
-    fun attach(context: Context, container: FrameLayout) {
+    fun attach(context: Context, container: FrameLayout, screen: String = "") {
         // البانر ديجا محمّل فهاد الكونتينر؟ ما كنعاودوش الطلب.
         // قبل، كل مرة كتتصدر فيها الشاشة ولا يتبدل تاب كانت كتتصيفط طلب جديدة وكيبقى
         // الـ AdView القديم حي فـ الذاكرة (4.2 طلبات لكل إعلان كيبان فـ AdMob).
         if (container.findViewWithTag<AdView>(TAG_AD_VIEW) != null) return
         container.removeAllViews()
         // الإعلانات كيتحكمو فيها من لوحة التحكم: إلا كان البانر مطفي ما كنحملو حتى حاجة
-        if (!AdsConfig.bannerEnabled(context)) {
+        if (!AdsConfig.bannerOn(context, screen)) {
             container.visibility = View.GONE
             AdDiag.log(context, "ad_skip", "banner_disabled")
             return

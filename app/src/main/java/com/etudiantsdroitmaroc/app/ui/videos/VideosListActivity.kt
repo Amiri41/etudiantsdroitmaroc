@@ -1,5 +1,6 @@
 package com.etudiantsdroitmaroc.app.ui.videos
 
+import com.etudiantsdroitmaroc.app.utils.AdsConfig
 import android.content.Intent
 import android.os.Bundle
 import android.view.View
@@ -42,7 +43,7 @@ class VideosListActivity : AppCompatActivity() {
                 com.etudiantsdroitmaroc.app.utils.PeriodicAdManager.showOnExit(this@VideosListActivity) { finish() }
             }
         })
-        BannerAdHelper.attach(this, binding.bannerAdContainer)
+        BannerAdHelper.attach(this, binding.bannerAdContainer, AdsConfig.SCREEN_FILES)
         AdManager.loadRewarded(this)
 
         // سمية المادة هي "القناة" فالبطاقة (بحال يوتيوب)

@@ -1,5 +1,6 @@
 package com.etudiantsdroitmaroc.app.ui.friends
 
+import com.etudiantsdroitmaroc.app.utils.AdsConfig
 import android.content.Intent
 import android.os.Bundle
 import android.view.LayoutInflater
@@ -122,7 +123,7 @@ class FriendsFragment : Fragment() {
         )
         binding.rvPeople.adapter = listAdapter
 
-        com.etudiantsdroitmaroc.app.utils.BannerAdHelper.attach(requireContext(), binding.bannerAdContainer)
+        com.etudiantsdroitmaroc.app.utils.BannerAdHelper.attach(requireContext(), binding.bannerAdContainer, AdsConfig.SCREEN_FORUM)
 
         binding.chipAll.setOnClickListener { selectFilter(FILTER_ALL) }
         binding.chipFriends.setOnClickListener { selectFilter(FILTER_FRIENDS) }

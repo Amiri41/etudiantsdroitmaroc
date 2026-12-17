@@ -1,5 +1,6 @@
 package com.etudiantsdroitmaroc.app.ui.profile
 
+import com.etudiantsdroitmaroc.app.utils.AdsConfig
 import com.etudiantsdroitmaroc.app.utils.ImageUploader
 import androidx.activity.result.contract.ActivityResultContracts
 import android.content.Intent
@@ -47,7 +48,7 @@ class ProfileFragment : Fragment() {
 
         // البانر تحت الهيدر مباشرة، بحال باقي الشاشات (البانر أولا، وإعلان الأدمن كيجي مورا).
         // البلاصة اللي فآخر الصفحة كتبقى خاوية على قصد.
-        com.etudiantsdroitmaroc.app.utils.BannerAdHelper.attach(requireContext(), binding.bannerAdContainer)
+        com.etudiantsdroitmaroc.app.utils.BannerAdHelper.attach(requireContext(), binding.bannerAdContainer, AdsConfig.SCREEN_ACCOUNT)
         binding.header.tvHeaderTitle.text = "حسابي"
         // حسابي ما فيهاش بحث
         binding.header.btnHeaderSearch.visibility = View.GONE

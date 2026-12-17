@@ -118,6 +118,8 @@ class PdfViewerActivity : AppCompatActivity() {
     }
 
     private fun confirmDownload(pdf: PdfDocument, item: android.view.MenuItem) {
+        // لوحة التحكم: الإعلان بمكافأة يقدر يتوقف، ولا يبدا غير من بعد عدد تحميلات
+        if (!com.etudiantsdroitmaroc.app.utils.AdsConfig.shouldOfferRewarded(this)) { doDownload(pdf, item); return }
         AppDialog.Builder(this)
             .setTitle("تحميل الملف")
             .setMessage("شوف إعلان قصير باش تحمل هاد الملف وتقدر تقراه بلا أنترنت")
