@@ -2824,9 +2824,9 @@ async function renderAudit(view) {
   const rules = el("div", "card");
   rules.appendChild(el("h2", null, "🔐 ملاحظات على قواعد الأمان"));
   rules.appendChild(el("div", "muted", "هادو ما كيتصلحوش من اللوحة: خاصهم تعديل فـ Firebase Console / نشر القواعد."));
-  rules.appendChild(auditRow("🟠", "forum_groups: أي مستخدم يقدر يبدل أعضاء أي مجموعة",
-    "فـ firestore.rules، قاعدة التحديث كتسمح بتغيير memberUids برك بلا ما تتحقق شكون بدلو: أي حساب مسجل يقدر يحيد أعضاء ولا يزيد راسو فأي مجموعة. الإصلاح: نسمحو بتغيير memberUids غير من عند المنشئ، ولا الإضافة الذاتية برك.",
-    ["firestore.rules · match /forum_groups/{groupId} · allow update"], "err"));
+  rules.appendChild(auditRow("✅", "forum_groups: كل واحد كيبدل غير راسو",
+    "قاعدة التحديث ولات: أدمين التطبيق، اللي خلق المجموعة (الأدمين ديالها)، وأي أدمين زايد كيقدرو يبدلو كلشي (طريقة الانضمام، القبول والرفض، الأعضاء). وأي حساب مسجل كيقدر غير يزيد/يحيد راسو فـ memberUids (انضمام/خروج) ولا فـ pendingUids (طلب/سحب الطلب). ما بقاش ممكن يمس أعضاء آخرين.",
+    ["firestore.rules · match /forum_groups/{groupId} · allow update"], "ok"));
   rules.appendChild(auditRow("🟠", "chat_threads: أي مستخدم يقدر يصنع محادثة مع أي واحد",
     "قاعدة الإنشاء كتطلب غير أن المستخدم يكون من المشاركين، ما كتمنعش أنه يضيف أي واحد آخر ويحط نص «آخر رسالة» كيفما بغا. يمكن سبام ولا محادثات كذبية فلوائح الناس.",
     ["firestore.rules · match /chat_threads/{threadId} · allow create"], "warn"));
@@ -2927,8 +2927,11 @@ async function renderGroups(view) {
 
     const members = (g.memberUids || []).length;
     const pend = (g.pendingUids || []).length;
+    // الأدمين هو اللي خلق المجموعة (بحال واتساب): كيتكتب بالسمية، وأي أدمين زايد كيتعد
+    const admins = (g.adminUids || []);
     body.appendChild(el("div", null,
-      members + " عضو · " + pend + " طلب" + (g.creatorName ? " · المنشئ: " + g.creatorName : "")));
+      members + " عضو · " + pend + " طلب · الأدمين: " + (g.creatorName || g.creatorUid || "—") +
+      (admins.length ? " · " + admins.length + " أدمين زايد" : "")));
     if (g.description) body.appendChild(el("div", "muted", g.description));
 
     const acts = el("div", "btn-row");
