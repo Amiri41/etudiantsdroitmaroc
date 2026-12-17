@@ -211,11 +211,17 @@ service cloud.firestore {
         request.resource.data.pendingUids == [] &&
         request.resource.data.lastMessage == "" &&
         request.resource.data.lastSenderUid == "";
-      // التحديث: المنشئ ولا الأدمين كامل الصلاحيات. العضو العادي: غير memberUids، ويقدر
-      // يزيد ولا يحيد راسو بوحدو (بحال زر "انضم"/"خرج"). وطلب الانضمام: غير pendingUids وراسو.
+      // واش المجموعة كتبغي موافقة الأدمين قبل ما ينضم الطالب؟
+      // manual = بموافقة، auto = دخول مباشر. المجموعة القديمة بلا joinMode كتتبع isPrivate
+      // (خاصة = بموافقة، عامة = دخول مباشر) باش ما يتبدلش سلوكها.
+      function needsApproval() {
+        return resource.data.get('joinMode', '') == 'manual' ||
+          (resource.data.get('joinMode', '') == '' && resource.data.get('isPrivate', false) == true);
+      }
+
       // التحديث: أدمين التطبيق، المنشئ، وأدمينات المجموعة (adminUids) كامل الصلاحيات.
-      // العضو العادي: غير memberUids ويقدر يزيد ولا يحيد راسو بوحدو (انضمام/خروج)،
-      // وطلب الانضمام: غير pendingUids وراسو (يصيفط الطلب ولا يسحبو).
+      // العضو العادي: كيخرج من الأعضاء دايما، وكيزيد راسو غير إلا كانت المجموعة تلقائية —
+      // فالمجموعة اللي بموافقة كيصيفط طلب فـ pendingUids وكيتسنى الأدمين.
       // get(..., []) حيت المجموعات القديمة ممكن ما يكونش عندها الحقل: بلا هادشي القاعدة كترمي خطأ وكترفض.
       allow update: if request.auth != null && (
         isAdmin() ||
@@ -223,10 +229,11 @@ service cloud.firestore {
         request.auth.uid in resource.data.get('adminUids', []) ||
         (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['memberUids']) &&
           (
-            (request.resource.data.memberUids.hasAll(resource.data.get('memberUids', [])) &&
-              request.resource.data.memberUids.removeAll(resource.data.get('memberUids', [])) == [request.auth.uid]) ||
             (resource.data.get('memberUids', []).hasAll(request.resource.data.memberUids) &&
-              resource.data.get('memberUids', []).removeAll(request.resource.data.memberUids) == [request.auth.uid])
+              resource.data.get('memberUids', []).removeAll(request.resource.data.memberUids) == [request.auth.uid]) ||
+            (!needsApproval() &&
+              request.resource.data.memberUids.hasAll(resource.data.get('memberUids', [])) &&
+              request.resource.data.memberUids.removeAll(resource.data.get('memberUids', [])) == [request.auth.uid])
           )) ||
         (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['pendingUids']) &&
           (
