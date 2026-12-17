@@ -1,0 +1,57 @@
+name: Play bundle (AAB)
+
+on:
+  workflow_dispatch:
+
+jobs:
+  bundle:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Write YouTube API key
+        run: echo "YOUTUBE_API_KEY=${{ secrets.YOUTUBE_API_KEY }}" >> gradle.properties
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v3
+        with:
+          gradle-version: '8.11.1'
+
+      - name: Decode release keystore
+        run: echo '${{ secrets.RELEASE_KEYSTORE_BASE64 }}' | base64 -d > "$RUNNER_TEMP/release.keystore"
+
+      - name: Build signed AAB
+        id: build_bundle
+        continue-on-error: true
+        env:
+          RELEASE_KEYSTORE_PATH: ${{ runner.temp }}/release.keystore
+          RELEASE_KEYSTORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
+          RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
+          RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
+        run: gradle bundleRelease --stacktrace > build_bundle_output.log 2>&1
+
+      - name: Show errors
+        if: always()
+        run: |
+          grep -nE "^e: |error:|AAPT: error|What went wrong|FAILURE|R8" build_bundle_output.log | while IFS= read -r line; do
+            echo "::error::$line"
+          done || true
+          if [ "${{ steps.build_bundle.outcome }}" = "failure" ]; then
+            tail -n 60 build_bundle_output.log
+            exit 1
+          fi
+
+      - name: Upload AAB
+        if: always() && steps.build_bundle.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: play-bundle-aab
+          path: app/build/outputs/bundle/release/app-release.aab
