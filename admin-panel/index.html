@@ -2835,7 +2835,7 @@ async function renderAudit(view) {
   view.appendChild(rules);
 }
 
-/* ---------------- المجموعات: طريقة الانضمام + طلبات الانضمام ---------------- */
+/* ---------------- المجموعات: طريقة الانضمام ---------------- */
 /** طريقة الانضمام الفعلية: الخانة الجديدة، وإلا المجموعة القديمة (خاصة = بموافقة). */
 function joinModeOf(g) {
   if (g.joinMode === "manual" || g.joinMode === "auto") return g.joinMode;
@@ -2847,7 +2847,7 @@ async function renderGroups(view) {
   const card = el("div", "card");
   card.appendChild(el("h2", null, "👥 المجموعات"));
   card.appendChild(el("div", "muted",
-    "كل مجموعة كتبان للطلبة فالتطبيق. من هنا كتختار واش الطالب كيدخل مباشرة ولا كيصيفط طلب ونتا كتقبل."));
+    "كل مجموعة كتبان للطلبة فالتطبيق. من هنا كتختار واش الطالب كيدخل مباشرة ولا كيصيفط طلب للأدمين. القبول والرفض كيديرهم أدمين المجموعة من التطبيق، ماشي من هنا."));
   const summary = el("div", "muted");
   card.appendChild(summary);
   const box = el("div");
@@ -2884,24 +2884,6 @@ async function renderGroups(view) {
     try {
       await db.collection("forum_groups").doc(group.__id).update({ joinMode: manual ? "manual" : "auto" });
       toast(manual ? "ولات بموافقة الأدمين ✅" : "ولات انضمام تلقائي ✅", "ok");
-      go("groups");
-    } catch (e) { toast("ما قدرناش: " + (e.message || e.code || ""), "err"); }
-  }
-
-  async function answer(g, uid, approve) {
-    try {
-      if (approve) {
-        await db.collection("forum_groups").doc(g.__id).update({
-          memberUids: firebase.firestore.FieldValue.arrayUnion(uid),
-          pendingUids: firebase.firestore.FieldValue.arrayRemove(uid)
-        });
-        toast("تقبل العضو ✅", "ok");
-      } else {
-        await db.collection("forum_groups").doc(g.__id).update({
-          pendingUids: firebase.firestore.FieldValue.arrayRemove(uid)
-        });
-        toast("ترفض الطلب", "ok");
-      }
       go("groups");
     } catch (e) { toast("ما قدرناش: " + (e.message || e.code || ""), "err"); }
   }
@@ -2954,50 +2936,6 @@ async function renderGroups(view) {
     };
     acts.appendChild(hideBtn);
     body.appendChild(acts);
-
-    if (pend) {
-      const requestsBox = el("div");
-      const showBtn = el("button", "btn mini", "شوف الطلبات (" + pend + ")");
-      showBtn.onclick = async () => {
-        showBtn.disabled = true;
-        clear(requestsBox);
-        requestsBox.appendChild(el("div", "muted", "جاري تحميل الأسماء…"));
-        try {
-          const rows = [];
-          for (const uid of (g.pendingUids || [])) {
-            let name = uid, photo = "";
-            try {
-              const d = await db.collection("users").doc(uid).get();
-              countOne();
-              if (d.exists) { const u = d.data() || {}; name = u.name || u.displayName || uid; photo = u.photoUrl || ""; }
-            } catch (e) {}
-            const row = el("div", "row light");
-            const ring = el("div", "ring", (name || "?").slice(0, 2));
-            if (photo) ring.style.backgroundImage = "url('" + photo + "')";
-            row.appendChild(ring);
-            const rb = el("div", "body");
-            rb.appendChild(el("div", "t1", name));
-            row.appendChild(rb);
-            const ok = el("button", "btn mini", "قبول");
-            ok.onclick = () => answer(g, uid, true);
-            row.appendChild(ok);
-            const no = el("button", "btn mini danger", "رفض");
-            no.onclick = () => answer(g, uid, false);
-            row.appendChild(no);
-            rows.push(row);
-          }
-          clear(requestsBox);
-          rows.forEach(r => requestsBox.appendChild(r));
-          if (!rows.length) requestsBox.appendChild(el("div", "muted", "ما كاين حتى طلب"));
-        } catch (e) {
-          clear(requestsBox);
-          requestsBox.appendChild(el("div", "notice err", "تعذر تحميل الطلبات: " + (e.message || e.code || "")));
-        }
-        showBtn.disabled = false;
-      };
-      body.appendChild(showBtn);
-      body.appendChild(requestsBox);
-    }
 
     item.appendChild(body);
     box.appendChild(item);
