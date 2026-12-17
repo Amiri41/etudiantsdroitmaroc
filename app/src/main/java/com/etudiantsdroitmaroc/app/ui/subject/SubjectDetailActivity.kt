@@ -77,10 +77,11 @@ class SubjectDetailActivity : AppCompatActivity() {
 
         adapter = SubjectFilesAdapter(
             onClick = { card -> pdfs.firstOrNull { it.id == card.id }?.let { openPdf(it) } },
+            // شارة التحميل ولّات غير مؤشر حالة: الطبة عليها كتحل الملف بحال الطبة على الكارطة.
+            // التحميل كيتم من زر التحميل فشاشة قراءة الملف. السبب: الشارة 32dp فوق كارطة كاملة
+            // قابلة للطبة، وكانت كتفتح إعلان المكافأة فبلاصة الطبة = كليكات غير مقصودة.
             onStatusClick = { card ->
-                pdfs.firstOrNull { it.id == card.id }?.let {
-                    if (downloadedIds.contains(it.id)) openPdf(it) else downloadPdf(it)
-                }
+                pdfs.firstOrNull { it.id == card.id }?.let { openPdf(it) }
             },
             portrait = true
         )

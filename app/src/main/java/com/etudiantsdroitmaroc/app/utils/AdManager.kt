@@ -176,26 +176,45 @@ object AdManager {
         )
     }
 
+    /**
+     * الإعلان بمكافأة كيبان بعد فراغ صغير (500ms) من الطبة اللي طلبتو.
+     * بلا هاد الفراغ، الإعلان كيتفتح والصباع مازال فوق الشاشة، فالطبة الجاية كتطيح
+     * على الإعلان نفسه = كليك غير مقصود (CTR عالي كيضر بالحساب فـ AdMob).
+     */
     fun showRewarded(activity: Activity, onReward: () -> Unit, onUnavailable: () -> Unit = {}) {
-        val ad = rewardedAd
-        if (ad == null) {
+        if (rewardedAd == null) {
             loadRewarded(activity)
             onUnavailable()
             return
         }
-        ad.fullScreenContentCallback = object : FullScreenContentCallback() {
-            override fun onAdDismissedFullScreenContent() {
-                rewardedAd = null
-                loadRewarded(activity)
+        handler.postDelayed({
+            if (activity.isFinishing || activity.isDestroyed) {
+                onUnavailable()
+                return@postDelayed
             }
-            override fun onAdFailedToShowFullScreenContent(error: AdError) {
-                rewardedAd = null
+            val ad = rewardedAd
+            if (ad == null) {
                 loadRewarded(activity)
                 onUnavailable()
+                return@postDelayed
             }
-        }
-        ad.show(activity) { onReward() }
+            ad.fullScreenContentCallback = object : FullScreenContentCallback() {
+                override fun onAdDismissedFullScreenContent() {
+                    rewardedAd = null
+                    loadRewarded(activity)
+                }
+                override fun onAdFailedToShowFullScreenContent(error: AdError) {
+                    rewardedAd = null
+                    loadRewarded(activity)
+                    onUnavailable()
+                }
+            }
+            ad.show(activity) { onReward() }
+        }, REWARDED_TAP_GAP_MS)
     }
+
+    /** فراغ بين الطبة والإعلان بمكافأة */
+    private const val REWARDED_TAP_GAP_MS = 500L
 
     // ---------- Rewarded Interstitial ----------
 
