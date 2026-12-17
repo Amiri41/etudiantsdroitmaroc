@@ -200,16 +200,27 @@ service cloud.firestore {
     match /forum_groups/{groupId} {
       allow read: if request.auth != null;
       allow create: if request.auth != null && request.auth.uid == request.resource.data.creatorUid;
-      // التحديث: المنشئ ولا الأدمين. وغيرهم يقدر غير يزيد/يحيد راسو (بحال زر "انضم"/"خرج")
+      // التحديث:
+      //  - المنشئ وأدمينات المجموعة وأدمين التطبيق: كلشي (طريقة الانضمام، القبول والرفض، المعلومات)
+      //  - أي حساب مسجل: غير راسو — إضافة/حياد فـ memberUids (انضمام تلقائي / خروج)
+      //    ولا فـ pendingUids (طلب انضمام / سحب الطلب)، وما يقدرش يمس أي واحد آخر.
       allow update: if request.auth != null && (
         request.auth.uid == resource.data.creatorUid ||
+        request.auth.uid in resource.data.adminUids ||
         isAdmin() ||
         (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['memberUids']) &&
           (
             (request.resource.data.memberUids.hasAll(resource.data.memberUids) &&
               request.resource.data.memberUids.removeAll(resource.data.memberUids) == [request.auth.uid]) ||
             (resource.data.memberUids.hasAll(request.resource.data.memberUids) &&
-              resource.data.memberUids.removeAll(request.resource.data.memberUids) == [request.auth.uid])
+              resource.data.memberUids.removeAll(resource.data.memberUids) == [request.auth.uid])
+          )) ||
+        (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['pendingUids']) &&
+          (
+            (request.resource.data.pendingUids.hasAll(resource.data.pendingUids) &&
+              request.resource.data.pendingUids.removeAll(resource.data.pendingUids) == [request.auth.uid]) ||
+            (resource.data.pendingUids.hasAll(request.resource.data.pendingUids) &&
+              resource.data.pendingUids.removeAll(request.resource.data.pendingUids) == [request.auth.uid])
           ))
       );
       allow delete: if request.auth != null && request.auth.uid == resource.data.creatorUid;

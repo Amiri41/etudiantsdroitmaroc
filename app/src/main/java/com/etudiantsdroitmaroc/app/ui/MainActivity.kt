@@ -92,9 +92,14 @@ class MainActivity : AppCompatActivity() {
             offlineBanner.visibility = if (on) android.view.View.GONE else android.view.View.VISIBLE
         }
         currentTabId = savedInstanceState?.getInt(KEY_TAB, R.id.homeFragment) ?: R.id.homeFragment
+        // طلب من برا (سطر «المجموعات» فالرئيسية): كنفتحو المنتدى ديريكت، وForumFragment كيحل تاب المجموعات
+        val startTab = intent?.getStringExtra(ForumFragment.EXTRA_TAB)
+        if (savedInstanceState == null && startTab == ForumFragment.TAB_GROUPS_EXTRA && !isGuest) {
+            currentTabId = R.id.forumFragment
+        }
 
         // أول مرة: نزيدو الصفحة الرئيسية. فالمرات الأخرى النظام كيرجع الصفحات اللي كانت محفوظة.
-        if (savedInstanceState == null) switchToTab(R.id.homeFragment)
+        if (savedInstanceState == null) switchToTab(currentTabId)
 
         bottomNav.selectedItemId = currentTabId
         bottomNav.setOnItemSelectedListener { item ->
@@ -162,16 +167,34 @@ class MainActivity : AppCompatActivity() {
     override fun onNewIntent(intent: android.content.Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        when (intent.getStringExtra("tab")) {
+        when (intent.getStringExtra(ForumFragment.EXTRA_TAB)) {
             // الإشعارات كتحل تاب؛ الزائر ما كيتحل ليه حتى تاب مسدود
             "forum" -> if (!isGuest) bottomNav.selectedItemId = R.id.forumFragment
             "friends" -> if (!isGuest) bottomNav.selectedItemId = R.id.friendsFragment
+            // سطر «المجموعات»: المنتدى + تاب المجموعات
+            ForumFragment.TAB_GROUPS_EXTRA -> openGroupsTab()
         }
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         outState.putInt(KEY_TAB, currentTabId)
+    }
+
+    /** كيحل المنتدى ومن بعد تاب المجموعات. الزائر كيتطلب منو يسجل الدخول (التاب مسدود عليه). */
+    private fun openGroupsTab() {
+        if (isGuest) {
+            pendingGatedTabId = R.id.forumFragment
+            com.etudiantsdroitmaroc.app.utils.GuestMode.promptSignIn(this) {
+                googleSignInLauncher.launch(authRepository.getGoogleSignInIntent())
+            }
+            return
+        }
+        bottomNav.selectedItemId = R.id.forumFragment
+        // switchToTab كيدير commit: كنسناوه يتنفذ باش نلقاو الـFragment ونحلو ليه تاب المجموعات
+        supportFragmentManager.executePendingTransactions()
+        (supportFragmentManager.findFragmentByTag(tagFor(R.id.forumFragment)) as? ForumFragment)
+            ?.showGroupsTab()
     }
 
     /**

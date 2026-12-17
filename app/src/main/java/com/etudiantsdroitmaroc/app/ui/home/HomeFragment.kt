@@ -317,6 +317,15 @@ class HomeFragment : Fragment() {
         "videos" -> HomeItem.Section("videos", "الفيديوهات", R.drawable.section_videos, "#2B6CDF") {
             startActivity(Intent(requireContext(), VideosHomeActivity::class.java))
         }
+        // المجموعات: تاب المجموعات فالمنتدى، فين كل الطلبة كيشوفو المجموعات وكيطلبو الانضمام
+        "groups" -> HomeItem.Section("groups", "المجموعات", R.drawable.section_groups, "#F5B324") {
+            startActivity(
+                Intent(requireContext(), com.etudiantsdroitmaroc.app.ui.MainActivity::class.java)
+                    .putExtra(com.etudiantsdroitmaroc.app.ui.forum.ForumFragment.EXTRA_TAB,
+                        com.etudiantsdroitmaroc.app.ui.forum.ForumFragment.TAB_GROUPS_EXTRA)
+                    .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+            )
+        }
         // زر واحد للبحوث: كيجمع الماستر والدكتوراه والمواضيع العامة
         "research", "master", "phd", "general" ->
             HomeItem.Section("research", "بحوث ومقالات", R.drawable.section_research, "#0F9AA8") {

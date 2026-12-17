@@ -142,14 +142,21 @@ class ForumFragment : Fragment() {
 
         groupAdapter = GroupAdapter(
             emptyList(),
-            isMember = { it.memberUids.contains(FirebaseAuth.getInstance().currentUser?.uid) },
+            myUid = { FirebaseAuth.getInstance().currentUser?.uid.orEmpty() },
             onOpen = { openGroupChat(it) },
-            onJoin = { joinGroup(it) }
+            onJoin = { joinGroup(it) },
+            onCancelRequest = { confirmCancelJoinRequest(it) }
         )
         binding.rvGroups.layoutManager = LinearLayoutManager(context)
         binding.rvGroups.adapter = groupAdapter
         setupTabs()
         setupComposerAndChips()
+        // طلب من برا (سطر «المجموعات» فالرئيسية): كنحلو تاب المجموعات ديريكت
+        if (requireActivity().intent?.getStringExtra(EXTRA_TAB) == TAB_GROUPS_EXTRA) {
+            selectTab(TAB_GROUPS)
+            // كنمسحو الطلب باش ما يبقاش كيتعاد فكل مرة كيتبنى هاد التاب
+            requireActivity().intent?.removeExtra(EXTRA_TAB)
+        }
         loadGroups()
 
         com.etudiantsdroitmaroc.app.utils.BannerAdHelper.attach(requireContext(), binding.bannerAdContainer)
@@ -503,22 +510,71 @@ class ForumFragment : Fragment() {
         }
     }
 
+    /**
+     * زر الانضمام: المجموعة التلقائية كتدخلك ديريكت، واللي بموافقة كتصيفط طلب
+     * كيتسنى أدمين المجموعة (فالتطبيق ولا فلوحة التحكم).
+     */
     private fun joinGroup(group: ForumGroup) {
         viewLifecycleOwner.lifecycleScope.launch {
             try {
-                if (group.isPrivate) {
-                    groupRepository.requestJoin(group.id)
-                    Toast.makeText(context, "تصيفط طلب الانضمام لـ ${group.name}", Toast.LENGTH_SHORT).show()
-                } else {
-                    groupRepository.joinGroup(group.id)
-                    Toast.makeText(context, "انضميتي لمجموعة ${group.name} ✅", Toast.LENGTH_SHORT).show()
+                when (groupRepository.joinOrRequest(group)) {
+                    GroupRepository.JoinOutcome.JOINED -> {
+                        Toast.makeText(
+                            context,
+                            getString(R.string.group_joined_toast, group.name),
+                            Toast.LENGTH_SHORT
+                        ).show()
+                        loadGroups(forceServer = true)
+                        openGroupChat(group)
+                    }
+                    GroupRepository.JoinOutcome.REQUESTED -> {
+                        Toast.makeText(
+                            context,
+                            getString(R.string.group_requested_toast, group.name),
+                            Toast.LENGTH_SHORT
+                        ).show()
+                        loadGroups(forceServer = true)
+                    }
+                    GroupRepository.JoinOutcome.ALREADY_REQUESTED -> {
+                        Toast.makeText(
+                            context,
+                            getString(R.string.group_already_requested_toast, group.name),
+                            Toast.LENGTH_SHORT
+                        ).show()
+                        loadGroups(forceServer = true)
+                    }
+                    GroupRepository.JoinOutcome.ALREADY_MEMBER -> openGroupChat(group)
                 }
-                loadGroups()
             } catch (e: Exception) {
-            if (e is kotlinx.coroutines.CancellationException) throw e
+                if (e is kotlinx.coroutines.CancellationException) throw e
                 Toast.makeText(context, com.etudiantsdroitmaroc.app.utils.ErrorUtils.friendly(e), Toast.LENGTH_SHORT).show()
             }
         }
+    }
+
+    /** الطالب كيسحب طلبو (زر «طلب مرسل») */
+    private fun confirmCancelJoinRequest(group: ForumGroup) {
+        com.etudiantsdroitmaroc.app.ui.common.AppDialog.Builder(requireContext())
+            .setTitle(getString(R.string.group_cancel_request_title))
+            .setMessage(getString(R.string.group_cancel_request_message, group.name))
+            .setPositiveButton(getString(R.string.group_cancel_request_confirm)) { _, _ ->
+                viewLifecycleOwner.lifecycleScope.launch {
+                    try {
+                        groupRepository.cancelJoinRequest(group.id)
+                        Toast.makeText(
+                            context,
+                            R.string.group_request_cancelled_toast,
+                            Toast.LENGTH_SHORT
+                        ).show()
+                        loadGroups(forceServer = true)
+                    } catch (e: Exception) {
+                        if (e is kotlinx.coroutines.CancellationException) throw e
+                        Toast.makeText(context, com.etudiantsdroitmaroc.app.utils.ErrorUtils.friendly(e), Toast.LENGTH_SHORT).show()
+                    }
+                }
+            }
+            .setNegativeButton(getString(R.string.post_dialog_cancel), null)
+            .show()
     }
 
     private fun openGroupChat(group: ForumGroup) {
@@ -569,7 +625,7 @@ class ForumFragment : Fragment() {
                 try {
                     groupRepository.createGroup(
                         name, description, iconUrl,
-                        dialogBinding.cbPrivateGroup.isChecked
+                        manualJoin = dialogBinding.cbPrivateGroup.isChecked
                     )
                     dialog.dismiss()
                     Toast.makeText(context, "تم إنشاء المجموعة ✅", Toast.LENGTH_SHORT).show()
@@ -591,9 +647,18 @@ class ForumFragment : Fragment() {
         _binding = null
     }
 
+    /** كيتقرا من الـ Intent: كنحلو تاب المجموعات (سطر «المجموعات» فالرئيسية) */
+    fun showGroupsTab() {
+        if (_binding == null) return
+        selectTab(TAB_GROUPS)
+    }
+
     companion object {
         private const val TAB_PUBLIC = 0
         private const val TAB_FRIENDS = 1
         private const val TAB_GROUPS = 2
+        /** قيمة extra «tab» اللي كتحل تاب المجموعات */
+        const val TAB_GROUPS_EXTRA = "groups"
+        const val EXTRA_TAB = "tab"
     }
 }

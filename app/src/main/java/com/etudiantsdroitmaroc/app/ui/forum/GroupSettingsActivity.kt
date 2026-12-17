@@ -9,6 +9,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.bumptech.glide.Glide
+import com.etudiantsdroitmaroc.app.R
 import com.etudiantsdroitmaroc.app.data.model.UserProfile
 import com.etudiantsdroitmaroc.app.data.remote.GroupRepository
 import com.etudiantsdroitmaroc.app.databinding.ActivityGroupSettingsBinding
@@ -27,6 +28,8 @@ class GroupSettingsActivity : AppCompatActivity() {
     // آخر حالة محفوظة: الزر الذهبي كيتقفل حتى يتبدل شي حاجة
     private var originalName = ""
     private var originalDescription = ""
+    /** كنمنعو الـ listener من الحفظ ملي كنعمر <-- القيمة من السيرفر */
+    private var joinModeReady = false
 
     private val pickIconLauncher = registerForActivityResult(
         ActivityResultContracts.GetContent()
@@ -67,6 +70,11 @@ class GroupSettingsActivity : AppCompatActivity() {
         updateSaveState()
         binding.btnSaveGroupInfo.setOnClickListener { saveGroupInfo() }
         binding.btnDeleteGroup.setOnClickListener { confirmDeleteGroup() }
+        // طريقة الانضمام: كتبدل فورا (ماشي مع زر الحفظ) — الأدمين كيشوف النتيجة ديريكت
+        binding.cbManualJoin.setOnCheckedChangeListener { _, checked ->
+            if (joinModeReady) saveJoinMode(checked)
+        }
+        renderJoinModeHint(true)
 
         loadGroupInfo()
         loadMembers()
@@ -84,6 +92,10 @@ class GroupSettingsActivity : AppCompatActivity() {
             }
             // شارة "أدمن" حدى المنشئ والأدمينات
             memberAdapter.setAdmins((listOf(group.creatorUid) + group.adminUids).toSet())
+            // طريقة الانضمام الحالية: من joinMode، وإلا من isPrivate للمجموعات القديمة
+            binding.cbManualJoin.isChecked = group.manualJoin
+            renderJoinModeHint(group.manualJoin)
+            joinModeReady = true
             updateSaveState()
         }
     }
@@ -104,7 +116,7 @@ class GroupSettingsActivity : AppCompatActivity() {
                 val members = repository.getGroupMembers(groupId)
                 memberAdapter.updateData(members)
                 binding.tvMembersCount.text = members.size.toString()
-                checkPendingRequests()
+                loadPendingRequests()
             } catch (e: Exception) {
             if (e is kotlinx.coroutines.CancellationException) throw e
                 Toast.makeText(this@GroupSettingsActivity, com.etudiantsdroitmaroc.app.utils.ErrorUtils.friendly(e), Toast.LENGTH_SHORT).show()
@@ -252,63 +264,98 @@ class GroupSettingsActivity : AppCompatActivity() {
             .show()
     }
 
-    /** طلبات الانضمام: الأدمين كيقبل ولا كيرفض */
-    private fun checkPendingRequests() {
+    /** شرح طريقة الانضمام تحت الخانة */
+    private fun renderJoinModeHint(manual: Boolean) {
+        binding.tvJoinModeHint.setText(
+            if (manual) R.string.group_join_mode_hint_manual else R.string.group_join_mode_hint_auto
+        )
+    }
+
+    /** تبديل طريقة الانضمام (الأدمين فقط، والقواعد كتتحقق من هادشي) */
+    private fun saveJoinMode(manual: Boolean) {
+        lifecycleScope.launch {
+            try {
+                repository.setJoinMode(groupId, manual)
+                renderJoinModeHint(manual)
+                Toast.makeText(this@GroupSettingsActivity, "تبدلت طريقة الانضمام ✅", Toast.LENGTH_SHORT).show()
+            } catch (e: Exception) {
+                if (e is kotlinx.coroutines.CancellationException) throw e
+                // رجعنا الخانة لحالتها باش ما تبقاش كتقول حاجة ما تحفظاتش
+                joinModeReady = false
+                binding.cbManualJoin.isChecked = !manual
+                joinModeReady = true
+                Toast.makeText(
+                    this@GroupSettingsActivity,
+                    com.etudiantsdroitmaroc.app.utils.ErrorUtils.friendly(e),
+                    Toast.LENGTH_SHORT
+                ).show()
+            }
+        }
+    }
+
+    /**
+     * طلبات الانضمام: كتتحمل غير إلا كنت أدمين وعندك طلبات.
+     * الاسم والصورة كيتقراو من users/{uid} — قراية وحدة لكل طالب، ومحدودة.
+     */
+    private fun loadPendingRequests() {
         lifecycleScope.launch {
             try {
                 val group = repository.getGroup(groupId) ?: return@launch
-                if (group.pendingUids.isEmpty()) return@launch
-                if (!repository.isGroupAdmin(group)) return@launch
-                val uids = group.pendingUids
-                val labels = ArrayList<String>()
-                for (uid in uids) {
-                    var name = uid
-                    try {
-                        val doc = com.google.firebase.firestore.FirebaseFirestore.getInstance()
-                            .collection("users").document(uid).get().await()
-                        name = doc.getString("name") ?: doc.getString("displayName") ?: uid
-                    } catch (_: Exception) {
-                    }
-                    labels.add(name)
+                val pending = group.pendingUids
+                if (!repository.isGroupAdmin(group)) {
+                    binding.pendingBlock.visibility = android.view.View.GONE
+                    return@launch
                 }
-                AlertDialog.Builder(this@GroupSettingsActivity)
-                    .setTitle("طلبات الانضمام (${uids.size})")
-                    .setItems(labels.toTypedArray()) { _, which -> askApprove(uids[which], labels[which]) }
-                    .setNegativeButton("لاحقا", null)
-                    .show()
+                binding.pendingBlock.visibility = android.view.View.VISIBLE
+                binding.tvPendingTitle.text = getString(R.string.group_pending_title, pending.size)
+                val rows = binding.llPending
+                rows.removeAllViews()
+                binding.tvPendingEmpty.visibility =
+                    if (pending.isEmpty()) android.view.View.VISIBLE else android.view.View.GONE
+                if (pending.isEmpty()) return@launch
+                val profiles = repository.getPendingProfiles(group)
+                val byUid = profiles.associateBy { it.uid }
+                pending.forEach { uid ->
+                    val profile = byUid[uid]
+                    val row = com.etudiantsdroitmaroc.app.databinding.ItemJoinRequestBinding
+                        .inflate(layoutInflater, rows, false)
+                    row.tvRequesterName.text = profile?.name?.takeIf { it.isNotBlank() } ?: uid
+                    if (!profile?.photoUrl.isNullOrBlank()) {
+                        Glide.with(this@GroupSettingsActivity)
+                            .load(profile?.photoUrl)
+                            .into(row.ivRequesterPhoto)
+                    }
+                    row.btnApprove.setOnClickListener { answerRequest(uid, approve = true) }
+                    row.btnReject.setOnClickListener { answerRequest(uid, approve = false) }
+                    rows.addView(row.root)
+                }
             } catch (e: Exception) {
                 if (e is kotlinx.coroutines.CancellationException) throw e
             }
         }
     }
 
-    private fun askApprove(uid: String, name: String) {
-        AlertDialog.Builder(this)
-            .setTitle(name)
-            .setMessage("هل تقبل هذا العضو في المجموعة؟")
-            .setPositiveButton("قبول") { _, _ ->
-                lifecycleScope.launch {
-                    try {
-                        repository.approveMember(groupId, uid)
-                        loadMembers()
-                        Toast.makeText(this@GroupSettingsActivity, "تم قبول العضو", Toast.LENGTH_SHORT).show()
-                    } catch (e: Exception) {
-                        if (e is kotlinx.coroutines.CancellationException) throw e
-                        Toast.makeText(this@GroupSettingsActivity, com.etudiantsdroitmaroc.app.utils.ErrorUtils.friendly(e), Toast.LENGTH_SHORT).show()
-                    }
-                }
+    /** قبول ولا رفض طلب: كيتحدث العضو/الطلب فالمجموعة، ومن بعد كنعاودو نقراو */
+    private fun answerRequest(uid: String, approve: Boolean) {
+        lifecycleScope.launch {
+            try {
+                if (approve) repository.approveMember(groupId, uid)
+                else repository.rejectMember(groupId, uid)
+                Toast.makeText(
+                    this@GroupSettingsActivity,
+                    if (approve) R.string.group_pending_approved_toast else R.string.group_pending_rejected_toast,
+                    Toast.LENGTH_SHORT
+                ).show()
+                loadMembers()
+            } catch (e: Exception) {
+                if (e is kotlinx.coroutines.CancellationException) throw e
+                Toast.makeText(
+                    this@GroupSettingsActivity,
+                    com.etudiantsdroitmaroc.app.utils.ErrorUtils.friendly(e),
+                    Toast.LENGTH_SHORT
+                ).show()
             }
-            .setNegativeButton("رفض") { _, _ ->
-                lifecycleScope.launch {
-                    try {
-                        repository.rejectMember(groupId, uid)
-                        loadMembers()
-                    } catch (e: Exception) {
-                        if (e is kotlinx.coroutines.CancellationException) throw e
-                    }
-                }
-            }
-            .show()
+        }
     }
 
     private fun confirmRemoveMember(member: UserProfile) {

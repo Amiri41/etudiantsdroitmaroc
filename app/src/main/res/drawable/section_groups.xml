@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- صورة قسم «المجموعات» فالرئيسية: دايرة كحلية وفيها رمز المجموعة بالأبيض،
+     باش يكون نفس شكل صور الأقسام الأخرى (صورة دائرية) بلا ما نزيدو ملف صورة. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="oval">
+            <solid android:color="@color/navy_dark" />
+        </shape>
+    </item>
+    <item
+        android:bottom="11dp"
+        android:drawable="@drawable/ic_group"
+        android:left="11dp"
+        android:right="11dp"
+        android:top="11dp" />
+</layer-list>
