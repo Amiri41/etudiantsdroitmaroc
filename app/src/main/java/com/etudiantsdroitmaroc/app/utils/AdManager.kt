@@ -32,8 +32,6 @@ object AdManager {
     private var rewardedInterstitialAd: RewardedInterstitialAd? = null
     private var appOpenAd: AppOpenAd? = null
 
-    private var interstitialShownCount = 0
-
     // ---------- Interstitial ----------
 
     private val handler = Handler(Looper.getMainLooper())
@@ -41,7 +39,6 @@ object AdManager {
     private var interstitialRetries = 0
     private var rewardedLoading = false
     private var rewardedRetries = 0
-    private var lastInterstitialShownAt = 0L
 
     /** أقل مدة بين إعلانين Interstitial (دقيقتين) مهما كان السبب */
     /** مقفول بسبب سياسة Google Play: ما كيبانش إعلان بشاشة كاملة مباشرة ملي يتفتح التطبيق */
@@ -50,9 +47,23 @@ object AdManager {
     private var minGapMs = 4 * 60 * 1000L
     private const val MAX_RETRIES = 3
 
-    private fun cooldownPassed(): Boolean {
-        val last = lastInterstitialShownAt
-        return last == 0L || SystemClock.elapsedRealtime() - last >= minGapMs
+    private const val PREFS = "ad_prefs"
+    private const val KEY_EXITS = "interstitial_exits"
+    private const val KEY_LAST_SHOWN_MS = "interstitial_last_shown_ms"
+
+    /**
+     * الفاصل بين إعلانين: كنقارنو بالتوقيت الحقيقي (System.currentTimeMillis) مخزّن
+     * فـ SharedPreferences، حيت العدّاد القديم كان فـ الذاكرة وكيتبدل كل مرة يتفتح التطبيق.
+     */
+    private fun cooldownPassed(context: Context): Boolean {
+        val last = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .getLong(KEY_LAST_SHOWN_MS, 0L)
+        return last == 0L || System.currentTimeMillis() - last >= minGapMs
+    }
+
+    private fun markShown(context: Context) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+            .putLong(KEY_LAST_SHOWN_MS, System.currentTimeMillis()).apply()
     }
 
     fun loadInterstitial(context: Context) {
@@ -93,7 +104,7 @@ object AdManager {
         ad.fullScreenContentCallback = object : FullScreenContentCallback() {
             override fun onAdDismissedFullScreenContent() {
                 interstitialAd = null
-                lastInterstitialShownAt = SystemClock.elapsedRealtime()
+                markShown(activity)
                 loadInterstitial(activity)
                 onDismissed()
             }
@@ -108,8 +119,10 @@ object AdManager {
 
     /** كتبان غير كل 3 خرجات من محتوى، وبشرط 4 دقايق على الأقل من آخر إعلان */
     fun showInterstitialIfReady(activity: Activity, onDismissed: () -> Unit = {}) {
-        interstitialShownCount++
-        val prefs = activity.applicationContext.getSharedPreferences("ad_prefs", Context.MODE_PRIVATE)
+        val prefs = activity.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        // كل خروج من ملف/فيديو كيتحسب، والعدّاد مخزّن باش يبقى بين الجلسات
+        val exits = prefs.getInt(KEY_EXITS, 0) + 1
+        prefs.edit().putInt(KEY_EXITS, exits).apply()
         val sessions = prefs.getInt("session_count", 0)
         // الإعدادات كتجي من لوحة الأدمين (app_config/ads) وكتتخزن هنا، والقيم الافتراضية: 4 دقايق، كل 3 خرجات، أول جلستين بلا إعلان
         val gapMin = prefs.getInt("gap_min", 4).coerceIn(1, 60)
@@ -117,7 +130,7 @@ object AdManager {
         val skipSessions = prefs.getInt("skip_sessions", 2).coerceIn(0, 20)
         val enabled = prefs.getBoolean("interstitial_on", true)
         minGapMs = gapMin * 60 * 1000L
-        if (!enabled || sessions <= skipSessions || interstitialShownCount % everyN != 0 || !cooldownPassed()) {
+        if (!enabled || sessions <= skipSessions || exits % everyN != 0 || !cooldownPassed(activity)) {
             if (interstitialAd == null) loadInterstitial(activity)
             onDismissed()
             return
@@ -127,7 +140,7 @@ object AdManager {
 
     /** كتستعمل من PeriodicAdManager: بلا شرط العدد، ولكن بنفس شرط الدقيقتين */
     fun showInterstitialForced(activity: Activity, onDismissed: () -> Unit = {}) {
-        if (!cooldownPassed()) {
+        if (!cooldownPassed(activity)) {
             onDismissed()
             return
         }

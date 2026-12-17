@@ -39,9 +39,15 @@ class PdfViewerActivity : AppCompatActivity() {
         setContentView(binding.root)
 
         binding.toolbar.title = intent.getStringExtra("title") ?: ""
-        binding.toolbar.setNavigationOnClickListener {
-            com.etudiantsdroitmaroc.app.utils.AdManager.showInterstitialIfReady(this) { finish() }
-        }
+        // الخروج من الملف كيدوز كامل من هنا: زر الرجوع فالشريط + زر/إيماءة الرجوع ديال النظام.
+        // قبل، الإعلان كان كيبان غير بزر الرجوع ديال الشريط، والرجوع ديال النظام كان كيسد بلا إعلان.
+        onBackPressedDispatcher.addCallback(this, object : androidx.activity.OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                isEnabled = false
+                com.etudiantsdroitmaroc.app.utils.AdManager.showInterstitialIfReady(this@PdfViewerActivity) { finish() }
+            }
+        })
+        binding.toolbar.setNavigationOnClickListener { onBackPressedDispatcher.onBackPressed() }
 
         val localPath = intent.getStringExtra("localPath")
         val remoteUrl = intent.getStringExtra("remoteUrl")

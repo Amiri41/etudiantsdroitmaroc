@@ -61,9 +61,7 @@ class VideoPlayerActivity : AppCompatActivity() {
         videoId = YoutubeIds.extract(raw) ?: raw.trim()
 
         binding.toolbar.title = title
-        binding.toolbar.setNavigationOnClickListener {
-            com.etudiantsdroitmaroc.app.utils.AdManager.showInterstitialIfReady(this) { finish() }
-        }
+        binding.toolbar.setNavigationOnClickListener { onBackPressedDispatcher.onBackPressed() }
         binding.tvVideoTitle.text = title
         binding.tvVideoDescription.text = description
         binding.btnOpenYoutube.setOnClickListener { openInYoutube() }
@@ -117,7 +115,10 @@ class VideoPlayerActivity : AppCompatActivity() {
                     exitFullscreen()
                 } else {
                     isEnabled = false
-                    onBackPressedDispatcher.onBackPressed()
+                    // نفس المسار ديال زر الرجوع: الإعلان كيتحسب ونفس الشي للرجوع ديال النظام
+                    com.etudiantsdroitmaroc.app.utils.AdManager.showInterstitialIfReady(this@VideoPlayerActivity) {
+                        onBackPressedDispatcher.onBackPressed()
+                    }
                 }
             }
         })
