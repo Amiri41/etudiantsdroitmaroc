@@ -238,7 +238,7 @@
       <div class="nav-body">
         <button class="nav-item" data-route="users"><span class="ico">👥</span><span>المستخدمون</span></button>
         <button class="nav-item" data-route="forum"><span class="ico">📌</span><span>منشورات المنتدى</span></button>
-        <button class="nav-item" data-route="groups"><span class="ico">👥</span><span>المجموعات</span><span class="nav-badge zero" id="badgeGroups">0</span></button>
+        <button class="nav-item" data-route="groups"><span class="ico">👥</span><span>المجموعات</span></button>
         <button class="nav-item" data-route="promo"><span class="ico">💼</span><span>طلبات الترويج</span><span class="nav-badge zero" id="badgePromo">0</span></button>
         <button class="nav-item" data-route="reports"><span class="ico">🚨</span><span>الإبلاغات</span><span class="nav-badge zero" id="badgeReports">0</span></button>
       </div>
@@ -842,7 +842,6 @@ async function renderDashboard(view) {
 
   /* عدد الملفات: عدّاد واحد على المجموعة كاملة (collection group)، ماشي عدّاد لكل مادة. */
   countGroup("pdfs").then(n => setNum(kFiles, n, "مجموع الملفات"));
-  refreshGroupsBadge();
 
   const quick = el("div", "card");
   quick.appendChild(el("h2", null, "⚡ إجراءات سريعة"));
@@ -2665,6 +2664,22 @@ async function renderReports(view) {
       };
       acts.appendChild(b);
     }
+    /* بلاغ على حاجة داخل مجموعة: من هنا كتقدر تمسح المجموعة كاملة بلا ما تقلب عليها. */
+    const gm = /^forum_groups\/([^/]+)/.exec(r.targetPath || "");
+    if (gm) {
+      const gid = gm[1];
+      const gdel = el("button", "btn mini danger", "حذف المجموعة");
+      gdel.onclick = async () => {
+        let g = { __id: gid, name: "" };
+        try {
+          const d = await db.collection("forum_groups").doc(gid).get();
+          countOne();
+          if (d.exists) g = Object.assign({ __id: gid }, d.data() || {});
+        } catch (e) {}
+        groupDeleteSheet(g, () => go("reports"));
+      };
+      acts.appendChild(gdel);
+    }
     if (r.targetOwnerUid) {
       const ban = el("button", "btn mini danger", "إيقاف المستعمل");
       ban.onclick = async () => {
@@ -2836,11 +2851,19 @@ async function renderAudit(view) {
   view.appendChild(rules);
 }
 
-/* ---------------- المجموعات: طريقة الانضمام ---------------- */
-/** طريقة الانضمام الفعلية: الخانة الجديدة، وإلا المجموعة القديمة (خاصة = بموافقة). */
-function joinModeOf(g) {
-  if (g.joinMode === "manual" || g.joinMode === "auto") return g.joinMode;
-  return g.isPrivate ? "manual" : "auto";
+/* ---------------- المجموعات: الأسماء والحذف ---------------- */
+/* الحذف كيتأكد فمودال كيسمي المجموعة، ومن بعد كيمسح الوثيقة. */
+function groupDeleteSheet(g, onDone) {
+  openSheet("حذف المجموعة", body => {
+    body.appendChild(el("div", null, "غادي تمسح المجموعة «" + (g.name || g.__id) + "» بكل الرسائل والأعضاء اللي فيها."));
+    const warn = el("div", "notice err", "الحذف نهائي: ما يمكنش نرجعو المجموعة من بعد.");
+    warn.style.marginTop = "10px";
+    body.appendChild(warn);
+  }, async () => {
+    await db.collection("forum_groups").doc(g.__id).delete();
+    toast("تمسحت المجموعة ✅", "ok");
+    if (onDone) onDone();
+  }, "حذف نهائي");
 }
 
 async function renderGroups(view) {
@@ -2848,7 +2871,7 @@ async function renderGroups(view) {
   const card = el("div", "card");
   card.appendChild(el("h2", null, "👥 المجموعات"));
   card.appendChild(el("div", "muted",
-    "كل مجموعة كتبان للطلبة فالتطبيق. من هنا كتختار واش الطالب كيدخل مباشرة ولا كيصيفط طلب للأدمين. القبول والرفض كيديرهم أدمين المجموعة من التطبيق، ماشي من هنا."));
+    "غير أسماء المجموعات هنا، ومعاها الحذف. طريقة الانضمام والقبول والرفض كيديرهم أدمين المجموعة من التطبيق."));
   const summary = el("div", "muted");
   card.appendChild(summary);
   const box = el("div");
@@ -2866,96 +2889,25 @@ async function renderGroups(view) {
   }
   countReads(snap.size);
   clear(box);
+  summary.textContent = snap.size + " مجموعة";
   if (snap.empty) {
-    summary.textContent = "0 مجموعة";
     box.appendChild(el("div", "empty", "ما كاين حتى مجموعة دابا"));
     return;
   }
-  const groups = snap.docs.map(d => Object.assign({ __id: d.id }, d.data() || {}));
-  groupsCache = groups;
-  const pendingTotal = groups.reduce((n, g) => n + ((g.pendingUids || []).length), 0);
-  summary.textContent = groups.length + " مجموعة · " + pendingTotal + " طلب انضمام فالانتظار";
-  const badge = $("badgeGroups");
-  if (badge) {
-    badge.textContent = pendingTotal > 99 ? "99+" : String(pendingTotal);
-    badge.classList.toggle("zero", pendingTotal === 0);
-  }
-
-  async function setMode(group, manual) {
-    try {
-      await db.collection("forum_groups").doc(group.__id).update({ joinMode: manual ? "manual" : "auto" });
-      toast(manual ? "ولات بموافقة الأدمين ✅" : "ولات انضمام تلقائي ✅", "ok");
-      go("groups");
-    } catch (e) { toast("ما قدرناش: " + (e.message || e.code || ""), "err"); }
-  }
-
-  groups.forEach(g => {
-    const manual = joinModeOf(g) === "manual";
+  snap.forEach(doc => {
+    const g = Object.assign({ __id: doc.id }, doc.data() || {});
     const item = el("div", "audit-row");
-    item.appendChild(el("div", "ico", manual ? "🔒" : "🔓"));
+    item.appendChild(el("div", "ico", "👥"));
     const body = el("div", "body");
-
-    const head = el("div");
-    head.appendChild(el("b", null, g.name || "مجموعة بلا اسم"));
-    const modeBadge = el("span", "badge " + (manual ? "warn" : "on"), manual ? "بموافقة الأدمين" : "انضمام تلقائي");
-    modeBadge.style.marginRight = "8px";
-    head.appendChild(modeBadge);
-    if (g.hidden === true) {
-      const hidBadge = el("span", "badge warn", "مخفية");
-      hidBadge.style.marginRight = "8px";
-      head.appendChild(hidBadge);
-    }
-    body.appendChild(head);
-
-    const members = (g.memberUids || []).length;
-    const pend = (g.pendingUids || []).length;
-    // الأدمين هو اللي خلق المجموعة (بحال واتساب): كيتكتب بالسمية، وأي أدمين زايد كيتعد
-    const admins = (g.adminUids || []);
-    body.appendChild(el("div", null,
-      members + " عضو · " + pend + " طلب · الأدمين: " + (g.creatorName || g.creatorUid || "—") +
-      (admins.length ? " · " + admins.length + " أدمين زايد" : "")));
-    if (g.description) body.appendChild(el("div", "muted", g.description));
-
+    body.appendChild(el("b", null, g.name || "مجموعة بلا اسم"));
     const acts = el("div", "btn-row");
-    const autoBtn = el("button", "btn mini" + (manual ? "" : " gold"), "انضمام تلقائي");
-    autoBtn.disabled = !manual;
-    autoBtn.onclick = () => setMode(g, false);
-    acts.appendChild(autoBtn);
-    const manBtn = el("button", "btn mini" + (manual ? " gold" : ""), "بموافقة الأدمين");
-    manBtn.disabled = manual;
-    manBtn.onclick = () => setMode(g, true);
-    acts.appendChild(manBtn);
-    // إخفاء من اللائحة: للمجموعات اللي ما بغاهاش تبان للطلبة (كتبان غير للأعضاء)
-    const hidden = g.hidden === true;
-    const hideBtn = el("button", "btn mini" + (hidden ? " gold" : ""), hidden ? "مخفية من اللائحة" : "إخفاء من اللائحة");
-    hideBtn.onclick = async () => {
-      try {
-        await db.collection("forum_groups").doc(g.__id).update({ hidden: !hidden });
-        toast(hidden ? "ولات باينة ✅" : "تخبّات ✅", "ok");
-        go("groups");
-      } catch (e) { toast("ما قدرناش: " + (e.message || e.code || ""), "err"); }
-    };
-    acts.appendChild(hideBtn);
+    const del = el("button", "btn mini danger", "حذف المجموعة");
+    del.onclick = () => groupDeleteSheet(g, () => go("groups"));
+    acts.appendChild(del);
     body.appendChild(acts);
-
     item.appendChild(body);
     box.appendChild(item);
   });
-}
-
-
-/* شارة طلبات الانضمام فاللوحة: قراية وحدة للمجموعات، ومحفوظة باش ما نعاودوهاش. */
-let groupsCache = null;
-async function refreshGroupsBadge() {
-  try {
-    if (!groupsCache) {
-      const snap = await db.collection("forum_groups").limit(200).get();
-      countReads(snap.size);
-      groupsCache = snap.docs.map(d => Object.assign({ __id: d.id }, d.data() || {}));
-    }
-    const n = groupsCache.reduce((s, g) => s + ((g.pendingUids || []).length), 0);
-    setBadge("badgeGroups", n);
-  } catch (e) { /* الشارة ماشي ضرورية: نسكتو ونخليوها كيف ما هي */ }
 }
 
 /* ---------------- المستخدمون ---------------- */
