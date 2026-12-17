@@ -19,7 +19,16 @@ class GroupRepository {
     private val auth = FirebaseAuth.getInstance()
     private val myUid get() = auth.currentUser?.uid.orEmpty()
 
-    suspend fun createGroup(name: String, description: String, iconUrl: String, isPrivate: Boolean = false): String {
+    /**
+     * [manualJoin] = true: الانضمام بموافقة أدمين المجموعة (طلب)، وإلا كيدخل الطالب مباشرة.
+     * المجموعة كتبقى باينة للجميع فهاد الحالتين — هادشي هو المهم عند صاحب التطبيق.
+     */
+    suspend fun createGroup(
+        name: String,
+        description: String,
+        iconUrl: String,
+        manualJoin: Boolean = true
+    ): String {
         val docRef = firestore.collection("forum_groups").document()
         val group = ForumGroup(
             id = docRef.id,
@@ -29,7 +38,8 @@ class GroupRepository {
             creatorUid = myUid,
             creatorName = auth.currentUser?.displayName ?: "",
             memberUids = listOf(myUid),
-            isPrivate = isPrivate
+            joinMode = if (manualJoin) ForumGroup.JOIN_MODE_MANUAL else ForumGroup.JOIN_MODE_AUTO,
+            isPrivate = false
         )
         docRef.set(group).await()
         return docRef.id
@@ -37,11 +47,40 @@ class GroupRepository {
 
     /**
      * المجموعات: الكاش أولا (بلا قراءات)، وإلا السيرفر.
-     * جوج استعلامات: المجموعات العامة، والمجموعات اللي أنا عضو فيها.
-     * علاش: القواعد كتمنع قراية وثيقة مجموعة خاصة على غير الأعضاء، وFirestore كيرفض
-     * الاستعلام كامل إلا رجع حتى وثيقة وحدة ممنوعة، فاستعلام واحد بلا شرط كيخوي اللائحة.
+     *
+     * استعلام واحد على كل المجموعات: كل مجموعة كتبان للطالب باش يشوفها ويطلب الانضمام،
+     * ماشي غير اللي هو عضو فيها. القواعد كتسمح بالقراية لأي حساب مسجل، والرسائل كتبقى
+     * محمية (غير الأعضاء كيقراوها).
+     *
+     * إلا رفض السيرفر الاستعلام كامل (قواعد قديمة/وثيقة ممنوعة)، كنرجعو للطريقة القديمة:
+     * مجموعتين، العامة واللي أنا عضو فيها، باش الشاشة ما تبقاش خاوية.
      */
     suspend fun getGroups(source: com.google.firebase.firestore.Source? = null): List<ForumGroup> {
+        val allQ = firestore.collection("forum_groups")
+            .orderBy("createdAt", Query.Direction.DESCENDING)
+            .limit(GROUPS_LIMIT)
+        val docs: List<com.google.firebase.firestore.DocumentSnapshot> = try {
+            if (source != null) allQ.get(source).await().documents else allQ.getFast().documents
+        } catch (e: Exception) {
+            if (e is kotlinx.coroutines.CancellationException) throw e
+            legacyGroupDocs(source)
+        }
+        // المعرّف كيتاخد من الوثيقة نفسها إلا كان الحقل id ناقص.
+        // بلا هادشي كل المجموعات اللي بلا id كتولي "" وdistinctBy كتخلي وحدة بركة فالشاشة.
+        return docs
+            .mapNotNull { doc ->
+                doc.toObject(ForumGroup::class.java)?.also { if (it.id.isBlank()) it.id = doc.id }
+            }
+            // المخفية (من لوحة التحكم) ما كتبانش فاللائحة، لكن كتبان لعضوها باش ما يضيعش
+            .filter { !it.hidden || it.memberUids.contains(myUid) }
+            .distinctBy { it.id }
+            .sortedByDescending { it.createdAt }
+    }
+
+    /** الطريقة القديمة: المجموعات العامة + اللي أنا عضو فيها (استعلامين). */
+    private suspend fun legacyGroupDocs(
+        source: com.google.firebase.firestore.Source? = null
+    ): List<com.google.firebase.firestore.DocumentSnapshot> {
         val publicQ = firestore.collection("forum_groups")
             .whereEqualTo("isPrivate", false)
             .orderBy("createdAt", Query.Direction.DESCENDING)
@@ -50,14 +89,7 @@ class GroupRepository {
             .orderBy("createdAt", Query.Direction.DESCENDING)
         val publicDocs = if (source != null) publicQ.get(source).await() else publicQ.getFast()
         val mineDocs = if (source != null) mineQ.get(source).await() else mineQ.getFast()
-        // المعرّف كيتاخد من الوثيقة نفسها إلا كان الحقل id ناقص.
-        // بلا هادشي كل المجموعات اللي بلا id كتولي "" وdistinctBy كتخلي وحدة بركة فالشاشة.
-        return (publicDocs.documents + mineDocs.documents)
-            .mapNotNull { doc ->
-                doc.toObject(ForumGroup::class.java)?.also { if (it.id.isBlank()) it.id = doc.id }
-            }
-            .distinctBy { it.id }
-            .sortedByDescending { it.createdAt }
+        return publicDocs.documents + mineDocs.documents
     }
 
     /** أول تحميل: كاش، وإلا سيرفر */
@@ -71,18 +103,66 @@ class GroupRepository {
         return if (cached.isNotEmpty()) cached else getGroups(com.google.firebase.firestore.Source.SERVER)
     }
 
+    /** نتيجة محاولة الانضمام: دخل مباشرة، ولا تصيفط طلب، ولا كان ديجا عضو/طالب */
+    enum class JoinOutcome { JOINED, REQUESTED, ALREADY_MEMBER, ALREADY_REQUESTED }
+
+    /**
+     * زر الانضمام: كيتصرف حسب طريقة انضمام المجموعة.
+     * تلقائي = كيزيد راسو فالأعضاء، بموافقة = كيزيد راسو فالطلبات وكيتسنى الأدمين.
+     */
+    suspend fun joinOrRequest(group: ForumGroup): JoinOutcome {
+        if (isMember(group)) return JoinOutcome.ALREADY_MEMBER
+        if (group.pendingUids.contains(myUid)) return JoinOutcome.ALREADY_REQUESTED
+        return if (group.manualJoin) {
+            requestJoin(group.id)
+            JoinOutcome.REQUESTED
+        } else {
+            joinGroup(group.id)
+            JoinOutcome.JOINED
+        }
+    }
+
     suspend fun joinGroup(groupId: String) {
         firestore.collection("forum_groups").document(groupId)
             .update("memberUids", FieldValue.arrayUnion(myUid))
             .await()
     }
 
-    /** طلب انضمام لمجموعة خاصة: كيمشي للأدمين باش يقبل ولا يرفض */
+    /** طلب انضمام: كيمشي لأدمين المجموعة باش يقبل ولا يرفض */
     suspend fun requestJoin(groupId: String) {
         firestore.collection("forum_groups").document(groupId)
             .update("pendingUids", FieldValue.arrayUnion(myUid))
             .await()
     }
+
+    /** الطالب كيسحب طلبو (زر «طلب مرسل» كيتكليكى عليه) */
+    suspend fun cancelJoinRequest(groupId: String) {
+        firestore.collection("forum_groups").document(groupId)
+            .update("pendingUids", FieldValue.arrayRemove(myUid))
+            .await()
+    }
+
+    /** طريقة الانضمام: الأدمين فقط (القواعد كتتحقق من هادشي) */
+    suspend fun setJoinMode(groupId: String, manualJoin: Boolean) {
+        firestore.collection("forum_groups").document(groupId)
+            .update(
+                "joinMode",
+                if (manualJoin) ForumGroup.JOIN_MODE_MANUAL else ForumGroup.JOIN_MODE_AUTO
+            )
+            .await()
+    }
+
+    /** بروفيلات اللي طالبين الانضمام (باش الأدمين يشوف شكون قبل ما يقبل) */
+    suspend fun getPendingProfiles(group: ForumGroup): List<UserProfile> =
+        group.pendingUids.take(PENDING_PROFILES_LIMIT).mapNotNull { uid ->
+            try {
+                firestore.collection("users").document(uid).getFast()
+                    .toObject(UserProfile::class.java)?.also { if (it.uid.isBlank()) it.uid = uid }
+            } catch (e: Exception) {
+                if (e is kotlinx.coroutines.CancellationException) throw e
+                null
+            }
+        }
 
     suspend fun approveMember(groupId: String, uid: String) {
         firestore.collection("forum_groups").document(groupId)
@@ -285,5 +365,11 @@ class GroupRepository {
         messages.documents.forEach { batch.delete(it.reference) }
         batch.delete(firestore.collection("forum_groups").document(groupId))
         batch.commit().await()
+    }
+
+    companion object {
+        /** سقف لائحة المجموعات: قراية واحدة محدودة، ماشي المجموعة كاملة */
+        private const val GROUPS_LIMIT = 200L
+        private const val PENDING_PROFILES_LIMIT = 50
     }
 }

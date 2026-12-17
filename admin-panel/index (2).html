@@ -236,6 +236,7 @@
       <div class="nav-body">
         <button class="nav-item" data-route="users"><span class="ico">👥</span><span>المستخدمون</span></button>
         <button class="nav-item" data-route="forum"><span class="ico">📌</span><span>منشورات المنتدى</span></button>
+        <button class="nav-item" data-route="groups"><span class="ico">👥</span><span>المجموعات</span><span class="nav-badge zero" id="badgeGroups">0</span></button>
         <button class="nav-item" data-route="promo"><span class="ico">💼</span><span>طلبات الترويج</span><span class="nav-badge zero" id="badgePromo">0</span></button>
         <button class="nav-item" data-route="reports"><span class="ico">🚨</span><span>الإبلاغات</span><span class="nav-badge zero" id="badgeReports">0</span></button>
       </div>
@@ -623,7 +624,7 @@ function row(opts) {
 }
 
 /* ---------------- التنقل ---------------- */
-const ROUTES = ["dashboard", "content", "videos", "pages", "ui", "notify", "users", "forum", "promo", "reports", "audit", "account"];
+const ROUTES = ["dashboard", "content", "videos", "pages", "ui", "notify", "users", "forum", "groups", "promo", "reports", "audit", "account"];
 const state = {
   route: "dashboard",
   content: { section: null, chapter: null, subject: null, q: "" },
@@ -2072,6 +2073,7 @@ const HOME_TOKENS = [
   { t: "private", label: "⚖️ القانون الخاص" },
   { t: "public", label: "🏛️ القانون العام" },
   { t: "research", label: "🎓 بحوث ومقالات" },
+  { t: "groups", label: "👥 المجموعات" },
   { t: "ad1", label: "📢 مكان إعلان 1" },
   { t: "ad2", label: "📢 مكان إعلان 2" },
   { t: "ad3", label: "📢 مكان إعلان 3" },
@@ -3030,9 +3032,9 @@ async function renderAudit(view) {
   const rules = el("div", "card");
   rules.appendChild(el("h2", null, "🔐 ملاحظات على قواعد الأمان"));
   rules.appendChild(el("div", "muted", "هادو ما كيتصلحوش من اللوحة: خاصهم تعديل فـ Firebase Console / نشر القواعد."));
-  rules.appendChild(auditRow("🟠", "forum_groups: أي مستخدم يقدر يبدل أعضاء أي مجموعة",
-    "فـ firestore.rules، قاعدة التحديث كتسمح بتغيير memberUids برك بلا ما تتحقق شكون بدلو: أي حساب مسجل يقدر يحيد أعضاء ولا يزيد راسو فأي مجموعة. الإصلاح: نسمحو بتغيير memberUids غير من عند المنشئ، ولا الإضافة الذاتية برك.",
-    ["firestore.rules · match /forum_groups/{groupId} · allow update"], "err"));
+  rules.appendChild(auditRow("✅", "forum_groups: كل واحد كيبدل غير راسو",
+    "قاعدة التحديث ولات: المنشئ وأدمينات المجموعة وأدمين التطبيق كيقدرو يبدلو كلشي (طريقة الانضمام، القبول والرفض)، وأي حساب مسجل كيقدر غير يزيد/يحيد راسو فـ memberUids (انضمام/خروج) ولا فـ pendingUids (طلب/سحب الطلب). ما بقاش ممكن يمس أعضاء آخرين.",
+    ["firestore.rules · match /forum_groups/{groupId} · allow update"], "ok"));
   rules.appendChild(auditRow("🟠", "chat_threads: أي مستخدم يقدر يصنع محادثة مع أي واحد",
     "قاعدة الإنشاء كتطلب غير أن المستخدم يكون من المشاركين، ما كتمنعش أنه يضيف أي واحد آخر ويحط نص «آخر رسالة» كيفما بغا. يمكن سبام ولا محادثات كذبية فلوائح الناس.",
     ["firestore.rules · match /chat_threads/{threadId} · allow create"], "warn"));
@@ -3040,6 +3042,171 @@ async function renderAudit(view) {
     "فـ storage.rules مازال مكتوب REPLACE_WITH_YOUR_UID، يعني أي رفع ما كيدوز. الصور فالتطبيق كلها على i.ibb.co (عبر الـ Worker)، ماشي Storage. اللوحة كتجرب الـ Worker أولا ومن بعد Storage، وإلا فشلو بجوج كتطلب منك رابط.",
     ["storage.rules · allow write: if request.auth.uid == \"REPLACE_WITH_YOUR_UID\""], "warn"));
   view.appendChild(rules);
+}
+
+/* ---------------- المجموعات: طريقة الانضمام + طلبات الانضمام ---------------- */
+/** طريقة الانضمام الفعلية: الخانة الجديدة، وإلا المجموعة القديمة (خاصة = بموافقة). */
+function joinModeOf(g) {
+  if (g.joinMode === "manual" || g.joinMode === "auto") return g.joinMode;
+  return g.isPrivate ? "manual" : "auto";
+}
+
+async function renderGroups(view) {
+  setCrumb([{ label: "المجموعات" }]);
+  const card = el("div", "card");
+  card.appendChild(el("h2", null, "👥 المجموعات"));
+  card.appendChild(el("div", "muted",
+    "كل مجموعة كتبان للطلبة فالتطبيق. من هنا كتختار واش الطالب كيدخل مباشرة ولا كيصيفط طلب ونتا كتقبل."));
+  const summary = el("div", "muted");
+  card.appendChild(summary);
+  const box = el("div");
+  card.appendChild(box);
+  view.appendChild(card);
+  box.appendChild(el("div", "empty", "جاري التحميل…"));
+
+  let snap;
+  try {
+    snap = await db.collection("forum_groups").orderBy("createdAt", "desc").limit(200).get();
+  } catch (e) {
+    clear(box);
+    box.appendChild(el("div", "notice err", "تعذر تحميل المجموعات: " + (e.message || e.code || "")));
+    return;
+  }
+  countReads(snap.size);
+  clear(box);
+  if (snap.empty) {
+    summary.textContent = "0 مجموعة";
+    box.appendChild(el("div", "empty", "ما كاين حتى مجموعة دابا"));
+    return;
+  }
+  const groups = snap.docs.map(d => Object.assign({ __id: d.id }, d.data() || {}));
+  const pendingTotal = groups.reduce((n, g) => n + ((g.pendingUids || []).length), 0);
+  summary.textContent = groups.length + " مجموعة · " + pendingTotal + " طلب انضمام فالانتظار";
+  const badge = $("badgeGroups");
+  if (badge) {
+    badge.textContent = pendingTotal > 99 ? "99+" : String(pendingTotal);
+    badge.classList.toggle("zero", pendingTotal === 0);
+  }
+
+  async function setMode(group, manual) {
+    try {
+      await db.collection("forum_groups").doc(group.__id).update({ joinMode: manual ? "manual" : "auto" });
+      toast(manual ? "ولات بموافقة الأدمين ✅" : "ولات انضمام تلقائي ✅", "ok");
+      go("groups");
+    } catch (e) { toast("ما قدرناش: " + (e.message || e.code || ""), "err"); }
+  }
+
+  async function answer(g, uid, approve) {
+    try {
+      if (approve) {
+        await db.collection("forum_groups").doc(g.__id).update({
+          memberUids: firebase.firestore.FieldValue.arrayUnion(uid),
+          pendingUids: firebase.firestore.FieldValue.arrayRemove(uid)
+        });
+        toast("تقبل العضو ✅", "ok");
+      } else {
+        await db.collection("forum_groups").doc(g.__id).update({
+          pendingUids: firebase.firestore.FieldValue.arrayRemove(uid)
+        });
+        toast("ترفض الطلب", "ok");
+      }
+      go("groups");
+    } catch (e) { toast("ما قدرناش: " + (e.message || e.code || ""), "err"); }
+  }
+
+  groups.forEach(g => {
+    const manual = joinModeOf(g) === "manual";
+    const item = el("div", "audit-row");
+    item.appendChild(el("div", "ico", manual ? "🔒" : "🔓"));
+    const body = el("div", "body");
+
+    const head = el("div");
+    head.appendChild(el("b", null, g.name || "مجموعة بلا اسم"));
+    const modeBadge = el("span", "badge " + (manual ? "warn" : "on"), manual ? "بموافقة الأدمين" : "انضمام تلقائي");
+    modeBadge.style.marginRight = "8px";
+    head.appendChild(modeBadge);
+    if (g.hidden === true) {
+      const hidBadge = el("span", "badge warn", "مخفية");
+      hidBadge.style.marginRight = "8px";
+      head.appendChild(hidBadge);
+    }
+    body.appendChild(head);
+
+    const members = (g.memberUids || []).length;
+    const pend = (g.pendingUids || []).length;
+    body.appendChild(el("div", null,
+      members + " عضو · " + pend + " طلب" + (g.creatorName ? " · المنشئ: " + g.creatorName : "")));
+    if (g.description) body.appendChild(el("div", "muted", g.description));
+
+    const acts = el("div", "btn-row");
+    const autoBtn = el("button", "btn mini" + (manual ? "" : " gold"), "انضمام تلقائي");
+    autoBtn.disabled = !manual;
+    autoBtn.onclick = () => setMode(g, false);
+    acts.appendChild(autoBtn);
+    const manBtn = el("button", "btn mini" + (manual ? " gold" : ""), "بموافقة الأدمين");
+    manBtn.disabled = manual;
+    manBtn.onclick = () => setMode(g, true);
+    acts.appendChild(manBtn);
+    // إخفاء من اللائحة: للمجموعات اللي ما بغاهاش تبان للطلبة (كتبان غير للأعضاء)
+    const hidden = g.hidden === true;
+    const hideBtn = el("button", "btn mini" + (hidden ? " gold" : ""), hidden ? "مخفية من اللائحة" : "إخفاء من اللائحة");
+    hideBtn.onclick = async () => {
+      try {
+        await db.collection("forum_groups").doc(g.__id).update({ hidden: !hidden });
+        toast(hidden ? "ولات باينة ✅" : "تخبّات ✅", "ok");
+        go("groups");
+      } catch (e) { toast("ما قدرناش: " + (e.message || e.code || ""), "err"); }
+    };
+    acts.appendChild(hideBtn);
+    body.appendChild(acts);
+
+    if (pend) {
+      const requestsBox = el("div");
+      const showBtn = el("button", "btn mini", "شوف الطلبات (" + pend + ")");
+      showBtn.onclick = async () => {
+        showBtn.disabled = true;
+        clear(requestsBox);
+        requestsBox.appendChild(el("div", "muted", "جاري تحميل الأسماء…"));
+        try {
+          const rows = [];
+          for (const uid of (g.pendingUids || [])) {
+            let name = uid, photo = "";
+            try {
+              const d = await db.collection("users").doc(uid).get();
+              countOne();
+              if (d.exists) { const u = d.data() || {}; name = u.name || u.displayName || uid; photo = u.photoUrl || ""; }
+            } catch (e) {}
+            const row = el("div", "row light");
+            const ring = el("div", "ring", (name || "?").slice(0, 2));
+            if (photo) ring.style.backgroundImage = "url('" + photo + "')";
+            row.appendChild(ring);
+            const rb = el("div", "body");
+            rb.appendChild(el("div", "t1", name));
+            row.appendChild(rb);
+            const ok = el("button", "btn mini", "قبول");
+            ok.onclick = () => answer(g, uid, true);
+            row.appendChild(ok);
+            const no = el("button", "btn mini danger", "رفض");
+            no.onclick = () => answer(g, uid, false);
+            row.appendChild(no);
+            rows.push(row);
+          }
+          clear(requestsBox);
+          rows.forEach(r => requestsBox.appendChild(r));
+          if (!rows.length) requestsBox.appendChild(el("div", "muted", "ما كاين حتى طلب"));
+        } catch (e) {
+          clear(requestsBox);
+          requestsBox.appendChild(el("div", "notice err", "تعذر تحميل الطلبات: " + (e.message || e.code || "")));
+        }
+        showBtn.disabled = false;
+      };
+      body.appendChild(showBtn);
+      body.appendChild(requestsBox);
+    }
+
+    item.appendChild(body);
+    box.appendChild(item);
+  });
 }
 
 /* ---------------- المستخدمون ---------------- */
@@ -3226,7 +3393,7 @@ async function renderUsers(view) {
 /* ---------------- التشغيل ---------------- */
 const RENDER = {
   dashboard: renderDashboard, content: renderContent, videos: renderVideos, pages: renderPages,
-  ui: renderUi, notify: renderNotify, users: renderUsers, forum: renderForum, promo: renderPromo, reports: renderReports, audit: renderAudit,
+  ui: renderUi, notify: renderNotify, users: renderUsers, forum: renderForum, groups: renderGroups, promo: renderPromo, reports: renderReports, audit: renderAudit,
   account: renderAccount
 };
 

@@ -206,13 +206,35 @@ data class ForumGroup(
     var memberUids: List<String> = emptyList(),
     var createdAt: Long = System.currentTimeMillis(),
     var adminUids: List<String> = emptyList(), // أدمينات زايدين على اللي خلقها
-    var pendingUids: List<String> = emptyList(), // طلبات الانضمام للمجموعة الخاصة
+    var pendingUids: List<String> = emptyList(), // طلبات الانضمام اللي كتسنى موافقة الأدمين
+    /**
+     * طريقة الانضمام: [JOIN_MODE_AUTO] الطالب كيدخل مباشرة، ولا [JOIN_MODE_MANUAL]
+     * كيصيفط طلب وكيتسنى موافقة أدمين المجموعة.
+     * فارغة = مجموعة قديمة (قبل ما توجد الخانة): كيتحدد من [isPrivate]، خاصة = بموافقة.
+     */
+    var joinMode: String = "",
+    /** مخفية من لائحة المجموعات (كيتحكم فيها الأدمين من لوحة التحكم). ماشي عضو فيها = ما كيشوفهاش */
+    var hidden: Boolean = false,
     var isPrivate: Boolean = false,
     var lastMessage: String = "",                                  // آخر رسالة فالمجموعة (لليستة)
     var lastMessageAt: Long = 0L,
     var lastSenderUid: String = "",
     var unreadCounts: Map<String, Long> = emptyMap()               // عدادات غير مقروءة لكل عضو
-)
+) {
+    /** واش الانضمام كيتسنى موافقة الأدمين؟ (كيتحسب، ما كيتكتبش فـ Firestore) */
+    @get:com.google.firebase.firestore.Exclude
+    val manualJoin: Boolean
+        get() = when (joinMode) {
+            JOIN_MODE_AUTO -> false
+            JOIN_MODE_MANUAL -> true
+            else -> isPrivate
+        }
+
+    companion object {
+        const val JOIN_MODE_AUTO = "auto"
+        const val JOIN_MODE_MANUAL = "manual"
+    }
+}
 
 /** رسالة داخل مجموعة (فيها اسم المرسل، بخلاف الدردشة الفردية) */
 data class GroupMessage(

@@ -66,6 +66,18 @@
                 android:maxLines="2"
                 android:textColor="@color/text_secondary"
                 android:textSize="11.5sp" />
+
+            <!-- عدد الأعضاء + طريقة الانضمام: تلقائي ولا بموافقة الأدمين -->
+            <TextView
+                android:id="@+id/tvGroupMeta"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="3dp"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:textColor="@color/text_secondary"
+                android:textSize="10.5sp"
+                android:visibility="gone" />
         </LinearLayout>
 
         <TextView

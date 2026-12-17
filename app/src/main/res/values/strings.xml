@@ -31,7 +31,7 @@
     <string name="forum_subtitle">تبادل الخبرات، شارك أفكارك، وكن جزءاً من مجتمعنا</string>
     <string name="forum_tab_public">المنشورات العامة</string>
     <string name="forum_tab_friends">منشورات الأصدقاء</string>
-    <string name="forum_tab_groups">منشورات المجموعات</string>
+    <string name="forum_tab_groups">المجموعات</string>
     <string name="forum_search_posts">ابحث عن منشور…</string>
     <string name="forum_search_groups">ابحث عن مجموعة…</string>
     <string name="forum_empty_posts">ماكاين حتى منشور حاليا</string>
@@ -108,4 +108,33 @@
     <string name="ad_cta_default">اكتشف المزيد</string>
     <string name="ad_sound_hint">اضغط للصوت</string>
     <string name="ad_close">إغلاق</string>
+
+    <!-- المجموعات: الظهور، طلب الانضمام، وطريقة الانضمام (تلقائي / بموافقة الأدمين) -->
+    <string name="group_members_short">%1$d عضو</string>
+    <string name="group_join_mode_auto_short">انضمام تلقائي</string>
+    <string name="group_join_mode_manual_short">بموافقة الأدمين</string>
+    <string name="group_action_open">دخول</string>
+    <string name="group_action_join">انضمام</string>
+    <string name="group_action_request_join">طلب انضمام</string>
+    <string name="group_action_request_sent">طلب مرسل</string>
+    <string name="group_joined_toast">انضميتي لمجموعة %1$s ✅</string>
+    <string name="group_requested_toast">تصيفط طلب الانضمام لـ %1$s، غادي يبان ليك ملي يقبل الأدمين.</string>
+    <string name="group_already_requested_toast">عندك طلب فالانتظار لـ %1$s</string>
+    <string name="group_request_cancelled_toast">تمسح طلب الانضمام</string>
+    <string name="group_cancel_request_title">سحب طلب الانضمام</string>
+    <string name="group_cancel_request_message">بغيتي تسحب الطلب ديال الانضمام لـ %1$s؟</string>
+    <string name="group_cancel_request_confirm">سحب الطلب</string>
+    <string name="group_join_mode_title">طريقة الانضمام</string>
+    <string name="group_join_mode_switch">الانضمام بموافقة الأدمين</string>
+    <string name="group_join_mode_hint_manual">الطالب كيشوف المجموعة كيصيفط طلب، وأنت اللي كتقبل ولا كترفض.</string>
+    <string name="group_join_mode_hint_auto">أي طالب كيدخل مباشرة بلا طلب.</string>
+    <string name="group_pending_title">طلبات الانضمام (%1$d)</string>
+    <string name="group_pending_empty">ما كاين حتى طلب دابا</string>
+    <string name="group_pending_approve">قبول</string>
+    <string name="group_pending_reject">رفض</string>
+    <string name="group_pending_approved_toast">تم قبول العضو ✅</string>
+    <string name="group_pending_rejected_toast">تم رفض الطلب</string>
+    <string name="group_pending_note">هادو طلبة باغيين ينضمو للمجموعة. قبل ولا رفض.</string>
+    <string name="group_dialog_join_mode_label">كيفاش ينضمو الطلبة؟</string>
+    <string name="group_dialog_manual_join">الانضمام بموافقة الأدمين (طلب أولاً)</string>
 </resources>
