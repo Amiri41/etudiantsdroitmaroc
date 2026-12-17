@@ -834,9 +834,6 @@ async function renderDashboard(view) {
     countOf(null, "reports", ["status", "pending"]).then(n => {
       setNum(kReports, n);
       if (n !== null) setBadge("badgeReports", n);
-    }),
-    countOf(null, "promotion_requests", ["status", "جديد"]).then(n => {
-      if (n !== null) setBadge("badgePromo", n);
     })
   ];
   await Promise.all(tasks);
@@ -2588,78 +2585,31 @@ const PROMO_STATUS = { "جديد": "warn", "قيد المراجعة": "info", "�
 let promoFilter = "";
 async function renderPromo(view) {
   setCrumb([{ label: "طلبات الترويج" }]);
-  const tabs = el("div", "btn-row");
-  tabs.style.marginBottom = "12px";
-  [["", "الكل"], ["جديد", "جديد"], ["قيد المراجعة", "قيد المراجعة"], ["مقبول", "مقبول"], ["مرفوض", "مرفوض"]].forEach(([val, label]) => {
-    const b = el("button", "btn" + (promoFilter === val ? " gold" : ""), label);
-    b.onclick = () => { promoFilter = val; go("promo"); };
-    tabs.appendChild(b);
-  });
-  view.appendChild(tabs);
   const card = el("div", "card");
-  card.appendChild(el("h2", null, "💼 الطلبات"));
-  const promoCount = el("div", "muted");
-  card.appendChild(promoCount);
-  const box = el("div");
-  card.appendChild(box);
+  card.appendChild(el("h2", null, "💼 طلبات الترويج"));
+  card.appendChild(el("div", "muted",
+    "طلبات الترويج كتوصل للإيميل ديال الفريق، ماشي للتطبيق: ملي المستخدم كيعمر «طلب ترويج خدمة»، التطبيق كيحل الإيميل ديالو بالطلب معمر. لازم تقلب عليهم فالإيميل."));
+  const addr = el("div");
+  addr.style.cssText = "margin:14px 0 4px;font-weight:bold;direction:ltr;text-align:left;font-size:15px";
+  addr.textContent = "etudiantsendroitmorocco@gmail.com";
+  card.appendChild(addr);
+  const row = el("div", "btn-row");
+  const openG = el("button", "btn gold", "افتح Gmail وقلب على الطلبات");
+  openG.onclick = () => window.open("https://mail.google.com/mail/u/0/#search/subject%3A(%22%D8%B7%D9%84%D8%A8%20%D8%AA%D8%B1%D9%88%D9%8A%D8%AC%20%D8%AE%D8%AF%D9%85%D8%A9%22)", "_blank");
+  const copy = el("button", "btn", "نسخ العنوان");
+  copy.onclick = () => {
+    const t = "etudiantsendroitmorocco@gmail.com";
+    if (navigator.clipboard) navigator.clipboard.writeText(t).then(() => toast("تنسخ ✅", "ok")).catch(() => toast("ما قدرناش ننسخو", "err"));
+    else toast("النسخ ماشي متوفر فهاد المتصفح", "err");
+  };
+  row.appendChild(openG);
+  row.appendChild(copy);
+  card.appendChild(row);
+  const note = el("div", "muted");
+  note.style.cssText = "margin-top:14px;padding:10px 12px;border-radius:12px;background:#FFF7E6;color:#8A5B00";
+  note.textContent = "ملاحظة: باش الطلبات تبان هنا فجدول داخل اللوحة، خاص نسخة جديدة من التطبيق تسجل الطلب في Firestore، مع قاعدة قراءة للأدمن. دابا الطريق الوحيد هو الإيميل.";
+  card.appendChild(note);
   view.appendChild(card);
-  box.appendChild(el("div", "empty", "جاري التحميل…"));
-  // فلتر بلا orderBy: باش ما نحتاجوش فهرس مركب فـ Firestore (الترتيب كيتدار هنا)
-  const q = promoFilter
-    ? db.collection("promotion_requests").where("status", "==", promoFilter).limit(200)
-    : db.collection("promotion_requests").orderBy("createdAt", "desc").limit(50);
-  const snap = await q.get();
-  countReads(snap.size);
-  clear(box);
-  if (snap.empty) { box.appendChild(el("div", "empty", "ما كاين حتى طلب فهاد الحالة.")); return; }
-  const docs = snap.docs.slice().sort((a, b) => ((b.data().createdAt || 0) - (a.data().createdAt || 0)));
-  promoCount.textContent = docs.length + " طلب" + (promoFilter ? " · الحالة: " + promoFilter : " · كل الحالات");
-  docs.forEach(doc => {
-    const r = doc.data() || {};
-    const status = r.status || "جديد";
-    const item = el("div", "audit-row");
-    item.appendChild(el("div", "ico", "💼"));
-    const body = el("div", "body");
-    const head = el("div");
-    head.appendChild(el("b", null, r.serviceName || "(بلا عنوان)"));
-    const badge = el("span", "badge " + (PROMO_STATUS[status] || "warn"), status);
-    badge.style.marginRight = "8px";
-    head.appendChild(badge);
-    body.appendChild(head);
-    body.appendChild(el("div", null, "من: " + (r.authorName || "—") + " · " + dateStr(r.createdAt)));
-    if (r.description) body.appendChild(el("div", null, r.description));
-    if (r.contact) {
-      const c = String(r.contact).trim();
-      const a = el("a", null, c);
-      a.href = c.indexOf("@") > 0 ? "mailto:" + c : "tel:" + c.replace(/[^\d+]/g, "");
-      body.appendChild(a);
-    }
-    const acts = el("div", "btn-row");
-    ["جديد", "قيد المراجعة", "مقبول", "مرفوض"].forEach(st => {
-      if (st === status) return;
-      const b = el("button", "btn mini", st);
-      b.onclick = async () => {
-        try {
-          await db.collection("promotion_requests").doc(doc.id).update({
-            status: st, updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
-            handledBy: auth.currentUser ? auth.currentUser.uid : ""
-          });
-          go("promo");
-        } catch (e) { toast("فشل: " + e.message, "err"); }
-      };
-      acts.appendChild(b);
-    });
-    const copy = el("button", "btn mini", "نسخ");
-    copy.onclick = () => {
-      const txt = "اسم الخدمة: " + (r.serviceName || "") + "\nالوصف: " + (r.description || "") + "\nالتواصل: " + (r.contact || "");
-      if (navigator.clipboard) navigator.clipboard.writeText(txt).then(() => toast("تنسخ ✅", "ok")).catch(() => toast("ما قدرناش ننسخو", "err"));
-      else toast("النسخ ماشي متوفر فهاد المتصفح", "err");
-    };
-    acts.appendChild(copy);
-    body.appendChild(acts);
-    item.appendChild(body);
-    box.appendChild(item);
-  });
 }
 
 /* ---------------- الإبلاغات ---------------- */
