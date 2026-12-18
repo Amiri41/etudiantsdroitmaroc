@@ -51,8 +51,11 @@ object AdManager {
 
     private var minGapMs = 4 * 60 * 1000L
     private const val KEY_LAST_SHOWN_MS = "interstitial_last_shown_ms"
-    private const val MAX_RETRIES = 3
-    private const val PENDING_SHOW_TIMEOUT_MS = 12_000L
+    // إعادة محاولة وحدة بركة: 3 محاولات كانت كتضاعف الطلبات اللي ما كيبانوش
+    private const val MAX_RETRIES = 1
+    private const val PENDING_SHOW_TIMEOUT_MS = 2_500L
+    // تأخير قصير قبل عرض إعلان المكافأة (باش نقرة ثانية بالغلط ما تطيحش على الإعلان)
+    private const val REWARDED_TAP_GUARD_MS = 400L
 
     private fun clearPendingShow() {
         pendingShowActivity = null
@@ -114,8 +117,19 @@ object AdManager {
     }
 
     private fun presentInterstitial(activity: Activity, onDismissed: () -> Unit) {
+        // ما كنعرضوش إعلان فوق شاشة كتسد: العرض كان كيرجع بلا إعلان والطلب كيضيع
+        if (activity.isFinishing || activity.isDestroyed) {
+            onDismissed()
+            return
+        }
         val ad = interstitialAd
         if (ad == null) {
+            // انتظار واحد بركة: ما كنبدلوش انتظار شاشة أخرى (باش ما تبقاش شاشة معلقة)
+            val waitingFor = pendingShowActivity?.get()
+            if (waitingFor != null && waitingFor !== activity) {
+                onDismissed()
+                return
+            }
             pendingShowActivity = java.lang.ref.WeakReference(activity)
             pendingShowCallback = onDismissed
             loadInterstitial(activity)
@@ -155,7 +169,16 @@ object AdManager {
         val enabled = prefs.getBoolean("interstitial_on", true)
         minGapMs = gapMin * 60 * 1000L
         if (!enabled || sessions <= skipSessions || exits % everyN != 0 || !cooldownPassed(activity)) {
-            if (interstitialAd == null) loadInterstitial(activity)
+            // ما كنطلبوش الإعلان فكل خروج: غير إلا كان الخروج الجاي هو اللي غادي يبان فيه
+            if (interstitialAd == null && enabled && cooldownPassed(activity) && (exits + 1) % everyN == 0) {
+                loadInterstitial(activity)
+            }
+            onDismissed()
+            return
+        }
+        if (interstitialAd == null) {
+            // ما كنحبسوش المستخدم: إلا ما كانش الإعلان واجد كنساليو ديريكت ونطلبو للخروج الجاي
+            loadInterstitial(activity)
             onDismissed()
             return
         }
@@ -236,7 +259,17 @@ object AdManager {
                 onUnavailable()
             }
         }
-        ad.show(activity) { onReward() }
+        // الإعلان كيتفتح من بعد ما تسد النافذة: التأخير كيمنع النقرة الثانية ديال المستعمل
+        // من أن تطيح على الإعلان (نقرة بالغلط = CTR عالي كيتحسب ترافيك غير صحيح)
+        val target = java.lang.ref.WeakReference(activity)
+        handler.postDelayed({
+            val host = target.get()
+            if (host == null || host.isFinishing || host.isDestroyed) {
+                onUnavailable()
+                return@postDelayed
+            }
+            ad.show(host) { onReward() }
+        }, REWARDED_TAP_GUARD_MS)
     }
 
     // ---------- Rewarded Interstitial ----------
