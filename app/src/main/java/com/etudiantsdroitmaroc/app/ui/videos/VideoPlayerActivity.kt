@@ -129,7 +129,8 @@ class VideoPlayerActivity : AppCompatActivity() {
                     exitFullscreen()
                 } else {
                     isEnabled = false
-                    onBackPressedDispatcher.onBackPressed()
+                    // نفس طريق زر الرجوع فالهيدر: الخروج من الفيديو هو بلاصة الإعلان البيني
+                    com.etudiantsdroitmaroc.app.utils.AdManager.showInterstitialIfReady(this@VideoPlayerActivity) { finish() }
                 }
             }
         })
