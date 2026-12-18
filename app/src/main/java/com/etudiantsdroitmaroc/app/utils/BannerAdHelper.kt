@@ -15,7 +15,7 @@ import com.google.android.gms.ads.LoadAdError
  */
 object BannerAdHelper {
 
-    private const val MAX_RETRIES = 3
+    private const val MAX_RETRIES = 1
     private const val CONSENT_WAIT_SECONDS = 12
 
     fun attach(context: Context, container: FrameLayout) {
@@ -27,7 +27,9 @@ object BannerAdHelper {
             return
         }
         container.visibility = View.VISIBLE
-        waitForConsent(context, container, 0)
+        // كنتسناو القياس: الطلب كيتم بعرض البلاصة الحقيقي ماشي بعرض الشاشة،
+        // حيت طلب بحجم غالط كيرجع بلا إعلان وكينقص من نسبة التطابق
+        container.post { waitForConsent(context, container, 0) }
     }
 
     private fun waitForConsent(context: Context, container: FrameLayout, waited: Int) {
@@ -51,6 +53,12 @@ object BannerAdHelper {
     }
 
     private fun load(context: Context, container: FrameLayout, attempt: Int) {
+        // بلا قياس ما كنطلبوش إعلان: طلب بلا حجم صالح كيتحسب فـ AdMob ومـا كيتطابقش
+        if (!container.isAttachedToWindow || container.width <= 0) {
+            container.visibility = View.GONE
+            AdDiag.log(context, "ad_skip", "banner_no_size")
+            return
+        }
         val adView = AdView(context)
         adView.adUnitId = AdsConfig.bannerUnitId(context)
         adView.setAdSize(
