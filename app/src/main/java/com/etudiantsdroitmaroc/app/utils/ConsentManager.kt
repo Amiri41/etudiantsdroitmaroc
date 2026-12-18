@@ -128,7 +128,8 @@ object ConsentManager {
     private fun startAds(app: Context) {
         if (!adsStarted.compareAndSet(false, true)) return
         MobileAds.initialize(app)
-        AdManager.loadInterstitial(app)
+        // الإعلان البيني ما كيتطلبش هنا: الطلب كيتم غير ملي يولي ممكن يبان (PeriodicAdManager)،
+        // حيت الطلب فكل فتح للتطبيق كيضيع بلا ما يبان وكينقص من نسبة الظهور فـ AdMob.
         AdManager.loadRewarded(app)
         AdManager.loadAppOpenAd(app)
     }
