@@ -41,6 +41,8 @@ class PdfViewerActivity : AppCompatActivity() {
         setContentView(binding.root)
 
         binding.toolbar.title = intent.getStringExtra("title") ?: ""
+        // كنجهزو الإعلان البيني قبل الخروج باش يكون واجد (بلا ما نطلبوه فكل ملف كيتفتح)
+        com.etudiantsdroitmaroc.app.utils.PeriodicAdManager.prepareForContentExit(this)
         // الخروج من الملف كيدوز من مسار واحد: زر الرجوع فالشريط + زر/إيماءة الرجوع ديال النظام.
         // قبل، الشاشة ما كانتش كتنادي الإعلان البيني أصلا، حتى الخروج من ملف ما كانش كيتحسب.
         onBackPressedDispatcher.addCallback(this, object : androidx.activity.OnBackPressedCallback(true) {
