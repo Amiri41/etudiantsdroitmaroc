@@ -110,6 +110,35 @@ object PeriodicAdManager : Application.ActivityLifecycleCallbacks {
     override fun onActivityStarted(activity: Activity) {
         if (activeCount == 0) segmentStart = SystemClock.elapsedRealtime()
         activeCount++
+        // أول لحظة كيولي فيها الإعلان البيني ممكن يبان: كنطلبو دابا باش يكون واجد فالخروج
+        preloadIfPossible(activity)
+    }
+
+    /**
+     * كيتنادى ملي المستعمل كيدخل لقارئ PDF: كنجهزو الإعلان البيني باش يكون واجد فالخروج،
+     * بلا ما نطلبوه فكل ملف كيتفتح. الطلب كيتم غير إلا كان المستخدم قريب يولي مستحق.
+     */
+    fun prepareForContentExit(activity: Activity) {
+        val context = activity.applicationContext
+        if (!AdsConfig.interstitialEnabled(context)) return
+        val cap = AdsConfig.interstitialMaxPerDay(context)
+        if (cap > 0 && countToday(context) >= cap) return
+        // كنطلبو غير إلا بقى 2 دقايق ولا أقل على المدة المطلوبة (ولا ديجا مستحق)
+        if (usedMs() < intervalMs(context) - 2 * 60_000L) return
+        AdManager.loadInterstitial(context)
+    }
+
+    /**
+     * كيطلب الإعلان البيني غير ملي يولي ممكن يبان (مدة الاستعمال + الحد اليومي)،
+     * ماشي فكل فتح للتطبيق. هكذا كل طلب عندو فرصة يبان، والطلبات الضايعة كتقل.
+     */
+    private fun preloadIfPossible(activity: Activity) {
+        val context = activity.applicationContext
+        if (!AdsConfig.interstitialEnabled(context)) return
+        val cap = AdsConfig.interstitialMaxPerDay(context)
+        if (cap > 0 && countToday(context) >= cap) return
+        if (!isEligible(context)) return
+        AdManager.loadInterstitial(context)
     }
 
     override fun onActivityStopped(activity: Activity) {
