@@ -15,7 +15,7 @@ import com.google.android.gms.ads.LoadAdError
  */
 object BannerAdHelper {
 
-    private const val MAX_RETRIES = 3
+    private const val MAX_RETRIES = 1
     private const val CONSENT_WAIT_SECONDS = 12
     private const val TAG_AD_VIEW = "banner_ad_view"
 
