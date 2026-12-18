@@ -41,8 +41,14 @@ class PdfViewerActivity : AppCompatActivity() {
         setContentView(binding.root)
 
         binding.toolbar.title = intent.getStringExtra("title") ?: ""
-        // الرجوع كيسالي مباشرة: القراءة والخرج بلا إعلان
-        binding.toolbar.setNavigationOnClickListener { finish() }
+        // الخروج من PDF: الإعلان البيني كيبان هنا غير إلا كان مستحق وواجد، وبلا ما نحبسو المستخدم.
+        // ما كيبانش لا فاش كيتفتح الملف ولا وهو كيتقرا.
+        binding.toolbar.setNavigationOnClickListener { exitViewer() }
+        onBackPressedDispatcher.addCallback(this, object : androidx.activity.OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() { exitViewer() }
+        })
+        // كنجهزو الإعلان قبل الخروج باش يكون واجد (بلا ما نطلبوه فكل ملف كيتفتح)
+        com.etudiantsdroitmaroc.app.utils.PeriodicAdManager.prepareForContentExit(this)
 
         val localPath = intent.getStringExtra("localPath")
         val remoteUrl = intent.getStringExtra("remoteUrl")
@@ -91,6 +97,14 @@ class PdfViewerActivity : AppCompatActivity() {
             Toast.makeText(this, "تعذر فتح الملف", Toast.LENGTH_SHORT).show()
             finish()
         }
+    }
+
+    /**
+     * الرجوع من قراءة PDF: إلا كان الإعلان البيني مستحق وواجد كيبان، وإلا كنساليو ديريكت.
+     * ما كاين حتى انتظار ولا شاشة كتحبس المستخدم.
+     */
+    private fun exitViewer() {
+        com.etudiantsdroitmaroc.app.utils.PeriodicAdManager.showOnExit(this) { finish() }
     }
 
     /** فين يحفظ: داخل التطبيق (بلا أنترنت) ولا فملفات التليفون. الاختيار قبل أي إعلان. */
