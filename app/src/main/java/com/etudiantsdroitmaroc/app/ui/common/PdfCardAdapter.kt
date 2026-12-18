@@ -95,22 +95,31 @@ class PdfCardAdapter(
      * وإلا المربع الكحلي بالرقم. الرقم كيبقى باين حتى توصل الصورة، فما كاين حتى فراغ.
      */
     private fun bindCover(b: ItemPdfCardBinding, item: PdfCardItem) {
+        val image = b.ivPdfThumb
+        val glide = Glide.with(image)
+        glide.clear(image)
         val number = if (item.number > 0) item.number.toString() else ""
         b.tvPdfThumbNum.text = number
         val thumb = item.thumb
         if (thumb != null) {
-            b.ivPdfThumb.setImageBitmap(thumb)
-            b.ivPdfThumb.visibility = View.VISIBLE
+            image.setImageBitmap(thumb)
+            image.visibility = View.VISIBLE
             b.tvPdfThumbNum.visibility = View.GONE
             return
         }
-        b.ivPdfThumb.setImageDrawable(null)
-        b.ivPdfThumb.visibility = View.GONE
+        image.setImageDrawable(null)
+        // Keep a measured target while the numbered placeholder is visible.
+        image.visibility = View.INVISIBLE
         b.tvPdfThumbNum.visibility = View.VISIBLE
         val url = item.coverUrl.trim()
         if (url.isEmpty()) return
-        Glide.with(b.ivPdfThumb)
-            .load(url)
+        val resources = image.resources
+        val width = image.width.takeIf { it > 0 }
+            ?: resources.getDimensionPixelSize(R.dimen.pdf_cover_width)
+        val height = image.height.takeIf { it > 0 }
+            ?: resources.getDimensionPixelSize(R.dimen.pdf_cover_height)
+        glide.load(url)
+            .override(width, height)
             .centerCrop()
             .addListener(object : RequestListener<Drawable> {
                 override fun onLoadFailed(
@@ -124,12 +133,12 @@ class PdfCardAdapter(
                     resource: Drawable, model: Any, target: Target<Drawable>,
                     dataSource: DataSource, isFirstResource: Boolean
                 ): Boolean {
-                    b.ivPdfThumb.visibility = View.VISIBLE
+                    image.visibility = View.VISIBLE
                     b.tvPdfThumbNum.visibility = View.GONE
                     return false
                 }
             })
-            .into(b.ivPdfThumb)
+            .into(image)
     }
 
     private fun bindState(b: ItemPdfCardBinding, state: PdfCardState, progress: Int) {
