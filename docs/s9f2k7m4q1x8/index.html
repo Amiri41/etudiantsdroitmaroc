@@ -2,7 +2,6 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="UTF-8">
-<meta name="robots" content="noindex,nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>لوحة تحكم - طلبة القانون - المغرب</title>
 <style>
@@ -215,9 +214,13 @@
         <button class="nav-item" data-route="dashboard"><span class="ico">🏠</span><span>نظرة عامة</span></button>
         <button class="nav-item" data-route="content"><span class="ico">📚</span><span>المواد والملفات</span><span class="chev">▾</span></button>
         <div class="nav-sub" id="contentSub">
-          <button class="nav-sub-item" data-sec="private"><span class="sico">⚖️</span><span>القانون الخاص</span></button>
-          <button class="nav-sub-item" data-sec="public"><span class="sico">🏛️</span><span>القانون العام</span></button>
-          <button class="nav-sub-item" data-sec="research"><span class="sico">🎓</span><span>بحوث ومقالات</span></button>
+          <button class="nav-sub-item" data-sem="1"><span class="sico">📖</span><span>الفصل 1</span></button>
+          <button class="nav-sub-item" data-sem="2"><span class="sico">📖</span><span>الفصل 2</span></button>
+          <button class="nav-sub-item" data-sem="3"><span class="sico">📖</span><span>الفصل 3</span></button>
+          <button class="nav-sub-item" data-sem="4"><span class="sico">📖</span><span>الفصل 4</span></button>
+          <button class="nav-sub-item" data-sem="5"><span class="sico">📖</span><span>الفصل 5</span></button>
+          <button class="nav-sub-item" data-sem="6"><span class="sico">📖</span><span>الفصل 6</span></button>
+          <button class="nav-sub-item" data-sem="research"><span class="sico">🎓</span><span>بحوث ومقالات</span></button>
         </div>
         <button class="nav-item" data-route="videos"><span class="ico">🎥</span><span>الفيديوهات</span></button>
         <button class="nav-item" data-route="pages"><span class="ico">📄</span><span>الصفحات</span></button>
@@ -319,7 +322,7 @@ function countOne() { countReads(1); }
 /* ---------------- كاش ---------------- */
 const CACHE_TTL = 15 * 60 * 1000;
 const SESSION_KEY = "edm.panel.cache.v2";
-const CACHE = { subjects: null, chapters: null, videoSubjects: null, videoChapters: null, pages: null };
+const CACHE = { subjects: null, chapters: null, parcours: null, videoSubjects: null, videoChapters: null, pages: null };
 const PDF_CACHE = new Map();      // subjectId -> [{id, ...}]
 const VIDEO_CACHE = new Map();    // videoSubjectId -> [{id, ...}]
 
@@ -347,7 +350,7 @@ function dropCache() {
 }
 
 const COLLECTIONS = {
-  subjects: "subjects", chapters: "chapters", videoSubjects: "videoSubjects",
+  subjects: "subjects", chapters: "chapters", parcours: "parcours", videoSubjects: "videoSubjects",
   videoChapters: "videoChapters", pages: "pages"
 };
 
@@ -629,7 +632,7 @@ function row(opts) {
 const ROUTES = ["dashboard", "content", "videos", "pages", "ui", "notify", "ads", "users", "forum", "groups", "promo", "reports", "audit", "account"];
 const state = {
   route: "dashboard",
-  content: { section: null, chapter: null, subject: null, q: "" },
+  content: { sem: null, track: null, subject: null, q: "" },
   videos: { chapter: null, subject: null, q: "" }
 };
 
@@ -680,7 +683,7 @@ function navReveal() {
     const inContent = state.route === "content";
     if (inContent && sub.dataset.open !== "1") navSetSub(true);
     document.querySelectorAll(".nav-sub-item").forEach(b => {
-      b.classList.toggle("active", inContent && !!state.content && state.content.section === b.dataset.sec);
+      b.classList.toggle("active", inContent && !!state.content && String(state.content.sem || "") === b.dataset.sem);
     });
   }
 }
@@ -698,7 +701,9 @@ function navBind() {
   }
   document.querySelectorAll(".nav-sub-item").forEach(b => {
     b.onclick = () => {
-      state.content.section = b.dataset.sec; state.content.chapter = null; state.content.subject = null; state.content.q = "";
+      const v = b.dataset.sem;
+      state.content.sem = (v === "research") ? "research" : Number(v);
+      state.content.track = null; state.content.subject = null; state.content.q = "";
       go("content");
     };
   });
@@ -920,88 +925,209 @@ function subjectsOfSection(sec) {
   return (CACHE.subjects || []).filter(s => inSection(s, sec)).sort(sortByOrder);
 }
 
+/* ---------- الفصل الدراسي: كيجمع فصل الخاص وفصل العام فبلاصة وحدة ---------- */
+function semOrders() {
+  const seen = {};
+  (CACHE.chapters || []).forEach(c => { const o = Number(c.orderIndex || 0); if (o > 0) seen[o] = true; });
+  return Object.keys(seen).map(Number).sort((a, b) => a - b);
+}
+function semLabel(order) { return "الفصل " + order; }
+function sideLabel(sec) { return sec === "public" ? "عام" : "خاص"; }
+function chaptersOfSem(order) {
+  return (CACHE.chapters || []).filter(c => Number(c.orderIndex || 0) === Number(order))
+    .sort((a, b) => (a.section === b.section ? 0 : (a.section === "private" ? -1 : 1)));
+}
+function subjectsOfSem(order) {
+  const ids = chaptersOfSem(order).map(c => c.id);
+  return (CACHE.subjects || []).filter(s => ids.indexOf(s.chapterId || "") >= 0).sort(sortByOrder);
+}
+function parcoursOfSem(order) {
+  const ids = chaptersOfSem(order).map(c => c.id);
+  return (CACHE.parcours || []).filter(p => ids.indexOf(p.chapterId || "") >= 0)
+    .sort((a, b) => {
+      const ca = chaptersOfSem(order).findIndex(c => c.id === a.chapterId);
+      const cb = chaptersOfSem(order).findIndex(c => c.id === b.chapterId);
+      if (ca !== cb) return ca - cb;
+      return (a.orderIndex || 0) - (b.orderIndex || 0);
+    });
+}
+function activeParcoursOfSem(order) { return parcoursOfSem(order).filter(p => p.active !== false); }
+function othersOfSem(order) {
+  const ids = activeParcoursOfSem(order).map(p => p.id);
+  return subjectsOfSem(order).filter(s => !(s.parcoursIds || []).some(id => ids.indexOf(id) >= 0));
+}
+
 /* مجموع الملفات لكل مادة: قراية وحدة لكل مادة (REST aggregation)، مرة فالجلسة، ومكاشة. */
 async function renderContent(view) {
   const t = state.content;
   const [subjects, chapters] = await Promise.all([ensureColl("subjects"), ensureColl("chapters")]);
+  // المسالك: إلا ما قدرناش نقراوهم، اللوحة كتبقى خدامة بلا المسالك
+  try { await ensureColl("parcours"); } catch (e) { CACHE.parcours = CACHE.parcours || []; }
 
-  if (!t.section) {
+  /* --- المستوى 0: الفصول الدراسية (خاص وعام مجموعين فبلاصة وحدة) --- */
+  if (!t.sem) {
     setCrumb([{ label: "المواد والملفات" }]);
-    view.appendChild(el("div", "muted", "اختار قسم، ومن بعد الفصل، ومن بعد المادة، باش توصل للملفات. اللوحة كتحمّل غير اللي كتحتاجو."));
+    view.appendChild(el("div", "muted", "اختار الفصل، ومن بعد المسلك، ومن بعد المادة، باش توصل للملفات. اللوحة كتحمّل غير اللي كتحتاجو."));
     const box = el("div", "card");
-    box.appendChild(el("h2", null, "📚 الأقسام"));
-    const secRows = {};
-    Object.keys(SECTIONS).forEach(sec => {
-      const cfg = SECTIONS[sec];
-      const n = subjectsOfSection(sec).length;
-      const chapN = cfg.hasChapters ? chaptersOf(sec).length : 0;
-      const r = row({
-        icon: cfg.icon,
-        title: cfg.label,
-        sub: cfg.hasChapters ? (chapN + " فصل · " + n + " مادة") : (n + " مادة"),
-        onclick: () => { t.section = sec; t.chapter = null; t.subject = null; t.q = ""; go("content"); }
-      });
-      secRows[sec] = { node: r, chapN, n, hasCh: cfg.hasChapters };
-      box.appendChild(r);
+    box.appendChild(el("h2", null, "📚 الفصول"));
+    semOrders().forEach(order => {
+      const ps = activeParcoursOfSem(order);
+      const subs = subjectsOfSem(order);
+      box.appendChild(row({
+        icon: "📖",
+        title: semLabel(order),
+        sub: (ps.length ? ps.length + " مسلك · " : "") + subs.length + " مادة",
+        onclick: () => { t.sem = order; t.track = null; t.subject = null; t.q = ""; go("content"); }
+      }));
     });
+    const researchSubs = subjectsOfSection("research");
+    if (researchSubs.length) {
+      box.appendChild(row({
+        icon: SECTIONS.research.icon,
+        title: SECTIONS.research.label,
+        sub: researchSubs.length + " مادة",
+        onclick: () => { t.sem = "research"; t.track = null; t.subject = null; t.q = ""; go("content"); }
+      }));
+    }
     view.appendChild(box);
-
     return;
   }
 
-  const cfg = SECTIONS[t.section];
+  const isResearch = t.sem === "research";
 
-  /* --- المستوى 1: الفصول (خاص/عام) --- */
-  if (cfg.hasChapters && !t.chapter) {
+  /* --- المستوى 1: المسالك ديال الفصل --- */
+  if (!isResearch && !t.track) {
+    const order = Number(t.sem);
     setCrumb([
-      { label: "المواد والملفات", route: () => { t.section = null; t.chapter = null; t.subject = null; go("content"); } },
-      { label: cfg.label }
+      { label: "المواد والملفات", route: () => { t.sem = null; t.track = null; t.subject = null; go("content"); } },
+      { label: semLabel(order) }
     ]);
+    const ps = parcoursOfSem(order);
+    const semSubs = subjectsOfSem(order);
     const card = el("div", "card");
-    const head = el("h2", null, "📚 فصول " + cfg.label);
-    const addBtn = el("button", "btn gold mini", "＋ فصل");
-    addBtn.onclick = () => addChapterSheet(t.section);
+    const head = el("h2", null, "🎯 مسالك " + semLabel(order));
+    const addBtn = el("button", "btn gold mini", "＋ مسلك");
+    addBtn.onclick = () => {
+      const chs = chaptersOfSem(order);
+      if (chs.length === 1) return addParcoursSheet(chs[0]);
+      openSheet("مسلك جديد · " + semLabel(order), body => {
+        sheetField(body, "فين", {
+          key: "ch", type: "select",
+          options: chs.map(c => ({ value: c.id, label: c.name + " · " + (c.section === "public" ? "القانون العام" : "القانون الخاص") }))
+        });
+      }, async () => {
+        const ch = chs.find(c => c.id === fieldValue("ch"));
+        if (!ch) throw new Error("اختار الفصل");
+        addParcoursSheet(ch);
+      });
+    };
     head.appendChild(addBtn);
     card.appendChild(head);
-    const chs = chaptersOf(t.section);
-    if (!chs.length) card.appendChild(el("div", "empty", "ما كاين حتى فصل فهاد القسم. زيد واحد باش تقدر تزيد مواد."));
-    chs.forEach(ch => {
-      const subs = subjectsOfChapter(ch.id);
-      const inactive = ch.active === false;
+    if (!ps.length) card.appendChild(el("div", "muted", "هاد الفصل ما فيه حتى مسلك: التطبيق كيعرض مواد الفصل مباشرة."));
+    ps.forEach(p => {
+      const n = semSubs.filter(s => (s.parcoursIds || []).indexOf(p.id) >= 0).length;
+      const inactive = p.active === false;
       card.appendChild(row({
-        icon: "📖",
-        title: ch.name + (inactive ? " (معطل)" : ""),
-        sub: subs.length + " مادة · " + subs.reduce((a, s) => a + 0, 0) + (inactive ? " · مخبي من التطبيق" : ""),
+        light: true,
+        icon: "🎯",
+        title: p.name + " · " + sideLabel(p.section) + (inactive ? " (معطل)" : ""),
+        sub: n + " مادة" + (p.lang === "fr" ? " · فرنسية" : ""),
         badge: inactive ? "معطل" : null,
         badgeKind: "off",
-        onclick: () => { t.chapter = ch.id; t.q = ""; go("content"); },
+        onclick: () => { t.track = p.id; t.q = ""; go("content"); },
         actions: [
+          { label: "تعديل", onClick: () => editParcoursSheet(p) },
+          { label: inactive ? "تفعيل" : "تعطيل", onClick: () => toggleParcours(p) },
+          { label: "حذف", kind: "danger", onClick: () => deleteParcoursFlow(p) }
+        ]
+      }));
+    });
+    if (ps.length) {
+      const others = othersOfSem(order);
+      card.appendChild(row({
+        light: true,
+        icon: "📦",
+        title: "وحدات أخرى",
+        sub: others.length + " مادة بلا مسلك",
+        onclick: () => { t.track = "__other__"; t.q = ""; go("content"); }
+      }));
+    }
+    view.appendChild(card);
+
+    const chCard = el("div", "card");
+    const chHead = el("h2", null, "📖 فصول " + semLabel(order));
+    const chAdd = el("button", "btn gold mini", "＋ فصل");
+    chAdd.onclick = () => addChapterSheet(null, order);
+    chHead.appendChild(chAdd);
+    chCard.appendChild(chHead);
+    const chs = chaptersOfSem(order);
+    if (!chs.length) chCard.appendChild(el("div", "empty", "ما كاين حتى فصل فهاد المستوى."));
+    chs.forEach(ch => {
+      const inactive = ch.active === false;
+      chCard.appendChild(row({
+        icon: ch.section === "public" ? "🏛️" : "⚖️",
+        title: ch.name + " · " + (ch.section === "public" ? "القانون العام" : "القانون الخاص") + (inactive ? " (معطل)" : ""),
+        sub: subjectsOfChapter(ch.id).length + " مادة · " + parcoursOf(ch.id).length + " مسلك",
+        badge: inactive ? "معطل" : null,
+        badgeKind: "off",
+        actions: [
+          { label: "＋ مسلك", onClick: () => addParcoursSheet(ch) },
           { label: "تعديل", onClick: () => editChapterSheet(ch) },
           { label: inactive ? "تفعيل" : "تعطيل", onClick: () => toggleChapter(ch) },
           { label: "حذف", kind: "danger", onClick: () => deleteChapterFlow(ch) }
         ]
       }));
     });
-    view.appendChild(card);
+    view.appendChild(chCard);
     return;
   }
 
-  /* --- المستوى 2: المواد --- */
+  /* --- المستوى 2: المواد ديال المسلك --- */
   if (!t.subject) {
-    const chapter = cfg.hasChapters ? (CACHE.chapters || []).find(c => c.id === t.chapter) : null;
-    setCrumb(cfg.hasChapters ? [
-      { label: "المواد والملفات", route: () => { t.section = null; go("content"); } },
-      { label: cfg.label, route: () => { t.chapter = null; go("content"); } },
-      { label: chapter ? chapter.name : "—" }
+    const isOther = t.track === "__other__";
+    const track = isOther ? null : parcoursById(t.track);
+    const order = isResearch ? null : Number(t.sem);
+    const title = isResearch
+      ? SECTIONS.research.label
+      : isOther
+        ? ("وحدات أخرى · " + semLabel(order))
+        : ((track ? track.name : "—") + (track ? " · " + sideLabel(track.section) : ""));
+    const listAll = isResearch
+      ? subjectsOfSection("research")
+      : isOther
+        ? othersOfSem(order)
+        : subjectsOfSem(order).filter(s => (s.parcoursIds || []).indexOf(t.track) >= 0);
+
+    setCrumb(isResearch ? [
+      { label: "المواد والملفات", route: () => { t.sem = null; t.track = null; t.subject = null; go("content"); } },
+      { label: SECTIONS.research.label }
     ] : [
-      { label: "المواد والملفات", route: () => { t.section = null; go("content"); } },
-      { label: cfg.label }
+      { label: "المواد والملفات", route: () => { t.sem = null; t.track = null; t.subject = null; go("content"); } },
+      { label: semLabel(order), route: () => { t.track = null; t.subject = null; go("content"); } },
+      { label: title }
     ]);
 
     const card = el("div", "card");
-    const head = el("h2", null, "🏷️ مواد " + (chapter ? chapter.name : cfg.label));
+    const head = el("h2", null, "🏷️ مواد " + title);
     const addBtn = el("button", "btn gold mini", "＋ مادة");
-    addBtn.onclick = () => addSubjectSheet(t.section, t.chapter);
+    addBtn.onclick = () => {
+      if (isResearch) return addSubjectSheet("research", "");
+      if (track) {
+        const ch = (CACHE.chapters || []).find(c => c.id === track.chapterId) || null;
+        return addSubjectSheet(ch ? ch.section : "private", track.chapterId, [track.id]);
+      }
+      const chs = chaptersOfSem(order);
+      openSheet("مادة جديدة · " + semLabel(order), body => {
+        sheetField(body, "الفصل", {
+          key: "ch", type: "select",
+          options: chs.map(c => ({ value: c.id, label: c.name + " · " + (c.section === "public" ? "القانون العام" : "القانون الخاص") }))
+        });
+      }, async () => {
+        const ch = chs.find(c => c.id === fieldValue("ch"));
+        if (!ch) throw new Error("اختار الفصل");
+        addSubjectSheet(ch.section, ch.id);
+      });
+    };
     head.appendChild(addBtn);
     card.appendChild(head);
 
@@ -1016,7 +1142,7 @@ async function renderContent(view) {
 
     const listBox = el("div");
     card.appendChild(listBox);
-    const all = cfg.hasChapters ? subjectsOfChapter(t.chapter) : subjectsOfSection(t.section);
+    const all = listAll;
 
     function renderList() {
       clear(listBox);
@@ -1032,7 +1158,7 @@ async function renderContent(view) {
           icon: inactive ? "⏸️" : "📘",
           image: s.iconUrl,
           title: s.name + (inactive ? " (معطلة)" : ""),
-          sub: inactive ? "مخبية من التطبيق" : "افتح المادة باش تشوف الملفات",
+          sub: inactive ? "مخبية من التطبيق" : (subjectParcoursNames(s).join(" · ") || "بلا مسلك (وحدات أخرى)"),
           badge: inactive ? "معطلة" : "ظاهرة",
           badgeKind: inactive ? "off" : "on",
           onclick: () => { t.subject = s.id; go("content"); },
@@ -1052,11 +1178,11 @@ async function renderContent(view) {
   /* --- المستوى 3: ملفات المادة --- */
   const subject = (CACHE.subjects || []).find(s => s.id === t.subject);
   if (!subject) { t.subject = null; return renderContent(view); }
-  const chapter = cfg.hasChapters ? (CACHE.chapters || []).find(c => c.id === subject.chapterId) : null;
+  const subjectChapter = (CACHE.chapters || []).find(c => c.id === subject.chapterId) || null;
+  const subjectSem = subjectChapter ? Number(subjectChapter.orderIndex || 0) : null;
   setCrumb([
-    { label: "المواد والملفات", route: () => { t.section = null; t.chapter = null; t.subject = null; go("content"); } },
-    { label: cfg.label, route: () => { t.chapter = null; t.subject = null; go("content"); } },
-    { label: chapter ? chapter.name : "بلا فصل", route: () => { t.subject = null; go("content"); } },
+    { label: "المواد والملفات", route: () => { t.sem = null; t.track = null; t.subject = null; go("content"); } },
+    { label: subjectSem ? semLabel(subjectSem) : "بلا فصل", route: () => { t.sem = subjectSem || null; t.track = null; t.subject = null; go("content"); } },
     { label: subject.name }
   ]);
 
@@ -1103,15 +1229,23 @@ async function renderContent(view) {
 }
 
 /* ---------- عمليات الفصول ---------- */
-function addChapterSheet(sec) {
-  openSheet("فصل جديد · " + SECTIONS[sec].label, body => {
-    sheetField(body, "اسم الفصل", { key: "name", placeholder: "مثلا: الفصل 1" });
-    sheetField(body, "ترتيب العرض", { key: "order", type: "number", value: 1 });
+function addChapterSheet(sec, order) {
+  const title = sec ? ("فصل جديد · " + SECTIONS[sec].label) : "فصل جديد";
+  openSheet(title, body => {
+    if (!sec) {
+      sheetField(body, "القسم", {
+        key: "section", type: "select",
+        options: [{ value: "private", label: "القانون الخاص" }, { value: "public", label: "القانون العام" }]
+      });
+    }
+    sheetField(body, "اسم الفصل", { key: "name", placeholder: "مثلا: الفصل 1", value: order ? semLabel(order) : "" });
+    sheetField(body, "ترتيب العرض", { key: "order", type: "number", value: order || 1 });
   }, async () => {
     const name = fieldValue("name");
     if (!name) throw new Error("دخل اسم الفصل");
+    const section = sec || fieldValue("section");
     const ref = db.collection("chapters").doc();
-    const doc = { id: ref.id, section: sec, name, orderIndex: parseInt(fieldValue("order"), 10) || 1, active: true };
+    const doc = { id: ref.id, section, name, orderIndex: parseInt(fieldValue("order"), 10) || 1, active: true };
     await ref.set(doc);
     CACHE.chapters.push(doc);
     persistCache();
@@ -1146,7 +1280,8 @@ async function deleteChapterFlow(ch) {
   const subs = subjectsOfChapter(ch.id);
   if (subs.length) {
     // ما كنخليوش المواد تبقى معلقة بلا فصل: إما نقل، إما إلغاء
-    const others = chaptersOf(ch.section).filter(c => c.id !== ch.id);
+    const semChs = chaptersOfSem(ch.orderIndex).filter(c => c.id !== ch.id);
+    const others = semChs.length ? semChs : chaptersOf(ch.section).filter(c => c.id !== ch.id);
     openSheet("حذف «" + ch.name + "»", body => {
       body.appendChild(el("div", "notice", "هاد الفصل فيه " + subs.length + " مادة. إلا حذفتيه بلا ما تنقلهم، هاد المواد غادي يختفو من التطبيق (باقيين فالداتا ولكن بلا فصل)."));
       if (!others.length) {
@@ -1180,13 +1315,218 @@ async function deleteChapterFlow(ch) {
   go("content");
 }
 
+/* ---------- عمليات المسالك (S5/S6) ---------- */
+function parcoursOf(chapterId) {
+  return (CACHE.parcours || []).filter(p => (p.chapterId || "") === chapterId).sort(sortByOrder);
+}
+function parcoursById(id) {
+  return (CACHE.parcours || []).find(p => p.id === id) || null;
+}
+/** فصل الـ PDF اللي كيقابل فصل الفيديوهات: نفس القسم ونفس الترتيب (S5 = الفصل 5) */
+function pdfChapterOfVideo(vch) {
+  if (!vch) return null;
+  return (CACHE.chapters || []).find(c =>
+    (c.section || "") === (vch.section || "") &&
+    Number(c.orderIndex || 0) === Number(vch.orderIndex || 0)) || null;
+}
+/** مسالك مادة الفيديو */
+function videoParcoursOf(vs) {
+  return (vs.parcoursIds || []).map(id => parcoursById(id)).filter(Boolean);
+}
+function videoParcoursSuffix(vs) {
+  // غير إلا كان الفصل فيه مسالك (S5/S6): وإلا ما كنزيدو حتى حاجة
+  const chapter = (CACHE.videoChapters || []).find(c => c.id === vs.chapterId) || null;
+  const pdfCh = pdfChapterOfVideo(chapter);
+  if (!pdfCh || !parcoursOf(pdfCh.id).length) return "";
+  const names = videoParcoursOf(vs).map(p => p.name);
+  return names.length ? " · " + names.join(" · ") : " · وحدات أخرى";
+}
+function subjectParcoursNames(s) {
+  return (s.parcoursIds || []).map(id => { const p = parcoursById(id); return p ? p.name : ""; }).filter(Boolean);
+}
+
+/** خانات اختيار المسالك فـ نموذج المادة: كتتبدل مع الفصل */
+function parcoursPicker(body, chapterId, selected) {
+  body.appendChild(el("label", "f", "المسالك (خاص بالفصل 5 و 6)"));
+  const box = el("div");
+  body.appendChild(box);
+  let chosen = (selected || []).slice();
+  function draw(chId) {
+    clear(box);
+    const list = parcoursOf(chId || "");
+    if (!list.length) {
+      box.appendChild(el("div", "muted", "هاد الفصل ما فيه حتى مسلك. زيد المسالك من شاشة المواد، وإلا خليها فارغة."));
+      return;
+    }
+    list.forEach(p => {
+      const lab = el("label", "check");
+      const inp = document.createElement("input");
+      inp.type = "checkbox";
+      inp.dataset.parcoursId = p.id;
+      inp.checked = chosen.indexOf(p.id) >= 0;
+      lab.appendChild(inp);
+      lab.appendChild(el("span", null, p.name + (p.active === false ? " (معطل)" : "") + (p.lang === "fr" ? " · فرنسية" : "")));
+      box.appendChild(lab);
+    });
+  }
+  draw(chapterId);
+  box.getIds = () => Array.from(box.querySelectorAll("input[data-parcours-id]"))
+    .filter(i => i.checked).map(i => i.dataset.parcoursId);
+  box.redraw = (chId) => { chosen = []; draw(chId); };
+  return box;
+}
+
+/** بلوك إدارة المسالك داخل شاشة فصل */
+function parcoursSection(chapter) {
+  const box = el("div");
+  box.style.cssText = "border:1px dashed #C9D7EC;border-radius:14px;padding:12px;margin:4px 0 16px";
+  const head = el("div");
+  head.style.cssText = "display:flex;align-items:center;gap:8px;font-weight:bold;font-size:14px;color:#0A1F3D;margin-bottom:8px";
+  head.appendChild(el("span", null, "🎯 مسالك " + chapter.name));
+  const add = el("button", "btn gold mini", "＋ مسلك");
+  add.onclick = () => addParcoursSheet(chapter);
+  head.appendChild(add);
+  box.appendChild(head);
+
+  const list = parcoursOf(chapter.id);
+  const activeIds = list.filter(p => p.active !== false).map(p => p.id);
+  const allSubs = subjectsOfChapter(chapter.id);
+  const others = allSubs.filter(s => !(s.parcoursIds || []).some(id => activeIds.indexOf(id) >= 0));
+
+  if (!list.length) {
+    box.appendChild(el("div", "muted", "ما كاين حتى مسلك فهاد الفصل، والتطبيق كيعرض مواد الفصل مباشرة. زيد مسلك باش تقسم المواد."));
+  }
+  list.forEach(p => {
+    const n = allSubs.filter(s => (s.parcoursIds || []).indexOf(p.id) >= 0).length;
+    const inactive = p.active === false;
+    box.appendChild(row({
+      light: true,
+      icon: "🎯",
+      title: p.name + (inactive ? " (معطل)" : ""),
+      sub: n + " مادة" + (p.lang === "fr" ? " · فرنسية" : ""),
+      badge: inactive ? "معطل" : null,
+      badgeKind: "off",
+      actions: [
+        { label: "تعديل", onClick: () => editParcoursSheet(p) },
+        { label: inactive ? "تفعيل" : "تعطيل", onClick: () => toggleParcours(p) },
+        { label: "حذف", kind: "danger", onClick: () => deleteParcoursFlow(p) }
+      ]
+    }));
+  });
+  if (list.length) {
+    const line = el("div", "muted");
+    line.textContent = "«وحدات أخرى» فالتطبيق: " + others.length + " مادة" +
+      (others.length ? " — " + others.slice(0, 4).map(s => s.name).join("، ") + (others.length > 4 ? "…" : "") : "");
+    box.appendChild(line);
+  }
+  return box;
+}
+
+function addParcoursSheet(chapter) {
+  openSheet("مسلك جديد · " + chapter.name, body => {
+    sheetField(body, "اسم المسلك", { key: "name", placeholder: "مثلا: المهن القانونية والقضائية" });
+    sheetField(body, "ترتيب العرض", { key: "order", type: "number", value: parcoursOf(chapter.id).length + 1 });
+    sheetField(body, "اللغة", {
+      key: "lang", type: "select", value: "ar",
+      options: [{ value: "ar", label: "العربية" }, { value: "fr", label: "الفرنسية" }]
+    });
+    sheetField(body, "ظاهر فالتطبيق", { key: "active", type: "checkbox", value: true, checkLabel: "نشط" });
+  }, async () => {
+    const name = fieldValue("name");
+    if (!name) throw new Error("دخل اسم المسلك");
+    const ref = db.collection("parcours").doc();
+    const doc = {
+      id: ref.id, name, section: chapter.section, chapterId: chapter.id,
+      orderIndex: parseInt(fieldValue("order"), 10) || 1,
+      lang: fieldValue("lang") || "ar", active: fieldValue("active")
+    };
+    await ref.set(doc);
+    CACHE.parcours = (CACHE.parcours || []).concat([doc]);
+    persistCache();
+    toast("تزاد المسلك ✅", "ok");
+    go("content");
+  });
+}
+
+function editParcoursSheet(p) {
+  openSheet("تعديل المسلك", body => {
+    sheetField(body, "اسم المسلك", { key: "name", value: p.name || "" });
+    sheetField(body, "ترتيب العرض", { key: "order", type: "number", value: p.orderIndex || 1 });
+    sheetField(body, "اللغة", {
+      key: "lang", type: "select", value: p.lang || "ar",
+      options: [{ value: "ar", label: "العربية" }, { value: "fr", label: "الفرنسية" }]
+    });
+    sheetField(body, "ظاهر فالتطبيق", { key: "active", type: "checkbox", value: p.active !== false, checkLabel: "نشط" });
+  }, async () => {
+    const name = fieldValue("name");
+    if (!name) throw new Error("دخل اسم المسلك");
+    const updates = {
+      name, orderIndex: parseInt(fieldValue("order"), 10) || 1,
+      lang: fieldValue("lang") || "ar", active: fieldValue("active")
+    };
+    await db.collection("parcours").doc(p.id).update(updates);
+    Object.assign(p, updates);
+    persistCache();
+    toast("تبدل المسلك ✅", "ok");
+    go("content");
+  });
+}
+
+async function toggleParcours(p) {
+  const next = p.active === false;
+  await db.collection("parcours").doc(p.id).update({ active: next });
+  p.active = next;
+  persistCache();
+  toast(next ? "تفعل ✅" : "تعطل ✅", "ok");
+  go("content");
+}
+
+async function deleteParcoursFlow(p) {
+  const affected = (CACHE.subjects || []).filter(s => (s.parcoursIds || []).indexOf(p.id) >= 0);
+  const vaffected = (CACHE.videoSubjects || []).filter(s => (s.parcoursIds || []).indexOf(p.id) >= 0);
+  openSheet("حذف المسلك «" + p.name + "»", body => {
+    body.appendChild(el("div", "notice err",
+      "غادي يتحذف المسلك. " + affected.length + " مادة و" + vaffected.length + " مادة فيديو مرتبطة بيه ما كتتحذفش: غير كترجع لـ «وحدات أخرى» فالتطبيق."));
+    sheetField(body, "كتب سمية المسلك باش تأكد", { key: "confirm", placeholder: p.name });
+  }, async () => {
+    if (fieldValue("confirm") !== p.name) throw new Error("السمية ما مطابقاش");
+    for (let i = 0; i < affected.length; i += 400) {
+      const batch = db.batch();
+      affected.slice(i, i + 400).forEach(s => {
+        batch.update(db.collection("subjects").doc(s.id), {
+          parcoursIds: (s.parcoursIds || []).filter(x => x !== p.id)
+        });
+      });
+      await batch.commit();
+    }
+    affected.forEach(s => { s.parcoursIds = (s.parcoursIds || []).filter(x => x !== p.id); });
+    for (let i = 0; i < vaffected.length; i += 400) {
+      const batch = db.batch();
+      vaffected.slice(i, i + 400).forEach(s => {
+        batch.update(db.collection("videoSubjects").doc(s.id), {
+          parcoursIds: (s.parcoursIds || []).filter(x => x !== p.id)
+        });
+      });
+      await batch.commit();
+    }
+    vaffected.forEach(s => { s.parcoursIds = (s.parcoursIds || []).filter(x => x !== p.id); });
+    await db.collection("parcours").doc(p.id).delete();
+    CACHE.parcours = (CACHE.parcours || []).filter(x => x.id !== p.id);
+    persistCache();
+    toast("تحذف المسلك ✅", "ok");
+    go("content");
+  }, "حذف");
+}
+
 /* ---------- عمليات المواد ---------- */
-function addSubjectSheet(sec, chapterId) {
+function addSubjectSheet(sec, chapterId, parcoursIds) {
+  let picker = null;
   openSheet("مادة جديدة · " + SECTIONS[sec].label, body => {
     sheetField(body, "اسم المادة", { key: "name", placeholder: "مثلا: القانون المدني" });
     sheetField(body, "ترتيب العرض", { key: "order", type: "number", value: 1 });
     sheetField(body, "ظاهرة فالتطبيق", { key: "active", type: "checkbox", value: true, checkLabel: "نشطة" });
     imageField(body, "صورة/أيقونة المادة (اختياري)", "", "icon");
+    picker = parcoursPicker(body, chapterId || "", parcoursIds || []);
   }, async () => {
     const name = fieldValue("name");
     if (!name) throw new Error("دخل اسم المادة");
@@ -1194,7 +1534,8 @@ function addSubjectSheet(sec, chapterId) {
     const ref = db.collection("subjects").doc();
     const doc = {
       id: ref.id, name, category: sec, section: sec, chapterId: chapterId || "",
-      semester: 0, active: fieldValue("active"), orderIndex: parseInt(fieldValue("order"), 10) || 1, iconUrl
+      semester: 0, active: fieldValue("active"), orderIndex: parseInt(fieldValue("order"), 10) || 1, iconUrl,
+      parcoursIds: picker ? picker.getIds() : []
     };
     await ref.set(doc);
     CACHE.subjects.push(doc);
@@ -1206,6 +1547,7 @@ function addSubjectSheet(sec, chapterId) {
 function editSubjectSheet(s) {
   const sec = subjectSection(s);
   const allChapters = (CACHE.chapters || []).slice().sort(sortByOrder);
+  let picker = null;
   openSheet("تعديل المادة", body => {
     sheetField(body, "اسم المادة", { key: "name", value: s.name });
     sheetField(body, "ترتيب العرض", { key: "order", type: "number", value: s.orderIndex || 1 });
@@ -1214,7 +1556,7 @@ function editSubjectSheet(s) {
       options: Object.keys(SECTIONS).map(k => ({ value: k, label: SECTIONS[k].label })),
       value: sec
     });
-    sheetField(body, "الفصل (غير للقانون الخاص والعام)", {
+    const chapterSel = sheetField(body, "الفصل (غير للقانون الخاص والعام)", {
       key: "chapterId", type: "select",
       value: s.chapterId || "",
       options: [{ value: "", label: "— بلا فصل —" }].concat(allChapters.map(c => ({
@@ -1223,6 +1565,8 @@ function editSubjectSheet(s) {
     });
     sheetField(body, "ظاهرة فالتطبيق", { key: "active", type: "checkbox", value: s.active !== false, checkLabel: "نشطة" });
     imageField(body, "صورة/أيقونة المادة", s.iconUrl || "", "icon");
+    picker = parcoursPicker(body, s.chapterId || "", s.parcoursIds || []);
+    chapterSel.addEventListener("change", () => picker.redraw(chapterSel.value));
   }, async () => {
     const name = fieldValue("name");
     if (!name) throw new Error("دخل اسم المادة");
@@ -1238,7 +1582,8 @@ function editSubjectSheet(s) {
     const iconUrl = await imageValue("icon", s.iconUrl || "");
     const updates = {
       name, orderIndex: parseInt(fieldValue("order"), 10) || 1,
-      section, category: section, chapterId, active: fieldValue("active"), iconUrl
+      section, category: section, chapterId, active: fieldValue("active"), iconUrl,
+      parcoursIds: picker ? picker.getIds() : (s.parcoursIds || [])
     };
     await db.collection("subjects").doc(s.id).update(updates);
     Object.assign(s, updates);
@@ -1413,10 +1758,13 @@ async function renderVideos(view) {
     chaps.forEach(ch => {
       const n = subsOf(ch.id).length;
       const off = ch.active === false;
+      const pdfCh = pdfChapterOfVideo(ch);
+      const pcount = pdfCh ? parcoursOf(pdfCh.id).length : 0;
       card.appendChild(row({
         icon: "🎬",
         title: ch.name + (off ? " (معطل)" : ""),
-        sub: n + " مادة · " + (ch.section === "private" ? "القانون الخاص" : "القانون العام"),
+        sub: n + " مادة · " + (ch.section === "private" ? "القانون الخاص" : "القانون العام") +
+          (pcount ? " · " + pcount + " مسلك" : ""),
         badge: off ? "معطل" : null, badgeKind: "off",
         onclick: () => { v.chapter = ch.id; v.subject = null; go("videos"); },
         actions: [
@@ -1460,7 +1808,7 @@ async function renderVideos(view) {
       const r = row({
         icon: "🎞️", image: s.iconUrl,
         title: s.name + (off ? " (معطلة)" : ""),
-        sub: (typeof VIDEO_COUNTS[s.id] === "number" ? VIDEO_COUNTS[s.id] + " فيديو" : "…"),
+        sub: (typeof VIDEO_COUNTS[s.id] === "number" ? VIDEO_COUNTS[s.id] + " فيديو" : "…") + videoParcoursSuffix(s),
         badge: off ? "معطلة" : "ظاهرة", badgeKind: off ? "off" : "on",
         onclick: () => { v.subject = s.id; go("videos"); },
         actions: [
@@ -1594,10 +1942,13 @@ async function deleteVideoChapterFlow(ch, subs) {
   go("videos");
 }
 function addVideoSubjectSheet(chapter) {
+  let picker = null;
+  const pdfCh = pdfChapterOfVideo(chapter);
   openSheet("مادة فيديو جديدة · " + chapter.name, body => {
     sheetField(body, "اسم المادة", { key: "name" });
     sheetField(body, "ترتيب العرض", { key: "order", type: "number", value: 1 });
     imageField(body, "أيقونة المادة (اختياري)", "", "icon");
+    picker = parcoursPicker(body, pdfCh ? pdfCh.id : "", []);
   }, async () => {
     const name = fieldValue("name");
     if (!name) throw new Error("دخل اسم المادة");
@@ -1605,7 +1956,8 @@ function addVideoSubjectSheet(chapter) {
     const ref = db.collection("videoSubjects").doc();
     const doc = {
       id: ref.id, name, section: chapter.section, chapterId: chapter.id,
-      orderIndex: parseInt(fieldValue("order"), 10) || 1, active: true, iconUrl
+      orderIndex: parseInt(fieldValue("order"), 10) || 1, active: true, iconUrl,
+      parcoursIds: picker ? picker.getIds() : []
     };
     await ref.set(doc);
     CACHE.videoSubjects.push(doc);
@@ -1615,16 +1967,23 @@ function addVideoSubjectSheet(chapter) {
   });
 }
 function editVideoSubjectSheet(s) {
+  let picker = null;
+  const chapter = (CACHE.videoChapters || []).find(c => c.id === s.chapterId) || null;
+  const pdfCh = pdfChapterOfVideo(chapter);
   openSheet("تعديل مادة الفيديو", body => {
     sheetField(body, "اسم المادة", { key: "name", value: s.name });
     sheetField(body, "ترتيب العرض", { key: "order", type: "number", value: s.orderIndex || 1 });
     sheetField(body, "ظاهرة فالتطبيق", { key: "active", type: "checkbox", value: s.active !== false, checkLabel: "نشطة" });
     imageField(body, "أيقونة المادة", s.iconUrl || "", "icon");
+    picker = parcoursPicker(body, pdfCh ? pdfCh.id : "", s.parcoursIds || []);
   }, async () => {
     const name = fieldValue("name");
     if (!name) throw new Error("دخل اسم المادة");
     const iconUrl = await imageValue("icon", s.iconUrl || "");
-    const updates = { name, orderIndex: parseInt(fieldValue("order"), 10) || 1, active: fieldValue("active"), iconUrl };
+    const updates = {
+      name, orderIndex: parseInt(fieldValue("order"), 10) || 1, active: fieldValue("active"), iconUrl,
+      parcoursIds: picker ? picker.getIds() : (s.parcoursIds || [])
+    };
     await db.collection("videoSubjects").doc(s.id).update(updates);
     Object.assign(s, updates);
     persistCache();
