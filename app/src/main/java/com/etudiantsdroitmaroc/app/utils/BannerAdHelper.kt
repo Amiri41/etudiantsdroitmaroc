@@ -15,7 +15,8 @@ import com.google.android.gms.ads.LoadAdError
  */
 object BannerAdHelper {
 
-    private const val MAX_RETRIES = 1
+    // بحال الـ interstitial: 3 محاولات، والفاصل 30 ثانية × رقم المحاولة
+    private const val MAX_RETRIES = 3
     private const val CONSENT_WAIT_SECONDS = 12
     private const val TAG_AD_VIEW = "banner_ad_view"
 
@@ -97,7 +98,7 @@ object BannerAdHelper {
                         if (!container.isAttachedToWindow) return@postDelayed
                         container.removeAllViews()
                         load(context, container, attempt + 1)
-                    }, 3000L * (attempt + 1))
+                    }, 30000L * (attempt + 1))
                 } else {
                     container.removeAllViews()
                     container.visibility = View.GONE
