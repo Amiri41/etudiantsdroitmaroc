@@ -2265,6 +2265,12 @@ async function renderUi(view) {
   view.appendChild(adsPtr);
 
   /* ---- الإعلانات المخصصة ---- */
+  // وثيقة الإعلانات: نفس اللي كتقرا صفحة «الإعلانات». البلوك اللي لتحت كيقرا ads.customAds،
+  // وكانت ads ما معرّفة هنا منين تحيدت إعدادات الإعلانات لصفحة بوحدها، فالشاشة كاملة كانت
+  // كتوقع بـ«ads is not defined» وكتبان كارطة الخطأ بدال المحتوى.
+  const adsDoc = await db.collection("app_config").doc("ads").get();
+  countOne();
+  const ads = adsDoc.exists ? (adsDoc.data() || {}) : {};
   const caCard = el("div", "card");
   caCard.appendChild(el("h2", null, "🎯 الإعلانات المخصصة"));
   caCard.appendChild(el("div", "muted", "صورة + رابط، كيبانو فالرئيسية فبلاصة «إعلان خاص». حد أقصى 8."));
