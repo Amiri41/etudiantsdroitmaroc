@@ -243,7 +243,9 @@ service cloud.firestore {
               resource.data.get('pendingUids', []).removeAll(request.resource.data.pendingUids) == [request.auth.uid])
           ))
       );
-      allow delete: if request.auth != null && request.auth.uid == resource.data.creatorUid;
+      // الحذف: اللي خلق المجموعة، وأدمين التطبيق (باش لوحة التحكم تقدر تحيد أي مجموعة).
+      allow delete: if request.auth != null &&
+        (request.auth.uid == resource.data.creatorUid || isAdmin());
 
       match /messages/{messageId} {
         allow read: if request.auth != null &&
