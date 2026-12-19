@@ -3164,7 +3164,9 @@ async function renderAudit(view) {
 /* الحذف كيتأكد فمودال كيسمي المجموعة، ومن بعد كيمسح الوثيقة. */
 function groupDeleteSheet(g, onDone) {
   openSheet("حذف المجموعة", body => {
-    body.appendChild(el("div", null, "غادي تمسح المجموعة «" + (g.name || g.__id) + "» بكل الرسائل والأعضاء اللي فيها."));
+    // الحذف كيشيل وثيقة المجموعة، والمحتوى ديالها كيولي غير قابل للوصول (Firestore ما كيمسحش
+    // الـsubcollection مع الوثيقة)، فالنص كيقول اللي كيوقع بالضبط بلا ما يوعد بحاجة زايدة.
+    body.appendChild(el("div", null, "غادي تتحيد المجموعة «" + (g.name || g.__id) + "» من التطبيق، والمحتوى ديالها (الرسائل والأعضاء) كيولي ما كاين حتى طريق للوصول ليه."));
     const warn = el("div", "notice err", "الحذف نهائي: ما يمكنش نرجعو المجموعة من بعد.");
     warn.style.marginTop = "10px";
     body.appendChild(warn);
