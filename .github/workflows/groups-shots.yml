@@ -80,10 +80,11 @@ jobs:
           creator = user("creator@shot.test", "shot123456")
           student = user("student@shot.test", "shot123456")
           other = user("other@shot.test", "shot123456")
-          print("creator", creator, "student", student, "other", other)
+          joiner = user("joiner@shot.test", "shot123456")
+          print("creator", creator, "student", student, "other", other, "joiner", joiner)
 
           # البروفيلات باش الأسماء تبان فـ لائحة الطلبات وفـ الكارط
-          for uid, name in ((creator, "ياسين العلمي"), (student, "سعاد بنعمر"), (other, "مهدي الودغيري")):
+          for uid, name in ((creator, "ياسين العلمي"), (student, "سعاد بنعمر"), (other, "مهدي الودغيري"), (joiner, "أمين الصقلي")):
               put("/users/" + uid, {"uid": s(uid), "name": s(name), "photoUrl": s(""),
                                     "semester": s("S4"), "createdAt": i(1734000000000)})
 
@@ -163,9 +164,15 @@ jobs:
             adb exec-out screencap -p > ci-shots/03_creator_pending_more.png
             adb shell am force-stop com.etudiantsdroitmaroc.app
             sleep 2
-            adb shell am start -W -n com.etudiantsdroitmaroc.app/.debug.ShotSetupActivity --es email student@shot.test --es pass shot123456 --es screen groups
-            sleep 16
+            adb shell pm grant com.etudiantsdroitmaroc.app android.permission.POST_NOTIFICATIONS
+            adb shell am start -W -n com.etudiantsdroitmaroc.app/.debug.ShotSetupActivity --es email joiner@shot.test --es pass shot123456 --es screen groups
+            sleep 18
             adb exec-out screencap -p > ci-shots/04_student_groups.png
+            bash .github/scripts/tap_text.sh "طلب انضمام"
+            sleep 2
+            adb exec-out screencap -p > ci-shots/05_student_requested.png
+            sleep 5
+            adb exec-out screencap -p > ci-shots/06_student_after.png
             adb logcat -d > ci-shots/logcat.txt
             adb shell dumpsys activity top > ci-shots/activity_top.txt
 
