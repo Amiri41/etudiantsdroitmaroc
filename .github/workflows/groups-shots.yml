@@ -1,0 +1,196 @@
+name: Groups shots (emulator)
+
+# صور حقيقية من المحاكي لمسار المجموعات: طلب الانضمام عند الطالب،
+# لائحة الطلبات عند الأدمين، وطريقة الانضمام. كتبنى على فروع shots-* فقط.
+on:
+  push:
+    branches: [ 'shots-*' ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  shots:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v3
+        with:
+          gradle-version: '8.11.1'
+
+      - name: Build debug APK
+        run: gradle assembleDebug --stacktrace
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Start Firebase emulators
+        run: |
+          mkdir -p /tmp/emu
+          cd /tmp/emu
+          printf '%s' '{"firestore":{},"emulators":{"auth":{"port":9099},"firestore":{"port":8080},"ui":{"enabled":false}}}' > firebase.json
+          nohup npx --yes firebase-tools@13.29.1 emulators:start --only auth,firestore --project etudiants-droit-maroc > /tmp/emu/emu.log 2>&1 &
+          for i in $(seq 1 90); do
+            if curl -sf "http://localhost:8080/" >/dev/null 2>&1 && curl -sf "http://localhost:9099/" >/dev/null 2>&1; then
+              echo "emulators are up after ${i} tries"
+              break
+            fi
+            sleep 2
+          done
+          tail -n 20 /tmp/emu/emu.log
+
+      - name: Seed users and groups
+        run: |
+          python3 - <<'PY'
+          import json, urllib.request
+
+          AUTH = "http://localhost:9099/identitytoolkit.googleapis.com/v1/accounts:signUp?key=fake-api-key"
+          FS = "http://localhost:8080/v1/projects/etudiants-droit-maroc/databases/(default)/documents"
+
+          def post(url, payload):
+              req = urllib.request.Request(url, data=json.dumps(payload).encode(),
+                                           headers={"Content-Type": "application/json"})
+              return json.load(urllib.request.urlopen(req))
+
+          def user(email, password):
+              return post(AUTH, {"email": email, "password": password, "returnSecureToken": True})["localId"]
+
+          def put(path, fields):
+              req = urllib.request.Request(FS + path, data=json.dumps({"fields": fields}).encode(),
+                                           headers={"Content-Type": "application/json"},
+                                           method="PATCH")
+              urllib.request.urlopen(req)
+
+          def s(v):   return {"stringValue": v}
+          def i(v):   return {"integerValue": str(v)}
+          def b(v):   return {"booleanValue": v}
+          def arr(*vals): return {"arrayValue": {"values": list(vals)}}
+
+          creator = user("creator@shot.test", "shot123456")
+          student = user("student@shot.test", "shot123456")
+          other = user("other@shot.test", "shot123456")
+          print("creator", creator, "student", student, "other", other)
+
+          # البروفيلات باش الأسماء تبان فـ لائحة الطلبات وفـ الكارط
+          for uid, name in ((creator, "ياسين العلمي"), (student, "سعاد بنعمر"), (other, "مهدي الودغيري")):
+              put("/users/" + uid, {"uid": s(uid), "name": s(name), "photoUrl": s(""),
+                                    "semester": s("S4"), "createdAt": i(1734000000000)})
+
+          now = 1734800000000
+          # مجموعة بموافقة الأدمين، فيها طلب واحد فالانتظار
+          put("/forum_groups/shot-group-1", {
+              "id": s("shot-group-1"),
+              "name": s("القانون الجنائي الخاص - الفوج A"),
+              "description": s("ملخصات، امتحانات سابقة، ونقاش الدروس."),
+              "iconUrl": s(""),
+              "creatorUid": s(creator),
+              "creatorName": s("ياسين العلمي"),
+              "memberUids": arr(s(creator), s(other)),
+              "adminUids": arr(),
+              "pendingUids": arr(s(student)),
+              "joinMode": s("manual"),
+              "hidden": b(False),
+              "isPrivate": b(False),
+              "createdAt": i(now),
+              "lastMessage": s(""),
+              "lastMessageAt": i(0),
+              "lastSenderUid": s(""),
+              "unreadCounts": {"mapValue": {"fields": {}}},
+          })
+          # مجموعة دخول تلقائي باش اللائحة تبان طبيعية
+          put("/forum_groups/shot-group-2", {
+              "id": s("shot-group-2"),
+              "name": s("القانون الدستوري - S2"),
+              "description": s("مجموعة مفتوحة لجميع الطلبة."),
+              "iconUrl": s(""),
+              "creatorUid": s(other),
+              "creatorName": s("مهدي الودغيري"),
+              "memberUids": arr(s(other)),
+              "adminUids": arr(),
+              "pendingUids": arr(),
+              "joinMode": s("auto"),
+              "hidden": b(False),
+              "isPrivate": b(False),
+              "createdAt": i(now - 86400000),
+              "lastMessage": s(""),
+              "lastMessageAt": i(0),
+              "lastSenderUid": s(""),
+              "unreadCounts": {"mapValue": {"fields": {}}},
+          })
+          print("seeded")
+          PY
+
+      - name: Run emulator and take shots
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_5
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: |
+            set -x
+            PKG=com.etudiantsdroitmaroc.app
+            mkdir -p ci-shots
+            adb install -r app/build/outputs/apk/debug/app-debug.apk
+            adb shell settings put global window_animation_scale 0 || true
+            adb shell settings put global transition_animation_scale 0 || true
+            adb shell settings put global animator_duration_scale 0 || true
+            adb shell svc power stayon true || true
+            adb shell input keyevent KEYCODE_WAKEUP || true
+            adb shell wm dismiss-keyguard || true
+            adb logcat -c || true
+
+            # 1) الأدمين: إعدادات المجموعة (طريقة الانضمام + الطلبات)
+            adb shell pm clear "$PKG" || true
+            adb shell am start -W -n "$PKG/.debug.ShotSetupActivity" \
+              --es email creator@shot.test --es pass shot123456 \
+              --es screen settings --es groupId shot-group-1
+            sleep 14
+            adb exec-out screencap -p > ci-shots/01_creator_settings_top.png
+            adb shell input swipe 540 1800 540 900 400 || true
+            sleep 4
+            adb exec-out screencap -p > ci-shots/02_creator_pending.png
+            adb shell input swipe 540 1800 540 900 400 || true
+            sleep 4
+            adb exec-out screencap -p > ci-shots/03_creator_pending_more.png
+
+            # 2) الطالب: لائحة المجموعات، ومن بعد طلب الانضمام
+            adb shell am force-stop "$PKG" || true
+            sleep 2
+            adb shell am start -W -n "$PKG/.debug.ShotSetupActivity" \
+              --es email student@shot.test --es pass shot123456 --es screen groups
+            sleep 16
+            adb exec-out screencap -p > ci-shots/04_student_groups.png
+            adb logcat -d > ci-shots/logcat.txt || true
+            grep -iE "ShotSetup|ShotApp|Firebase|firestore|PERMISSION_DENIED" ci-shots/logcat.txt | tail -n 80 > ci-shots/logcat_key.txt || true
+            adb shell dumpsys activity top > ci-shots/activity_top.txt || true
+
+      - name: Commit shots to the branch
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add -f ci-shots || true
+          git commit -m "groups shots [skip ci]" || true
+          git push || true
+
+      - name: Upload shots artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: groups-shots
+          path: ci-shots/
+          if-no-files-found: warn
