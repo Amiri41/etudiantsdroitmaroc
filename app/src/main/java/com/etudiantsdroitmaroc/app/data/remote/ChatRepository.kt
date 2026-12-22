@@ -6,10 +6,14 @@ import kotlinx.coroutines.coroutineScope
 import com.etudiantsdroitmaroc.app.data.model.ChatMessage
 import com.etudiantsdroitmaroc.app.data.model.ChatThread
 import com.etudiantsdroitmaroc.app.data.model.FriendRequest
+import com.etudiantsdroitmaroc.app.data.model.SentRequest
 import com.etudiantsdroitmaroc.app.data.model.UserProfile
 import com.etudiantsdroitmaroc.app.utils.PushNotifier
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.firestore.DocumentSnapshot
+import com.google.firebase.firestore.FieldPath
 import com.google.firebase.firestore.Query
+import com.google.firebase.firestore.Source
 import com.google.firebase.firestore.ktx.firestore
 import com.google.firebase.firestore.ktx.toObject
 import com.google.firebase.firestore.ktx.toObjects
@@ -29,13 +33,22 @@ class ChatRepository {
 
     suspend fun getMyThreads(): List<ChatThread> {
         val blocked = getBlockedUids()
+        // المحادثات اللي حيدها المستخدم من عندو (حذف المحادثة) ما كتبانش ف اللائحة
+        val settings = ChatSettingsRepository().getAll()
         val snapshot = firestore.collection("chat_threads")
             .whereArrayContains("participantUids", myUid)
             .orderBy("lastMessageAt", Query.Direction.DESCENDING)
             .getFastStrict() // ما كنخبيوش أخطاء الصلاحيات/الـ index: كتبان للمستخدم عوض لائحة فارغة
-        return snapshot.toObjects<ChatThread>().filter { thread ->
+        // المعرّف كيتاخد من الوثيقة نفسها: بعض المحادثات القديمة ما فيهاش خانة "id"،
+        // وكانت كتولي عندها معرّف فارغ (الضغط على الصف ما كيحلش المحادثة، والإخفاء ما كيتطبقش).
+        return snapshot.documents.mapNotNull { d ->
+            val thread = d.toObject(ChatThread::class.java) ?: return@mapNotNull null
+            if (thread.id.isEmpty()) thread.id = d.id
+            thread
+        }.filter { thread ->
             val otherUid = thread.participantUids.firstOrNull { it != myUid }
-            otherUid == null || !blocked.contains(otherUid)
+            val hidden = settings[thread.id]?.hidden == true
+            !hidden && (otherUid == null || !blocked.contains(otherUid))
         }
     }
 
@@ -118,6 +131,31 @@ class ChatRepository {
             .collection("incoming_requests").document(myUid).delete().await()
     }
 
+    /**
+     * الطلبات اللي بعتها المستخدم ومازال ما تجاوبو عليهاش.
+     * كل طلب مخزن تحت users/{toUid}/incoming_requests/{myUid}، حيتاش كنقراوه بـ collection group
+     * وناخدو toUid من مسار الوثيقة. خاص هاد الاستعلام: rules match للـ collection group
+     * و index على fromUid.
+     */
+    suspend fun getSentRequests(): List<SentRequest> {
+        return try {
+            val snap = firestore.collectionGroup("incoming_requests")
+                .whereEqualTo("fromUid", myUid)
+                .getFast()
+            snap.documents.mapNotNull { doc ->
+                val toUid = doc.reference.parent.parent?.id ?: return@mapNotNull null
+                SentRequest(
+                    toUid = toUid,
+                    timestamp = doc.getLong("timestamp") ?: 0L
+                )
+            }.sortedByDescending { it.timestamp }
+        } catch (e: Exception) {
+            if (e is kotlinx.coroutines.CancellationException) throw e
+            android.util.Log.e("EDM", "sent requests failed: ${e.message}", e)
+            emptyList()
+        }
+    }
+
     suspend fun getIncomingRequestsCount(): Int {
         return try {
             firestore.collection("users").document(myUid)
@@ -135,26 +173,56 @@ class ChatRepository {
         batch.commit().await()
     }
 
-    suspend fun getAllUsers(): List<UserProfile> {
+    /** حجم صفحة الأشخاص (اقتراحات/أصدقاء) */
+    private val peoplePageSize = 20L
+
+    data class UsersPage(val users: List<UserProfile>, val cursor: DocumentSnapshot?, val hasMore: Boolean)
+    data class UidsPage(val uids: List<String>, val cursor: DocumentSnapshot?, val hasMore: Boolean)
+
+    /**
+     * صفحة من 20 مستعمل (اقتراحات)، من بعد [cursor].
+     * [source] = CACHE كتقرا من الكاش (بلا قراءات)، وإلا getFast.
+     */
+    suspend fun getUsersPage(
+        cursor: DocumentSnapshot? = null,
+        source: Source? = null
+    ): UsersPage {
+        var q = firestore.collection("users")
+            .orderBy(FieldPath.documentId())
+            .limit(peoplePageSize + 1)
+        cursor?.let { q = q.startAfter(it) }
+        val docs = (if (source != null) q.get(source).await() else q.getFast()).documents
         val blocked = getBlockedUids()
-        val snapshot = firestore.collection("users").getFast()
-        return snapshot.toObjects<UserProfile>().filter { it.uid != myUid && !blocked.contains(it.uid) }
+        val page = docs.take(peoplePageSize.toInt())
+        val users = page.mapNotNull { it.toObject(UserProfile::class.java) }
+            .filter { it.uid != myUid && !blocked.contains(it.uid) }
+        return UsersPage(users, page.lastOrNull(), docs.size > peoplePageSize)
     }
 
-    suspend fun getMyFriendsUids(): Set<String> {
-        val snapshot = firestore.collection("users").document(myUid)
-            .collection("friends").getFast()
-        return snapshot.documents.map { it.id }.toSet()
+    /** صفحة من 20 صديق (معرّفات)، من بعد [cursor] */
+    suspend fun getFriendUidsPage(
+        cursor: DocumentSnapshot? = null,
+        source: Source? = null
+    ): UidsPage {
+        var q = firestore.collection("users").document(myUid)
+            .collection("friends")
+            .orderBy(FieldPath.documentId())
+            .limit(peoplePageSize + 1)
+        cursor?.let { q = q.startAfter(it) }
+        val docs = (if (source != null) q.get(source).await() else q.getFast()).documents
+        val page = docs.take(peoplePageSize.toInt())
+        return UidsPage(page.map { it.id }, page.lastOrNull(), docs.size > peoplePageSize)
     }
 
-    suspend fun getMyFriends(): List<UserProfile> {
-        val friendUids = getMyFriendsUids()
-        if (friendUids.isEmpty()) return emptyList()
+    /** بروفايلات صفحة من الأصدقاء (قراءة لكل واحد) */
+    suspend fun getProfiles(uids: List<String>, source: Source? = null): List<UserProfile> {
+        if (uids.isEmpty()) return emptyList()
         return coroutineScope {
-            friendUids.map { uid ->
+            uids.map { uid ->
                 async {
                     try {
-                        firestore.collection("users").document(uid).getFast()
+                        val ref = firestore.collection("users").document(uid)
+                        (if (source != null) ref.get(source).await() else ref.getFast())
                             .toObject(UserProfile::class.java)
                     } catch (e: Exception) {
                         if (e is kotlinx.coroutines.CancellationException) throw e
@@ -163,6 +231,12 @@ class ChatRepository {
                 }
             }.awaitAll().filterNotNull()
         }
+    }
+
+    suspend fun getMyFriendsUids(): Set<String> {
+        val snapshot = firestore.collection("users").document(myUid)
+            .collection("friends").getFast()
+        return snapshot.documents.map { it.id }.toSet()
     }
 
     suspend fun blockUser(otherUid: String) {
@@ -182,17 +256,12 @@ class ChatRepository {
         return snapshot.documents.map { it.id }.toSet()
     }
 
-    suspend fun clearChatMessages(threadId: String) {
-        val messages = firestore.collection("chat_threads").document(threadId)
-            .collection("messages")
-            .whereArrayContains("participantUids", myUid)
-            .get().await()
-        val batch = firestore.batch()
-        messages.documents.forEach { batch.delete(it.reference) }
-        batch.commit().await()
-        firestore.collection("chat_threads").document(threadId)
-            .update(mapOf("lastMessage" to "", "lastMessageAt" to System.currentTimeMillis()))
-            .await()
+    /**
+     * مسح محتوى المحادثة عندي أنا وحدي: كنحطو وقت المسح فإعداداتي،
+     * والرسائل اللي قبل هاد الوقت ما بقاتش كتبان ليا. الطرف الآخر ما كيتأثرش.
+     */
+    suspend fun clearChatForMe(threadId: String) {
+        ChatSettingsRepository().setClearedAt(threadId, System.currentTimeMillis())
     }
 
     suspend fun getOrCreateThread(otherUid: String, otherName: String): String {
@@ -253,12 +322,13 @@ class ChatRepository {
             .update("typing.$myUid", System.currentTimeMillis())
     }
 
-    suspend fun sendImageMessage(threadId: String, imageUrl: String) {
+    suspend fun sendImageMessage(threadId: String, imageUrl: String, forwarded: Boolean = false) {
         val otherUid = getOtherParticipantUid(threadId)
         val message = ChatMessage(
             senderUid = myUid,
             type = "image",
             imageUrl = imageUrl,
+            forwarded = forwarded,
             participantUids = listOfNotNull(myUid, otherUid)
         )
         val docRef = firestore.collection("chat_threads").document(threadId)
@@ -268,7 +338,8 @@ class ChatRepository {
 
         val updates = mutableMapOf<String, Any>(
             "lastMessage" to "📷 صورة",
-            "lastMessageAt" to System.currentTimeMillis()
+            "lastMessageAt" to System.currentTimeMillis(),
+            "lastSenderUid" to myUid
         )
         if (otherUid != null) {
             updates["unreadCounts.$otherUid"] = com.google.firebase.firestore.FieldValue.increment(1)
@@ -278,30 +349,60 @@ class ChatRepository {
         notifyOtherParticipant(threadId, "📷 صورة", message.id)
     }
 
-    suspend fun sendMessage(threadId: String, text: String, replyToId: String = "", replyText: String = "") {
+    /**
+     * معرّف رسالة جديدة قبل الكتابة، باش الواجهة تقدر تخزن الرسالة محليا بحالة "ما صيفطاتش"
+     * بنفس المعرّف وإلا فشل الإرسال (وإلا عاودات، كتبقى نفس الوثيقة، بلا تكرار).
+     */
+    fun newMessageId(threadId: String): String =
+        firestore.collection("chat_threads").document(threadId)
+            .collection("messages").document().id
+
+    /**
+     * إرسال نص. [messageId] فارغ = معرّف جديد.
+     * ملي كتكون الشبكة مقطوعة، Firestore كيحط الكتابة فالطابور ديالو ويعاود يرسلها بوحدو ملي ترجع،
+     * بنفس المعرّف: ما كيتزادش تكرار. اللي كيرجع بخطأ هو غير الرفض (صلاحيات، بيانات) وهادشي
+     * اللي كيتسجل بحالة failed فالتخزين المحلي.
+     */
+    suspend fun sendMessage(
+        threadId: String,
+        text: String,
+        replyToId: String = "",
+        replyText: String = "",
+        forwarded: Boolean = false,
+        messageId: String = ""
+    ): String {
         val otherUid = getOtherParticipantUid(threadId)
         val message = ChatMessage(
             senderUid = myUid,
             text = text,
             replyToId = replyToId,
             replyText = replyText,
+            forwarded = forwarded,
             participantUids = listOfNotNull(myUid, otherUid)
         )
-        val docRef = firestore.collection("chat_threads").document(threadId)
-            .collection("messages").document()
+        val collection = firestore.collection("chat_threads").document(threadId).collection("messages")
+        val docRef = if (messageId.isEmpty()) collection.document() else collection.document(messageId)
         message.id = docRef.id
         docRef.set(message).await()
 
-        val updates = mutableMapOf<String, Any>(
-            "lastMessage" to text,
-            "lastMessageAt" to System.currentTimeMillis()
-        )
-        if (otherUid != null) {
-            updates["unreadCounts.$otherUid"] = com.google.firebase.firestore.FieldValue.increment(1)
+        // الرسالة تسجلت: هاد الخطوات (آخر رسالة، العداد، الإشعار) ما خاصهاش تعتبر الرسالة فاشلة
+        try {
+            val updates = mutableMapOf<String, Any>(
+                "lastMessage" to text,
+                "lastMessageAt" to System.currentTimeMillis(),
+                "lastSenderUid" to myUid
+            )
+            if (otherUid != null) {
+                updates["unreadCounts.$otherUid"] = com.google.firebase.firestore.FieldValue.increment(1)
+            }
+            firestore.collection("chat_threads").document(threadId).update(updates).await()
+        } catch (e: Exception) {
+            if (e is kotlinx.coroutines.CancellationException) throw e
+            android.util.Log.w("EDM", "thread update after send failed", e)
         }
-        firestore.collection("chat_threads").document(threadId).update(updates).await()
 
         notifyOtherParticipant(threadId, text, message.id)
+        return docRef.id
     }
 
     /**
@@ -385,11 +486,24 @@ class ChatRepository {
         } catch (_: Exception) { }
     }
 
+    /**
+     * مجموع غير المقروء. كيتنادى من onResume ديال MainActivity، فما خاصوش يقرا
+     * كل المحادثات من السيرفر فكل مرة: الكاش أولا، والسيرفر مرة فالدقيقة بركة.
+     */
     suspend fun getTotalUnreadCount(): Int {
         return try {
-            val snapshot = firestore.collection("chat_threads")
+            val key = "unread:$myUid"
+            val source = if (com.etudiantsdroitmaroc.app.utils.ReadThrottle.shouldHitServer(key, 60_000L))
+                com.google.firebase.firestore.Source.SERVER
+            else com.google.firebase.firestore.Source.CACHE
+            val query = firestore.collection("chat_threads")
                 .whereArrayContains("participantUids", myUid)
-                .getFast()
+            val snapshot = try {
+                query.get(source).await()
+            } catch (e: Exception) {
+                if (e is kotlinx.coroutines.CancellationException) throw e
+                if (source == com.google.firebase.firestore.Source.CACHE) query.get().await() else throw e
+            }
             snapshot.toObjects<ChatThread>().sumOf { (it.unreadCounts[myUid] ?: 0L).toInt() }
         } catch (e: Exception) {
             if (e is kotlinx.coroutines.CancellationException) throw e

@@ -15,6 +15,7 @@ import com.etudiantsdroitmaroc.app.databinding.FragmentChatListBinding
 import com.google.firebase.auth.FirebaseAuth
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import com.etudiantsdroitmaroc.app.R
 
 class ChatListFragment : Fragment() {
 
@@ -27,6 +28,74 @@ class ChatListFragment : Fragment() {
     private var allThreads: List<ChatThread> = emptyList()
     private val myUid = FirebaseAuth.getInstance().currentUser?.uid.orEmpty()
 
+    /** محادثة جديدة: لائحة الأصدقاء، ومن بعد كنحلو المحادثة */
+    private fun showNewChatDialog() {
+        viewLifecycleOwner.lifecycleScope.launch {
+            try {
+                val uids = repository.getMyFriendsUids().toList()
+                if (uids.isEmpty()) {
+                    android.widget.Toast.makeText(
+                        context, "زيد شي صديق باش تبدا محادثة", android.widget.Toast.LENGTH_SHORT
+                    ).show()
+                    return@launch
+                }
+                val profiles = repository.getProfiles(uids, null)
+                if (profiles.isEmpty()) return@launch
+                showFriendsPicker(profiles)
+            } catch (e: Exception) {
+                if (e is kotlinx.coroutines.CancellationException) throw e
+                android.widget.Toast.makeText(
+                    context, com.etudiantsdroitmaroc.app.utils.ErrorUtils.friendly(e), android.widget.Toast.LENGTH_SHORT
+                ).show()
+            }
+        }
+    }
+
+    /** نافذة «محادثة جديدة» بستيل التطبيق: لائحة الأصدقاء بصورهم، والضغط كيحل المحادثة */
+    private fun showFriendsPicker(profiles: List<UserProfile>) {
+        val ctx = context ?: return
+        val b = com.etudiantsdroitmaroc.app.databinding.DialogNewChatBinding.inflate(layoutInflater)
+        val dialog = androidx.appcompat.app.AlertDialog.Builder(ctx).setView(b.root).create()
+        val d = resources.displayMetrics.density
+        profiles.forEach { p ->
+            val row = com.etudiantsdroitmaroc.app.databinding.ItemPickUserBinding
+                .inflate(layoutInflater, b.llFriends, false)
+            row.tvPickName.text = p.name
+            if (p.photoUrl.isNotEmpty()) {
+                com.etudiantsdroitmaroc.app.utils.ImageLoader.load(row.ivPickPhoto, p.photoUrl)
+            }
+            row.root.setOnClickListener {
+                dialog.dismiss()
+                openChatWith(p)
+            }
+            b.llFriends.addView(row.root)
+        }
+        // إلا كانو بزاف، اللائحة كتسد حوالي 6 صفوف وكتصير قابلة للتمرير
+        val maxRows = 6
+        if (profiles.size > maxRows) {
+            b.svFriends.layoutParams.height = (54 * d).toInt() * maxRows
+        }
+        com.etudiantsdroitmaroc.app.ui.common.AppDialog.styleWindow(ctx, dialog)
+    }
+
+    private fun openChatWith(profile: UserProfile) {
+        viewLifecycleOwner.lifecycleScope.launch {
+            try {
+                val threadId = repository.getOrCreateThread(profile.uid, profile.name)
+                val intent = Intent(requireContext(), ChatActivity::class.java)
+                intent.putExtra("threadId", threadId)
+                intent.putExtra("otherName", profile.name)
+                intent.putExtra("otherUid", profile.uid)
+                startActivity(intent)
+            } catch (e: Exception) {
+                if (e is kotlinx.coroutines.CancellationException) throw e
+                android.widget.Toast.makeText(
+                    context, com.etudiantsdroitmaroc.app.utils.ErrorUtils.friendly(e), android.widget.Toast.LENGTH_SHORT
+                ).show()
+            }
+        }
+    }
+
     override fun onCreateView(
         inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?
     ): View {
@@ -36,6 +105,16 @@ class ChatListFragment : Fragment() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
+
+        binding.header.tvHeaderTitle.setText(R.string.nav_chat)
+        // البحث: زر الهيدر كيبين سطر البحث ويحط عليه الفوكوس
+        binding.header.btnHeaderSearch.setOnClickListener {
+            binding.searchRow.visibility = View.VISIBLE
+            binding.etSearch.requestFocus()
+        }
+        // زر الكتابة العائم: محادثة جديدة مع شي صديق
+        binding.fabNewChat.setOnClickListener { showNewChatDialog() }
+
         var wasOffline = false
         com.etudiantsdroitmaroc.app.utils.NetworkStatus.online.observe(viewLifecycleOwner) { on ->
             if (on) { if (wasOffline) { wasOffline = false; loadData() } } else wasOffline = true
@@ -47,7 +126,11 @@ class ChatListFragment : Fragment() {
             androidx.recyclerview.widget.LinearLayoutManager(context, LinearLayoutManager.HORIZONTAL, false)
         binding.rvOnlineUsers.adapter = onlineAdapter
 
-        threadAdapter = ThreadAdapter(emptyList()) { thread -> openThread(thread) }
+        threadAdapter = ThreadAdapter(
+            emptyList(),
+            onClick = { thread -> openThread(thread) },
+            onAvatarClick = { uid -> openUserProfileByUid(uid) }
+        )
         binding.rvThreads.layoutManager = LinearLayoutManager(context)
         binding.rvThreads.setHasFixedSize(true)
         binding.rvThreads.adapter = threadAdapter
@@ -124,9 +207,12 @@ class ChatListFragment : Fragment() {
         b.btnRetryChats.setOnClickListener { loadData() }
     }
 
-    private fun openUserProfile(user: UserProfile) {
+    private fun openUserProfile(user: UserProfile) = openUserProfileByUid(user.uid)
+
+    private fun openUserProfileByUid(uid: String) {
+        if (uid.isEmpty()) return
         val intent = Intent(requireContext(), com.etudiantsdroitmaroc.app.ui.userprofile.UserProfileActivity::class.java)
-        intent.putExtra("uid", user.uid)
+        intent.putExtra("uid", uid)
         startActivity(intent)
     }
 
@@ -146,8 +232,14 @@ class ChatListFragment : Fragment() {
         val otherUid = thread.participantUids.firstOrNull { it != myUid } ?: ""
         val otherName = thread.participantNames[otherUid] ?: "طالب"
 
+        // إلا ما كانش المعرّف (محادثة قديمة بلا خانة "id"): كنحسبوه بنفس طريقة getOrCreateThread
+        val threadId = thread.id.ifEmpty {
+            if (otherUid.isEmpty()) "" else listOf(myUid, otherUid).sorted().joinToString("_")
+        }
+        if (threadId.isEmpty()) return
+
         val intent = Intent(requireContext(), ChatActivity::class.java)
-        intent.putExtra("threadId", thread.id)
+        intent.putExtra("threadId", threadId)
         intent.putExtra("otherName", otherName)
         intent.putExtra("otherUid", otherUid)
         startActivity(intent)

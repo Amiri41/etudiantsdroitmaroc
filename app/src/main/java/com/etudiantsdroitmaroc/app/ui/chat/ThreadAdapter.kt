@@ -16,7 +16,8 @@ import java.util.Locale
 
 class ThreadAdapter(
     private var threads: List<ChatThread>,
-    private val onClick: (ChatThread) -> Unit
+    private val onClick: (ChatThread) -> Unit,
+    private val onAvatarClick: (String) -> Unit = {}
 ) : RecyclerView.Adapter<ThreadAdapter.VH>() {
 
     private val myUid = FirebaseAuth.getInstance().currentUser?.uid.orEmpty()
@@ -37,8 +38,18 @@ class ThreadAdapter(
         val otherName = thread.participantNames[otherUid] ?: "طالب"
 
         holder.binding.tvName.text = otherName
-        holder.binding.tvLastMessage.text = thread.lastMessage
+        // "أنت:" ملي تكون آخر رسالة هي اللي كتبنا
+        val mine = thread.lastSenderUid.isNotEmpty() && thread.lastSenderUid == myUid
+        holder.binding.tvLastMessage.text =
+            if (mine) "أنت: ${thread.lastMessage}" else thread.lastMessage
         holder.binding.tvTime.text = formatRelativeTime(thread.lastMessageAt)
+        // صورة صغيرة فالمعاينة إلا كانت المحادثة جماعية
+        holder.binding.ivGroupAvatar.visibility =
+            if (thread.participantUids.size > 2) View.VISIBLE else View.GONE
+        // الصورة كتحل البروفايل، وباقي الصف كيحل المحادثة
+        holder.binding.ivAvatar.setOnClickListener {
+            if (otherUid.isNotEmpty()) onAvatarClick(otherUid)
+        }
         holder.binding.root.setOnClickListener { onClick(thread) }
 
         val unread = thread.unreadCounts[myUid] ?: 0L
@@ -92,6 +103,9 @@ class ThreadAdapter(
     private fun applyUserInfo(holder: VH, info: UserCache) {
         if (info.photoUrl.isNotEmpty()) {
             com.etudiantsdroitmaroc.app.utils.ImageLoader.load(holder.binding.ivAvatar, info.photoUrl)
+            if (holder.binding.ivGroupAvatar.visibility == View.VISIBLE) {
+                com.etudiantsdroitmaroc.app.utils.ImageLoader.load(holder.binding.ivGroupAvatar, info.photoUrl)
+            }
         }
         holder.binding.onlineDot.visibility = if (info.isOnline) View.VISIBLE else View.GONE
     }

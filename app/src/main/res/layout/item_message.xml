@@ -21,8 +21,27 @@
         android:paddingTop="4dp"
         android:paddingEnd="12dp"
         android:paddingBottom="4dp"
-        android:textColor="#4A5A75"
+        android:textColor="@color/text_secondary"
         android:textSize="12sp"
+        android:visibility="gone" />
+
+    <!-- فاصل "رسائل جديدة": كيبان فوق أول رسالة ما قراتش منين كتحل المحادثة -->
+    <TextView
+        android:id="@+id/tvNewDivider"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center_horizontal"
+        android:layout_marginTop="10dp"
+        android:layout_marginBottom="6dp"
+        android:background="@drawable/bg_new_messages_chip"
+        android:paddingStart="12dp"
+        android:paddingTop="4dp"
+        android:paddingEnd="12dp"
+        android:paddingBottom="4dp"
+        android:text="@string/chat_new_messages"
+        android:textColor="@color/navy_dark"
+        android:textSize="12sp"
+        android:textStyle="bold"
         android:visibility="gone" />
 
     <LinearLayout
@@ -34,6 +53,16 @@
         android:paddingTop="6dp"
         android:paddingEnd="10dp"
         android:paddingBottom="4dp">
+
+        <TextView
+            android:id="@+id/tvForwarded"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="2dp"
+            android:text="@string/chat_forwarded"
+            android:textSize="11sp"
+            android:textStyle="italic"
+            android:visibility="gone" />
 
         <TextView
             android:id="@+id/tvReplyQuote"
@@ -55,11 +84,16 @@
             android:maxWidth="270dp"
             android:textSize="15sp" />
 
+        <!-- الصورة كتاخد النسبة الحقيقية ديالها بحد أقصى، ماشي مربع مقصوص -->
         <ImageView
             android:id="@+id/ivMessageImage"
-            android:layout_width="200dp"
-            android:layout_height="200dp"
-            android:scaleType="centerCrop"
+            android:layout_width="220dp"
+            android:layout_height="wrap_content"
+            android:adjustViewBounds="true"
+            android:maxHeight="320dp"
+            android:maxWidth="220dp"
+            android:minHeight="80dp"
+            android:scaleType="fitCenter"
             android:visibility="gone" />
 
         <LinearLayout

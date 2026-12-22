@@ -119,44 +119,9 @@ service cloud.firestore {
         request.resource.data.participantUids.size() == 2 &&
         // ما يقدرش يكتب رسالة أخيرة ولا مرسلها من عندو فالتأسيس: الرسالة كتبان من رسائل حقيقية
         request.resource.data.lastMessage == "" &&
-        request.resource.data.get('lastSenderUid', '') == "" &&
-        // ولا يحط عداد غير مقروء مزيف فوجه الطرف الآخر
-        request.resource.data.get('unreadCounts', {}) == {} &&
+        request.resource.data.lastSenderUid == "" &&
         exists(/databases/$(database)/documents/users/$(otherParticipant(request.resource.data.participantUids)));
-      // التحديث: خاصو يكون مشارك، وما كيبدلش الأطراف فحال من حال (باش ما يتزادش طرف ثالث
-      // ولا يتبدل الطرف الآخر فمحادثة قائمة). المسموح:
-      //  1) إرسال: lastMessage/lastMessageAt، وlastSenderUid = راسو، وعداد الطرف الآخر +1 بالضبط
-      //  2) قراءة: كل واحد كيصفر العداد ديالو هو بوحدو
-      //  3) كتابة: typing.<راسو> بوحدو
-      //  4) إعادة كتابة تعريفية (merge) بنفس الأطراف: id/participantUids/participantNames
-      allow update: if request.auth != null &&
-        request.auth.uid in resource.data.participantUids &&
-        request.resource.data.participantUids == resource.data.participantUids &&
-        (
-          // 1) إرسال رسالة: المعاينة + عداد الطرف الآخر +1 بالضبط. lastSenderUid إلا تبعت، خاصو يكون راسو.
-          (request.resource.data.diff(resource.data).affectedKeys()
-             .hasOnly(['lastMessage', 'lastMessageAt', 'lastSenderUid', 'unreadCounts']) &&
-            (request.resource.data.get('lastSenderUid', '') == resource.data.get('lastSenderUid', '') ||
-             request.resource.data.get('lastSenderUid', '') == request.auth.uid) &&
-            request.resource.data.get('unreadCounts', {}).diff(resource.data.get('unreadCounts', {}))
-              .affectedKeys().hasOnly([otherParticipant(resource.data.participantUids)]) &&
-            (request.resource.data.get('unreadCounts', {}) == resource.data.get('unreadCounts', {}) ||
-             request.resource.data.get('unreadCounts', {}).get(otherParticipant(resource.data.participantUids), 0) ==
-               resource.data.get('unreadCounts', {}).get(otherParticipant(resource.data.participantUids), 0) + 1)) ||
-          // 2) قراءة: كل واحد كيصفر العداد ديالو هو بوحدو
-          (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['unreadCounts']) &&
-            request.resource.data.get('unreadCounts', {}).diff(resource.data.get('unreadCounts', {}))
-              .affectedKeys().hasOnly([request.auth.uid]) &&
-            request.resource.data.get('unreadCounts', {}).get(request.auth.uid, 0) == 0) ||
-          // 3) كتابة: typing.<راسو> بوحدو
-          (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['typing']) &&
-            request.resource.data.get('typing', {}).diff(resource.data.get('typing', {}))
-              .affectedKeys().hasOnly([request.auth.uid])) ||
-          // 4) إعادة كتابة تعريفية (merge) بنفس الأطراف: id/participantUids/participantNames
-          (request.resource.data.diff(resource.data).affectedKeys()
-             .hasOnly(['id', 'participantUids', 'participantNames']))
-        );
-      allow delete: if request.auth != null && request.auth.uid in resource.data.participantUids;
+      allow update, delete: if request.auth != null && request.auth.uid in resource.data.participantUids;
 
       match /messages/{messageId} {
         allow read: if request.auth != null &&
@@ -246,41 +211,23 @@ service cloud.firestore {
         request.resource.data.pendingUids == [] &&
         request.resource.data.lastMessage == "" &&
         request.resource.data.lastSenderUid == "";
-      // واش المجموعة كتبغي موافقة الأدمين قبل ما ينضم الطالب؟
-      // manual = بموافقة، auto = دخول مباشر. المجموعة القديمة بلا joinMode كتتبع isPrivate
-      // (خاصة = بموافقة، عامة = دخول مباشر) باش ما يتبدلش سلوكها.
-      function needsApproval() {
-        return resource.data.get('joinMode', '') == 'manual' ||
-          (resource.data.get('joinMode', '') == '' && resource.data.get('isPrivate', false) == true);
-      }
-
-      // التحديث: أدمين التطبيق، المنشئ، وأدمينات المجموعة (adminUids) كامل الصلاحيات.
-      // العضو العادي: كيخرج من الأعضاء دايما، وكيزيد راسو غير إلا كانت المجموعة تلقائية —
-      // فالمجموعة اللي بموافقة كيصيفط طلب فـ pendingUids وكيتسنى الأدمين.
-      // get(..., []) حيت المجموعات القديمة ممكن ما يكونش عندها الحقل: بلا هادشي القاعدة كترمي خطأ وكترفض.
+      // التحديث: المنشئ ولا الأدمين كامل الصلاحيات. العضو العادي: غير memberUids، ويقدر
+      // يزيد ولا يحيد راسو بوحدو (بحال زر "انضم"/"خرج"). وطلب الانضمام: غير pendingUids وراسو.
       allow update: if request.auth != null && (
         isAdmin() ||
         request.auth.uid == resource.data.creatorUid ||
-        request.auth.uid in resource.data.get('adminUids', []) ||
         (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['memberUids']) &&
           (
-            (resource.data.get('memberUids', []).hasAll(request.resource.data.memberUids) &&
-              resource.data.get('memberUids', []).removeAll(request.resource.data.memberUids) == [request.auth.uid]) ||
-            (!needsApproval() &&
-              request.resource.data.memberUids.hasAll(resource.data.get('memberUids', [])) &&
-              request.resource.data.memberUids.removeAll(resource.data.get('memberUids', [])) == [request.auth.uid])
+            (request.resource.data.memberUids.hasAll(resource.data.memberUids) &&
+              request.resource.data.memberUids.removeAll(resource.data.memberUids) == [request.auth.uid]) ||
+            (resource.data.memberUids.hasAll(request.resource.data.memberUids) &&
+              resource.data.memberUids.removeAll(request.resource.data.memberUids) == [request.auth.uid])
           )) ||
         (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['pendingUids']) &&
-          (
-            (request.resource.data.pendingUids.hasAll(resource.data.get('pendingUids', [])) &&
-              request.resource.data.pendingUids.removeAll(resource.data.get('pendingUids', [])) == [request.auth.uid]) ||
-            (resource.data.get('pendingUids', []).hasAll(request.resource.data.pendingUids) &&
-              resource.data.get('pendingUids', []).removeAll(request.resource.data.pendingUids) == [request.auth.uid])
-          ))
+          request.resource.data.pendingUids.hasAll(resource.data.pendingUids) &&
+          request.resource.data.pendingUids.removeAll(resource.data.pendingUids) == [request.auth.uid])
       );
-      // الحذف: اللي خلق المجموعة، وأدمين التطبيق (باش لوحة التحكم تقدر تحيد أي مجموعة).
-      allow delete: if request.auth != null &&
-        (request.auth.uid == resource.data.creatorUid || isAdmin());
+      allow delete: if request.auth != null && request.auth.uid == resource.data.creatorUid;
 
       match /messages/{messageId} {
         allow read: if request.auth != null &&

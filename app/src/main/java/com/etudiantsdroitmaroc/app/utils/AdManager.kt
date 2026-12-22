@@ -32,6 +32,10 @@ object AdManager {
     private var rewardedInterstitialAd: RewardedInterstitialAd? = null
     private var appOpenAd: AppOpenAd? = null
 
+    // الانتظار ديال عرض الإعلان اللي تحمّل من بعد ما طلبنا (باش ما نضيعوش الفرصة)
+    private var pendingShowActivity: java.lang.ref.WeakReference<Activity>? = null
+    private var pendingShowCallback: (() -> Unit)? = null
+
     // ---------- Interstitial ----------
 
     private val handler = Handler(Looper.getMainLooper())
@@ -39,31 +43,41 @@ object AdManager {
     private var interstitialRetries = 0
     private var rewardedLoading = false
     private var rewardedRetries = 0
+    private var lastInterstitialShownAt = 0L
 
     /** أقل مدة بين إعلانين Interstitial (دقيقتين) مهما كان السبب */
     /** مقفول بسبب سياسة Google Play: ما كيبانش إعلان بشاشة كاملة مباشرة ملي يتفتح التطبيق */
     private const val APP_OPEN_ENABLED = false
 
     private var minGapMs = 4 * 60 * 1000L
-    private const val MAX_RETRIES = 3
-
-    private const val PREFS = "ad_prefs"
-    private const val KEY_EXITS = "interstitial_exits"
     private const val KEY_LAST_SHOWN_MS = "interstitial_last_shown_ms"
+    // إعادة محاولة وحدة بركة: 3 محاولات كانت كتضاعف الطلبات اللي ما كيبانوش
+    private const val MAX_RETRIES = 1
+    private const val PENDING_SHOW_TIMEOUT_MS = 2_500L
+    // تأخير قصير قبل عرض إعلان المكافأة (باش نقرة ثانية بالغلط ما تطيحش على الإعلان)
+    private const val REWARDED_TAP_GUARD_MS = 400L
+
+    private fun clearPendingShow() {
+        pendingShowActivity = null
+        pendingShowCallback = null
+    }
 
     /**
-     * الفاصل بين إعلانين: كنقارنو بالتوقيت الحقيقي (System.currentTimeMillis) مخزّن
-     * فـ SharedPreferences، حيت العدّاد القديم كان فـ الذاكرة وكيتبدل كل مرة يتفتح التطبيق.
+     * الفاصل بين إعلانين: كنقارنو بتوقيت حقيقي مخزّن فـ SharedPreferences، حيت
+     * lastInterstitialShownAt كان فـ الذاكرة وكيتبدل كل مرة يتفتح التطبيق،
+     * يعني الفاصل ديال 4 دقايق كان كيبدا من الصفر فكل تشغيل.
      */
-    private fun cooldownPassed(context: Context): Boolean {
-        val last = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+    private fun cooldownPassed(context: Context? = null): Boolean {
+        val ctx = context ?: pendingShowActivity?.get() ?: return lastInterstitialShownAt == 0L
+        val last = ctx.getSharedPreferences("ad_prefs", Context.MODE_PRIVATE)
             .getLong(KEY_LAST_SHOWN_MS, 0L)
         return last == 0L || System.currentTimeMillis() - last >= minGapMs
     }
 
     private fun markShown(context: Context) {
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+        context.getSharedPreferences("ad_prefs", Context.MODE_PRIVATE).edit()
             .putLong(KEY_LAST_SHOWN_MS, System.currentTimeMillis()).apply()
+        lastInterstitialShownAt = SystemClock.elapsedRealtime()
     }
 
     fun loadInterstitial(context: Context) {
@@ -72,13 +86,21 @@ object AdManager {
         val app = context.applicationContext
         interstitialLoading = true
         InterstitialAd.load(
-            app, AdIds.INTERSTITIAL, AdRequest.Builder().build(),
+            app, AdIds.interstitial(), AdRequest.Builder().build(),
             object : InterstitialAdLoadCallback() {
                 override fun onAdLoaded(ad: InterstitialAd) {
                     AdDiag.log(app, "ad_ok", "interstitial")
                     interstitialLoading = false
                     interstitialRetries = 0
                     interstitialAd = ad
+                    val waiting = pendingShowActivity?.get()
+                    val callback = pendingShowCallback
+                    clearPendingShow()
+                    if (waiting != null && callback != null &&
+                        !waiting.isFinishing && !waiting.isDestroyed
+                    ) {
+                        presentInterstitial(waiting, callback)
+                    }
                 }
                 override fun onAdFailedToLoad(error: LoadAdError) {
                     AdDiag.log(app, "ad_fail", "interstitial", error.code, error.message)
@@ -95,10 +117,27 @@ object AdManager {
     }
 
     private fun presentInterstitial(activity: Activity, onDismissed: () -> Unit) {
+        // ما كنعرضوش إعلان فوق شاشة كتسد: العرض كان كيرجع بلا إعلان والطلب كيضيع
+        if (activity.isFinishing || activity.isDestroyed) {
+            onDismissed()
+            return
+        }
         val ad = interstitialAd
         if (ad == null) {
-            loadInterstitial(activity) // ماكانش جاهز: نحملو للمرة الجاية
-            onDismissed()
+            // انتظار واحد بركة: ما كنبدلوش انتظار شاشة أخرى (باش ما تبقاش شاشة معلقة)
+            val waitingFor = pendingShowActivity?.get()
+            if (waitingFor != null && waitingFor !== activity) {
+                onDismissed()
+                return
+            }
+            pendingShowActivity = java.lang.ref.WeakReference(activity)
+            pendingShowCallback = onDismissed
+            loadInterstitial(activity)
+            handler.postDelayed({
+                val callback = pendingShowCallback
+                clearPendingShow()
+                callback?.invoke()
+            }, PENDING_SHOW_TIMEOUT_MS)
             return
         }
         ad.fullScreenContentCallback = object : FullScreenContentCallback() {
@@ -119,10 +158,9 @@ object AdManager {
 
     /** كتبان غير كل 3 خرجات من محتوى، وبشرط 4 دقايق على الأقل من آخر إعلان */
     fun showInterstitialIfReady(activity: Activity, onDismissed: () -> Unit = {}) {
-        val prefs = activity.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        // كل خروج من ملف/فيديو كيتحسب، والعدّاد مخزّن باش يبقى بين الجلسات
-        val exits = prefs.getInt(KEY_EXITS, 0) + 1
-        prefs.edit().putInt(KEY_EXITS, exits).apply()
+        val prefs = activity.applicationContext.getSharedPreferences("ad_prefs", Context.MODE_PRIVATE)
+        val exits = prefs.getInt("exit_count", 0) + 1
+        prefs.edit().putInt("exit_count", exits).apply()
         val sessions = prefs.getInt("session_count", 0)
         // الإعدادات كتجي من لوحة الأدمين (app_config/ads) وكتتخزن هنا، والقيم الافتراضية: 4 دقايق، كل 3 خرجات، أول جلستين بلا إعلان
         val gapMin = prefs.getInt("gap_min", 4).coerceIn(1, 60)
@@ -131,11 +169,38 @@ object AdManager {
         val enabled = prefs.getBoolean("interstitial_on", true)
         minGapMs = gapMin * 60 * 1000L
         if (!enabled || sessions <= skipSessions || exits % everyN != 0 || !cooldownPassed(activity)) {
-            if (interstitialAd == null) loadInterstitial(activity)
+            // ما كنطلبوش الإعلان فكل خروج: غير إلا كان الخروج الجاي هو اللي غادي يبان فيه
+            if (interstitialAd == null && enabled && cooldownPassed(activity) && (exits + 1) % everyN == 0) {
+                loadInterstitial(activity)
+            }
+            onDismissed()
+            return
+        }
+        if (interstitialAd == null) {
+            // ما كنحبسوش المستخدم: إلا ما كانش الإعلان واجد كنساليو ديريكت ونطلبو للخروج الجاي
+            loadInterstitial(activity)
             onDismissed()
             return
         }
         presentInterstitial(activity, onDismissed)
+    }
+
+    /**
+     * كتبين الإعلان البيني إلا كان تحمّل وجاهز، بلا ما تحبس التنقل:
+     * إلا ما كانش جاهز ولا مطفي من لوحة التحكم، onDone كتتنادى ديريكت وكنعاودو التحميل فالخلفية.
+     * ما كاين حتى خطأ ولا ديالوغ: المستعمل غير كيكمل.
+     */
+    fun showInterstitialOrContinue(activity: Activity, onDismissed: () -> Unit): Boolean {
+        val prefs = activity.applicationContext.getSharedPreferences("ad_prefs", Context.MODE_PRIVATE)
+        val enabled = prefs.getBoolean("interstitial_on", true)
+        minGapMs = prefs.getInt("gap_min", 4).coerceIn(1, 60) * 60 * 1000L
+        val ad = interstitialAd
+        if (!enabled || ad == null || !cooldownPassed(activity)) {
+            if (ad == null) loadInterstitial(activity)
+            return false
+        }
+        presentInterstitial(activity, onDismissed)
+        return true
     }
 
     /** كتستعمل من PeriodicAdManager: بلا شرط العدد، ولكن بنفس شرط الدقيقتين */
@@ -155,7 +220,7 @@ object AdManager {
         val app = context.applicationContext
         rewardedLoading = true
         RewardedAd.load(
-            app, AdIds.REWARDED, AdRequest.Builder().build(),
+            app, AdIds.rewarded(), AdRequest.Builder().build(),
             object : RewardedAdLoadCallback() {
                 override fun onAdLoaded(ad: RewardedAd) {
                     AdDiag.log(app, "ad_ok", "rewarded")
@@ -194,7 +259,17 @@ object AdManager {
                 onUnavailable()
             }
         }
-        ad.show(activity) { onReward() }
+        // الإعلان كيتفتح من بعد ما تسد النافذة: التأخير كيمنع النقرة الثانية ديال المستعمل
+        // من أن تطيح على الإعلان (نقرة بالغلط = CTR عالي كيتحسب ترافيك غير صحيح)
+        val target = java.lang.ref.WeakReference(activity)
+        handler.postDelayed({
+            val host = target.get()
+            if (host == null || host.isFinishing || host.isDestroyed) {
+                onUnavailable()
+                return@postDelayed
+            }
+            ad.show(host) { onReward() }
+        }, REWARDED_TAP_GUARD_MS)
     }
 
     // ---------- Rewarded Interstitial ----------

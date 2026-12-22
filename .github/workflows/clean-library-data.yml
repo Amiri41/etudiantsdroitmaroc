@@ -1,0 +1,33 @@
+name: Clean library data (one-off)
+
+# كيتشغل مع كل push لهاد الملف ولا للسكريبت، ولا لملف الوضع .github/clean-mode
+# .github/clean-mode فيه "apply" باش يكتب التبديلات، وأي حاجة أخرى = تجربة بلا كتابة.
+on:
+  push:
+    paths:
+      - '.github/workflows/clean-library-data.yml'
+      - '.github/clean-mode'
+      - 'tools/clean-library-data.mjs'
+
+permissions:
+  contents: read
+
+jobs:
+  clean:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Clean titles and video chapter labels
+        env:
+          FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          MODE=$(cat .github/clean-mode 2>/dev/null | tr -d '[:space:]' || echo dry)
+          echo "mode file: ${MODE:-dry}"
+          if [ "$MODE" = "apply" ]; then
+            node tools/clean-library-data.mjs --apply
+          else
+            node tools/clean-library-data.mjs
+          fi

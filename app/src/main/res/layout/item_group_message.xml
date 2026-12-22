@@ -37,11 +37,32 @@
             android:background="@drawable/bg_bubble_other">
 
             <TextView
+                android:id="@+id/tvReplyQuote"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="4dp"
+                android:background="#22000000"
+                android:ellipsize="end"
+                android:maxLines="2"
+                android:padding="6dp"
+                android:textSize="11.5sp"
+                android:visibility="gone" />
+
+            <TextView
                 android:id="@+id/tvMessageText"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:textSize="14sp"
                 android:textColor="@color/text_primary" />
+
+            <ImageView
+                android:id="@+id/ivStatus"
+                android:layout_width="14dp"
+                android:layout_height="14dp"
+                android:layout_gravity="end"
+                android:layout_marginTop="2dp"
+                android:importantForAccessibility="no"
+                android:visibility="gone" />
 
             <ImageView
                 android:id="@+id/ivMessageImage"

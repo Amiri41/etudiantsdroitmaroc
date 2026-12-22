@@ -9,16 +9,20 @@
     <androidx.appcompat.widget.Toolbar
         android:id="@+id/toolbar"
         android:layout_width="match_parent"
-        android:layout_height="?attr/actionBarSize"
-        android:background="@drawable/bg_gradient_toolbar"
+        android:layout_height="76dp"
+        android:background="@drawable/bg_header_folded"
+        android:paddingBottom="14dp"
         app:title="🎥 فيديوهات قانونية"
-        app:titleTextColor="@color/white"
-        app:navigationIcon="@drawable/ic_back" />
+        app:titleTextColor="@color/hdr_fg"
+        app:navigationIcon="@drawable/ic_back"
+        app:navigationIconTint="@color/hdr_fg" />
 
     <FrameLayout
         android:id="@+id/bannerAdContainer"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content" />
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:layout_marginBottom="6dp" />
 
     <TextView
         android:id="@+id/tvEmpty"
@@ -30,9 +34,18 @@
         android:textColor="@color/text_secondary"
         android:visibility="gone" />
 
-    <androidx.recyclerview.widget.RecyclerView
-        android:id="@+id/rvVideos"
+    <androidx.swiperefreshlayout.widget.SwipeRefreshLayout
+        android:id="@+id/swipeVideosList"
         android:layout_width="match_parent"
-        android:layout_height="match_parent" />
+        android:layout_height="0dp"
+        android:layout_weight="1">
+
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/rvVideos"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:clipToPadding="false"
+            android:paddingBottom="16dp" />
+    </androidx.swiperefreshlayout.widget.SwipeRefreshLayout>
 
 </LinearLayout>

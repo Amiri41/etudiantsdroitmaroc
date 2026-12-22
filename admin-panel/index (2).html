@@ -1,0 +1,3477 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>لوحة تحكم - طلبة القانون - المغرب</title>
+<style>
+  :root{
+    --navy-d:#0A1F3D; --navy:#12305C; --navy-l:#1B4A8A; --gold:#F5B324; --gold-d:#D99A0B;
+    --line:#E4EAF3; --muted:#6B7280; --bg:#F2F5FA; --white:#fff;
+    --green:#1E9E5B; --red:#D93A3A; --blue:#1F63D6; --amber:#B7791F;
+    --r:16px; --row-r:20px;
+    --shadow:0 2px 12px rgba(10,31,61,.07);
+  }
+  *{box-sizing:border-box;font-family:'Segoe UI',Tahoma,system-ui,sans-serif}
+  html,body{overflow-x:hidden}
+  body{margin:0;background:var(--bg);color:#16233A}
+  .hidden{display:none!important}
+  a{color:var(--blue)}
+
+  /* ---------- login ---------- */
+  #loginScreen{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;
+    background:linear-gradient(160deg,#0A1F3D 0%,#123A70 60%,#0A1F3D 100%)}
+  .login-card{background:#fff;border-radius:22px;padding:30px 24px;width:100%;max-width:380px;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.3)}
+  .login-card .logo{width:70px;height:70px;border-radius:20px;background:var(--navy-d);color:var(--gold);
+    display:flex;align-items:center;justify-content:center;font-size:34px;margin:0 auto 14px}
+  .login-card h1{font-size:19px;margin:0 0 4px;color:var(--navy-d)}
+  .login-card p.sub{margin:0 0 20px;font-size:12px;color:var(--muted);letter-spacing:.4px;direction:ltr}
+
+  /* ---------- shell ---------- */
+  #app{min-height:100vh}
+  #sidebar{position:fixed;top:0;right:0;bottom:0;width:272px;background:linear-gradient(180deg,#0A1F3D 0%,#0B2A5A 100%);
+    color:#fff;z-index:60;display:flex;flex-direction:column;overflow-y:auto;transition:transform .22s ease}
+  .brand{display:flex;align-items:center;gap:12px;padding:20px 18px 14px}
+  .brand-logo{width:46px;height:46px;border-radius:14px;background:#fff;display:flex;align-items:center;justify-content:center;font-size:25px;flex:none}
+  .brand-title{font-weight:bold;font-size:15px}
+  .brand-sub{font-size:10px;color:#9FB4D3;letter-spacing:.4px;margin-top:2px;direction:ltr;text-align:right}
+  .nav-group{padding:6px 12px 2px}
+  .nav-group-title{font-size:10.5px;color:#8FA8C9;letter-spacing:.6px;padding:8px 10px 6px}
+  .nav-item{display:flex;align-items:center;gap:12px;padding:0 12px;min-height:52px;margin-bottom:7px;border-radius:var(--row-r);
+    background:rgba(255,255,255,.055);color:#fff;font-size:14.5px;font-weight:bold;cursor:pointer;border:none;width:100%;text-align:right}
+  .nav-item:hover{background:rgba(255,255,255,.12)}
+  .nav-item .ico{width:36px;height:36px;flex:none;border-radius:11px;border:2px solid rgba(255,255,255,.25);
+    background:rgba(255,255,255,.06);display:flex;align-items:center;justify-content:center;font-size:17px}
+  .nav-item.active{background:rgba(255,255,255,.16)}
+  .nav-item.active .ico{border-color:var(--gold);background:rgba(245,179,36,.18)}
+  .nav-badge{margin-right:auto;background:var(--red);color:#fff;border-radius:10px;font-size:11px;padding:1px 7px;font-weight:bold}
+  .nav-badge.zero{display:none}
+  .side-foot{margin:14px;padding:12px 14px;border-radius:14px;background:rgba(255,255,255,.07);font-size:11.5px;color:#CFE0FA;line-height:1.7}
+  .side-foot b{color:#fff}
+  .side-foot .num{color:var(--gold);font-weight:bold;font-size:14px}
+  #main{margin-right:272px;min-height:100vh;min-width:0}
+  #overlay{display:none;position:fixed;inset:0;background:rgba(10,31,61,.55);z-index:55}
+  .topbar{position:sticky;top:0;z-index:40;background:#fff;border-bottom:1px solid var(--line);
+    display:flex;align-items:center;gap:10px;padding:11px 18px;flex-wrap:wrap}
+  #menuBtn{display:none;background:#EEF2FA;color:var(--navy-d);border:none;border-radius:11px;font-size:19px;padding:7px 13px;cursor:pointer}
+  .crumb{flex:1;min-width:0;display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:15px;font-weight:bold;color:var(--navy-d)}
+  .crumb .sep{color:#B9C6D8;font-weight:normal}
+  .crumb button{background:none;border:none;padding:2px 0;font:inherit;color:var(--navy-d);cursor:pointer}
+  .crumb button:hover{color:var(--blue)}
+  .crumb .now{color:var(--muted);font-weight:bold}
+  .tbtn{background:#EEF2FA;color:var(--navy-d);border:none;border-radius:11px;padding:8px 13px;font-size:13px;font-weight:bold;cursor:pointer;white-space:nowrap}
+  .tbtn:hover{background:#E3EAF7}
+  #logoutBtn{background:#FDECEC;color:#B83232}
+  .view{padding:18px;max-width:1120px;margin:0 auto}
+
+  /* ---------- generic ---------- */
+  .card{background:#fff;border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);padding:16px;margin-bottom:14px}
+  .card > h2{margin:0 0 12px;font-size:15.5px;color:var(--navy-d);display:flex;align-items:center;gap:8px}
+  .card > h2 .hint{font-size:11.5px;color:var(--muted);font-weight:normal;margin-right:auto}
+  .muted{color:var(--muted);font-size:12px;line-height:1.8}
+  .grid{display:grid;gap:12px}
+  .kpis{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+  .kpi{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:14px;box-shadow:var(--shadow)}
+  .kpi .lbl{font-size:12px;color:var(--muted)}
+  .kpi .val{font-size:24px;font-weight:bold;color:var(--navy-d);margin-top:6px;direction:ltr;text-align:right}
+  .kpi .sub{font-size:11px;color:var(--muted);margin-top:4px;min-height:14px}
+
+  .row{display:flex;align-items:center;gap:12px;padding:11px 12px;border-radius:var(--row-r);
+    background:linear-gradient(315deg,#0C2547 0%,#123A70 100%);color:#fff;margin-bottom:9px;min-height:60px}
+  .row.light{background:#F7F9FD;color:#16233A;border:1px solid var(--line)}
+  .row .ring{width:42px;height:42px;flex:none;border-radius:12px;border:2.5px solid var(--gold);
+    background:rgba(255,255,255,.08);display:flex;align-items:center;justify-content:center;font-size:19px;overflow:hidden}
+  .row .ring img{width:100%;height:100%;object-fit:cover}
+  .row.light .ring{background:#EEF2FA;border-color:#C9D7EC}
+  .row .body{flex:1;min-width:0}
+  .row .t1{font-weight:bold;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .row .t2{font-size:11.5px;opacity:.72;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .row .acts{display:flex;gap:6px;flex:none;align-items:center}
+  .row .chev{font-size:18px;opacity:.6;flex:none}
+
+  button.btn{border:none;border-radius:12px;padding:9px 14px;font-size:13px;font-weight:bold;cursor:pointer;
+    background:#EEF2FA;color:var(--navy-d);white-space:nowrap}
+  button.btn:hover{filter:brightness(.97)}
+  button.btn.gold{background:var(--gold);color:#0A1F3D}
+  button.btn.danger{background:#FDECEC;color:#B83232}
+  button.btn.blue{background:var(--blue);color:#fff}
+  button.btn.mini{padding:6px 9px;font-size:11.5px;border-radius:10px}
+  button.btn.primary{width:100%;min-height:54px;font-size:16px;border-radius:var(--row-r);background:var(--gold);color:#0A1F3D;
+    display:flex;align-items:center;justify-content:center;gap:10px;margin-top:8px}
+  button.btn:disabled{opacity:.5;cursor:default}
+  .btn-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+  .badge{display:inline-block;font-size:11px;font-weight:bold;border-radius:9px;padding:2px 8px}
+  .badge.on{background:#E8F7EE;color:#177A46}
+  .badge.off{background:#FDECEC;color:#B83232}
+  .badge.warn{background:#FFF6E0;color:#8A5B00}
+  .badge.info{background:#E9F0FD;color:#1B4A8A}
+
+  label.f{display:block;font-size:12px;color:var(--muted);margin:10px 0 4px}
+  input[type=text],input[type=number],input[type=email],input[type=password],select,textarea{
+    width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:12px;font-size:14px;background:#fff;color:#16233A}
+  textarea{resize:vertical;min-height:80px}
+  input:focus,select:focus,textarea:focus{outline:2px solid #C9DCFB;border-color:#9CC0F5}
+  .check{display:flex;align-items:center;gap:9px;font-size:13.5px;margin:10px 0;cursor:pointer}
+  .check input{width:auto;margin:0}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  @media (max-width:560px){
+    .two{grid-template-columns:1fr}
+    .row{flex-wrap:wrap}
+    .row .body{flex:1 1 auto;min-width:120px}
+    .row .acts{flex:0 0 100%;justify-content:flex-end;margin-top:4px}
+  }
+
+  .empty{padding:18px;text-align:center;color:var(--muted);font-size:13px;background:#F7F9FD;border-radius:14px}
+  .notice{background:#FFF8E7;border:1px solid #F4DFAE;color:#7A5600;border-radius:12px;padding:10px 12px;font-size:12.5px;line-height:1.7;margin:10px 0}
+  .notice.err{background:#FDEDED;border-color:#F3C6C6;color:#A32626}
+  .notice.ok{background:#EAF8F0;border-color:#BEE7D2;color:#177A46}
+  .searchbar{display:flex;gap:8px;margin-bottom:12px}
+  .searchbar input{flex:1}
+
+  /* ---------- modal (bottom sheet on mobile) ---------- */
+  #modal{position:fixed;inset:0;z-index:80;display:none;align-items:flex-end;justify-content:center;background:rgba(10,31,61,.55)}
+  #modal.open{display:flex}
+  .sheet{background:#fff;width:100%;max-width:520px;max-height:88vh;overflow-y:auto;border-radius:20px 20px 0 0;padding:18px 18px 24px;
+    box-shadow:0 -6px 30px rgba(0,0,0,.25)}
+  @media (min-width:620px){#modal{align-items:center}.sheet{border-radius:20px}}
+  .sheet-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+  .sheet-head h3{margin:0;font-size:16px;color:var(--navy-d)}
+  .sheet-close{background:none;border:none;font-size:20px;color:#9AA6B8;cursor:pointer;padding:4px 8px}
+  .sheet-err{color:#B83232;font-size:12.5px;margin-top:10px;display:none}
+
+  /* ---------- toast ---------- */
+  #toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%) translateY(30px);background:#0A1F3D;color:#fff;
+    padding:12px 18px;border-radius:14px;font-size:13.5px;z-index:90;opacity:0;transition:all .25s;pointer-events:none;max-width:90vw;text-align:center}
+  #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  #toast.err{background:#A32626}
+  #toast.ok{background:#177A46}
+
+  /* ---------- audit ---------- */
+  .audit-row{display:flex;align-items:flex-start;gap:10px;padding:11px 12px;border:1px solid var(--line);border-radius:14px;margin-bottom:9px;background:#fff}
+  .audit-row .ico{font-size:17px;flex:none;line-height:1.5}
+  .audit-row .body{flex:1;min-width:0;font-size:13px;line-height:1.7}
+  .audit-row .body b{color:var(--navy-d)}
+  .audit-row .items{font-size:11.5px;color:var(--muted);margin-top:4px;word-break:break-word}
+
+  @media (max-width:900px){
+    #sidebar{transform:translateX(100%)}
+    #sidebar.open{transform:translateX(0)}
+    #overlay.open{display:block}
+    #main{margin-right:0}
+    #menuBtn{display:block}
+    .view{padding:12px}
+  }
+
+  /* ---------- nav tree ---------- */
+  .nav-group-title{display:flex;align-items:center;gap:8px;width:100%;background:none;border:none;cursor:pointer;
+    font:inherit;font-size:10.5px;color:#8FA8C9;letter-spacing:.6px;padding:10px 10px 8px;text-align:right;min-height:38px}
+  .nav-group-title:hover{color:#CFE0FA}
+  .nav-group-title .chev{margin-right:auto;font-size:11px;opacity:.85;transition:transform .18s ease}
+  .nav-group[data-open="0"] > .nav-group-title .chev{transform:rotate(-90deg)}
+  .nav-group[data-open="0"] > .nav-body{display:none}
+  .nav-item .chev{margin-right:auto;font-size:11px;opacity:.85;transition:transform .18s ease}
+  .nav-sub{display:none;margin:0 0 8px;padding:2px 10px 2px 0;border-right:2px solid rgba(255,255,255,.16)}
+  .nav-sub[data-open="1"]{display:block}
+  .nav-sub-item{display:flex;align-items:center;gap:10px;width:100%;min-height:46px;padding:0 12px;margin-bottom:5px;
+    border:none;border-radius:12px;background:rgba(255,255,255,.035);color:#EAF1FB;font:inherit;font-size:13.5px;
+    font-weight:bold;cursor:pointer;text-align:right}
+  .nav-sub-item:hover{background:rgba(255,255,255,.11)}
+  .nav-sub-item .sico{font-size:15px;flex:none;width:22px;text-align:center}
+  .nav-sub-item.active{background:rgba(245,179,36,.20);color:#fff}
+</style>
+</head>
+<body>
+
+<div id="loginScreen">
+  <div class="login-card">
+    <div class="logo">⚖️</div>
+    <h1>لوحة تحكم الأدمين</h1>
+    <p class="sub">ÉTUDIANTS EN DROIT MAROC</p>
+    <label class="f">الإيميل</label>
+    <input type="email" id="loginEmail" autocomplete="username" dir="ltr" style="text-align:left">
+    <label class="f">كلمة السر</label>
+    <input type="password" id="loginPassword" autocomplete="current-password" placeholder="••••••••">
+    <button class="btn primary" id="loginBtn" style="margin-top:16px">تسجيل الدخول</button>
+    <p id="loginError" class="muted" style="color:#B83232;margin-top:12px;min-height:16px"></p>
+    <button class="btn" id="resetBtn" style="margin-top:6px;width:100%;height:auto;padding:10px 12px;white-space:normal;line-height:1.5;font-size:13px;background:#EEF2FA;color:#123A70;border:1px solid #C9D7EC">🔑 نسيت كلمة السر؟ صيفط لي رابط التعيين</button>
+    <p id="resetMsg" class="muted" style="margin-top:8px;min-height:16px"></p>
+  </div>
+</div>
+
+<div id="app" class="hidden">
+  <aside id="sidebar">
+    <div class="brand">
+      <div class="brand-logo">⚖️</div>
+      <div>
+        <div class="brand-title">طلبة القانون - المغرب</div>
+        <div class="brand-sub">ETUDIANTS EN DROIT - MAROC</div>
+      </div>
+    </div>
+
+    <div class="nav-group" data-grp="content">
+      <button class="nav-group-title" data-grp-toggle="content"><span>المحتوى</span><span class="chev">▾</span></button>
+      <div class="nav-body">
+        <button class="nav-item" data-route="dashboard"><span class="ico">🏠</span><span>نظرة عامة</span></button>
+        <button class="nav-item" data-route="content"><span class="ico">📚</span><span>المواد والملفات</span><span class="chev">▾</span></button>
+        <div class="nav-sub" id="contentSub">
+          <button class="nav-sub-item" data-sec="private"><span class="sico">⚖️</span><span>القانون الخاص</span></button>
+          <button class="nav-sub-item" data-sec="public"><span class="sico">🏛️</span><span>القانون العام</span></button>
+          <button class="nav-sub-item" data-sec="research"><span class="sico">🎓</span><span>بحوث ومقالات</span></button>
+        </div>
+        <button class="nav-item" data-route="videos"><span class="ico">🎥</span><span>الفيديوهات</span></button>
+        <button class="nav-item" data-route="pages"><span class="ico">📄</span><span>الصفحات</span></button>
+      </div>
+    </div>
+
+    <div class="nav-group" data-grp="ui">
+      <button class="nav-group-title" data-grp-toggle="ui"><span>الواجهة</span><span class="chev">▾</span></button>
+      <div class="nav-body">
+        <button class="nav-item" data-route="ui"><span class="ico">🎛️</span><span>الرئيسية والإعلانات</span></button>
+        <button class="nav-item" data-route="notify"><span class="ico">📢</span><span>الإشعارات والبانر</span></button>
+      </div>
+    </div>
+
+    <div class="nav-group" data-grp="community">
+      <button class="nav-group-title" data-grp-toggle="community"><span>المجتمع</span><span class="chev">▾</span></button>
+      <div class="nav-body">
+        <button class="nav-item" data-route="users"><span class="ico">👥</span><span>المستخدمون</span></button>
+        <button class="nav-item" data-route="forum"><span class="ico">📌</span><span>منشورات المنتدى</span></button>
+        <button class="nav-item" data-route="groups"><span class="ico">👥</span><span>المجموعات</span><span class="nav-badge zero" id="badgeGroups">0</span></button>
+        <button class="nav-item" data-route="promo"><span class="ico">💼</span><span>طلبات الترويج</span><span class="nav-badge zero" id="badgePromo">0</span></button>
+        <button class="nav-item" data-route="reports"><span class="ico">🚨</span><span>الإبلاغات</span><span class="nav-badge zero" id="badgeReports">0</span></button>
+      </div>
+    </div>
+
+    <div class="nav-group" data-grp="system">
+      <button class="nav-group-title" data-grp-toggle="system"><span>النظام</span><span class="chev">▾</span></button>
+      <div class="nav-body">
+        <button class="nav-item" data-route="audit"><span class="ico">🩺</span><span>فحص البيانات</span></button>
+        <button class="nav-item" data-route="account"><span class="ico">🔐</span><span>حساب المدير</span></button>
+      </div>
+    </div>
+
+    <div class="side-foot">
+      قراءات هاد الجلسة: <span class="num" id="readCount">0</span><br>
+      <span style="opacity:.75">لوحة كتقرا غير اللي كتبان فالشاشة. الهدف: ما ناكلوش كوطا Firestore.</span>
+    </div>
+  </aside>
+  <div id="overlay"></div>
+  <main id="main">
+    <div class="topbar">
+      <button id="menuBtn" aria-label="القائمة">☰</button>
+      <div class="crumb" id="crumb"></div>
+      <span class="tbtn" id="readChip" title="قراءات هاد الجلسة">📖 0</span>
+      <button class="tbtn" id="refreshBtn">تحديث</button>
+      <button class="tbtn" id="logoutBtn">خروج</button>
+    </div>
+    <div class="view" id="view"></div>
+  </main>
+</div>
+
+<div id="modal"><div class="sheet">
+  <div class="sheet-head"><h3 id="sheetTitle"></h3><button class="sheet-close" id="sheetClose" aria-label="سد">✕</button></div>
+  <div id="sheetBody"></div>
+  <p class="sheet-err" id="sheetErr"></p>
+  <div class="btn-row"><button class="btn gold" id="sheetSave" style="flex:1">حفظ</button></div>
+</div></div>
+
+<div id="toast"></div>
+<script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-storage-compat.js"></script>
+<script src="firebase-config.js"></script>
+<script>
+/* ================= طلبة القانون - لوحة التحكم (نسخة 2) =================
+   قواعد هاد الملف:
+   1) ما كنقراوش كتالوج كامل فاش كتحل اللوحة: كل شاشة كتقرا غير اللي كتعرضو.
+   2) كل قراية كتزاد فعداد "قراءات هاد الجلسة" (تحت فالسيدبار).
+   3) ما كاين حتى innerHTML لشي نص جاي من المستخدمين (الإبلاغات، المنشورات، الطلبات):
+      كلشي كيدوز عبر textContent، باش حتى واحد ما يقدر يحقن سكريبت فلوحة الأدمين.
+   4) الحذف اللي كياكل الداتا عندو تأكيد صريح، والملفات عندها "إخفاء" قبل الحذف.
+*/
+
+firebase.initializeApp(firebaseConfig);
+const auth = firebase.auth();
+const db = firebase.firestore();
+/* الأدمن كيتعرف بالـ uid فقط، باش ما يبانش أي إيميل فـ الصفحة.
+   غير حساب واحد: الحساب الجديد. الحساب القديم تحيد من هنا (الوثيقة ديالو باقية فـ Firestore). */
+const ADMIN_UIDS = [
+  "zcSE6F8cMTM68kgKHM1SrH5KnX33"
+];
+function isAdminUser(u) {
+  return !!u && ADMIN_UIDS.indexOf(u.uid) >= 0;
+}
+
+/* ---------------- عداد القراءات ---------------- */
+const reads = { n: 0 };
+function countReads(n) {
+  reads.n += Math.max(0, n || 0);
+  const e = document.getElementById("readCount");
+  if (e) e.textContent = String(reads.n);
+  const chip = document.getElementById("readChip");
+  if (chip) chip.textContent = "📖 " + reads.n;
+}
+function countOne() { countReads(1); }
+
+/* ---------------- كاش ---------------- */
+const CACHE_TTL = 15 * 60 * 1000;
+const SESSION_KEY = "edm.panel.cache.v2";
+const CACHE = { subjects: null, chapters: null, parcours: null, videoSubjects: null, videoChapters: null, pages: null };
+const PDF_CACHE = new Map();      // subjectId -> [{id, ...}]
+const VIDEO_CACHE = new Map();    // videoSubjectId -> [{id, ...}]
+
+function persistCache() {
+  try {
+    const pdfs = {};
+    PDF_CACHE.forEach((v, k) => { pdfs[k] = v; });
+    sessionStorage.setItem(SESSION_KEY, JSON.stringify({ at: Date.now(), CACHE, pdfs }));
+  } catch (e) { /* الخزن المؤقت اختياري */ }
+}
+function restoreCache() {
+  try {
+    const raw = sessionStorage.getItem(SESSION_KEY);
+    if (!raw) return;
+    const s = JSON.parse(raw);
+    if (!s || !s.at || Date.now() - s.at > CACHE_TTL) return;
+    Object.keys(CACHE).forEach(k => { if (Array.isArray(s.CACHE && s.CACHE[k])) CACHE[k] = s.CACHE[k]; });
+    if (s.pdfs) Object.keys(s.pdfs).forEach(k => PDF_CACHE.set(k, s.pdfs[k]));
+  } catch (e) { /* ما كاين مشكل، كنقراو من جديد */ }
+}
+function dropCache() {
+  Object.keys(CACHE).forEach(k => { CACHE[k] = null; });
+  PDF_CACHE.clear(); VIDEO_CACHE.clear();
+  try { sessionStorage.removeItem(SESSION_KEY); } catch (e) {}
+}
+
+const COLLECTIONS = {
+  subjects: "subjects", chapters: "chapters", parcours: "parcours", videoSubjects: "videoSubjects",
+  videoChapters: "videoChapters", pages: "pages"
+};
+
+async function reloadColl(key) {
+  const snap = await db.collection(COLLECTIONS[key]).get();
+  countReads(snap.size);
+  CACHE[key] = snap.docs.map(d => Object.assign({ id: d.id }, d.data()));
+  persistCache();
+  return CACHE[key];
+}
+async function ensureColl(key) {
+  if (CACHE[key]) return CACHE[key];
+  return reloadColl(key);
+}
+const sortByOrder = (a, b) => (a.orderIndex || 0) - (b.orderIndex || 0);
+
+async function loadPdfs(subjectId, force) {
+  if (!force && PDF_CACHE.has(subjectId)) return PDF_CACHE.get(subjectId);
+  const snap = await db.collection("subjects").doc(subjectId).collection("pdfs").get();
+  countReads(snap.size);
+  const list = snap.docs.map(d => Object.assign({ id: d.id }, d.data()));
+  PDF_CACHE.set(subjectId, list);
+  persistCache();
+  return list;
+}
+async function loadVideos(videoSubjectId, force) {
+  if (!force && VIDEO_CACHE.has(videoSubjectId)) return VIDEO_CACHE.get(videoSubjectId);
+  const snap = await db.collection("videos").where("videoSubjectId", "==", videoSubjectId).get();
+  countReads(snap.size);
+  const list = snap.docs.map(d => Object.assign({ id: d.id }, d.data()));
+  VIDEO_CACHE.set(videoSubjectId, list);
+  return list;
+}
+
+/* ---------------- مساعدات DOM (بلا innerHTML على داتا) ---------------- */
+function el(tag, cls, text) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text !== undefined && text !== null) e.textContent = String(text);
+  return e;
+}
+function clear(node) { while (node.firstChild) node.removeChild(node.firstChild); }
+function $(id) { return document.getElementById(id); }
+function safeUrl(u) { return (typeof u === "string" && /^https:\/\//i.test(u)) ? u : ""; }
+
+let toastTimer = null;
+function toast(msg, kind) {
+  const t = $("toast");
+  t.textContent = msg;
+  t.className = "show" + (kind ? " " + kind : "");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { t.className = ""; }, 3200);
+}
+
+function fmtSize(kb) {
+  const n = Number(kb) || 0;
+  if (n <= 0) return "حجم غير معروف";
+  return n >= 1024 ? (n / 1024).toFixed(1) + " MB" : Math.round(n) + " KB";
+}
+function relTime(ts) {
+  if (!ts) return "—";
+  const m = Math.floor((Date.now() - ts) / 60000);
+  if (!(m >= 0) || m < 1) return "الآن";
+  if (m < 60) return "منذ " + m + " د";
+  const h = Math.floor(m / 60);
+  if (h < 24) return "منذ " + h + " س";
+  const d = Math.floor(h / 24);
+  return d === 1 ? "أمس" : "منذ " + d + " أيام";
+}
+function dateStr(ts) {
+  if (!ts) return "—";
+  const d = ts.toDate ? ts.toDate() : new Date(ts);
+  const p = n => String(n).padStart(2, "0");
+  return p(d.getDate()) + "/" + p(d.getMonth() + 1) + "/" + d.getFullYear() + " · " + p(d.getHours()) + ":" + p(d.getMinutes());
+}
+
+/* ---------------- مودال (بانر سفلي) ---------------- */
+let sheetSaveHandler = null;
+function openSheet(title, buildBody, onSave, saveLabel) {
+  $("sheetTitle").textContent = title;
+  const body = $("sheetBody");
+  clear(body);
+  buildBody(body);
+  const err = $("sheetErr");
+  err.style.display = "none";
+  err.textContent = "";
+  const save = $("sheetSave");
+  save.textContent = saveLabel || "حفظ";
+  save.disabled = false;
+  sheetSaveHandler = onSave || null;
+  save.style.display = onSave ? "" : "none";
+  $("modal").classList.add("open");
+}
+function closeSheet() {
+  $("modal").classList.remove("open");
+  sheetSaveHandler = null;
+}
+function sheetField(body, label, opts) {
+  const o = opts || {};
+  const l = el("label", "f", label);
+  body.appendChild(l);
+  let input;
+  if (o.type === "textarea") {
+    input = el("textarea");
+    input.rows = o.rows || 5;
+    if (o.mono) input.style.cssText = "font-family:monospace;direction:ltr;font-size:12.5px";
+  } else if (o.type === "select") {
+    input = el("select");
+    (o.options || []).forEach(opt => {
+      const op = el("option", null, opt.label);
+      op.value = opt.value;
+      if (String(opt.value) === String(o.value == null ? "" : o.value)) op.selected = true;
+      input.appendChild(op);
+    });
+  } else if (o.type === "checkbox") {
+    const wrap = el("label", "check");
+    input = document.createElement("input");
+    input.type = "checkbox";
+    input.checked = !!o.value;
+    wrap.appendChild(input);
+    wrap.appendChild(el("span", null, o.checkLabel || label));
+    body.appendChild(wrap);
+    input.id = "f_" + o.key;
+    return input;
+  } else {
+    input = document.createElement("input");
+    input.type = o.type === "number" ? "number" : "text";
+    if (o.value !== undefined && o.value !== null) input.value = o.value;
+    if (o.ltr) input.setAttribute("dir", "ltr");
+  }
+  if (o.placeholder) input.placeholder = o.placeholder;
+  if (o.type !== "textarea" && o.type !== "select" && o.value !== undefined && o.value !== null && o.type !== "checkbox") input.value = o.value;
+  input.id = "f_" + o.key;
+  body.appendChild(input);
+  if (o.hint) body.appendChild(el("div", "muted", o.hint));
+  return input;
+}
+/* رابط Google Play ديال التطبيق + تحذير إلا تحط رابط GitHub فإشعار «تحديث» */
+const PLAY_STORE_URL = "https://play.google.com/store/apps/details?id=com.etudiantsdroitmaroc.app";
+function wireUpdateLink(typeSel, linkInp) {
+  const warn = el("div", null, "");
+  warn.style.cssText = "display:none;color:#B83232;font-weight:bold;font-size:12.5px;line-height:1.7;margin-top:6px";
+  if (linkInp.parentNode) linkInp.parentNode.insertBefore(warn, linkInp.nextSibling);
+  const check = () => {
+    const isUpdate = String(typeSel.value) === "update";
+    if (isUpdate && !String(linkInp.value || "").trim()) linkInp.value = PLAY_STORE_URL;
+    /* التحذير كيخدم على أي رابط GitHub فهاد الحقل، واش النوع تحديث ولا إعلان: ما كنمنعوش، غير كننبهو */
+    const bad = /github\.com/i.test(String(linkInp.value || ""));
+    warn.style.display = bad ? "block" : "none";
+    if (bad) warn.textContent = "⚠️ هاد الرابط كيوجه الطالب لـ GitHub. الطالب خاصو يمشي لـ Google Play: " + PLAY_STORE_URL;
+  };
+  typeSel.addEventListener("change", check);
+  linkInp.addEventListener("input", check);
+  linkInp.addEventListener("change", check);
+  check();
+  return check;
+}
+
+function fieldValue(key) {
+  const e = $("f_" + key);
+  if (!e) return "";
+  if (e.type === "checkbox") return e.checked;
+  return String(e.value || "").trim();
+}
+async function sheetSubmit() {
+  if (!sheetSaveHandler) return;
+  const btn = $("sheetSave");
+  const err = $("sheetErr");
+  err.style.display = "none";
+  btn.disabled = true;
+  const label = btn.textContent;
+  btn.textContent = "جاري الحفظ…";
+  try {
+    await sheetSaveHandler();
+    closeSheet();
+  } catch (e) {
+    err.textContent = "⚠️ " + (e && e.message ? e.message : e);
+    err.style.display = "block";
+  } finally {
+    btn.disabled = false;
+    btn.textContent = label;
+  }
+}
+
+/* ---------------- صورة: رفع أو رابط ---------------- */
+async function uploadImage(file) {
+  if (!file) return "";
+  const uid = auth.currentUser ? auth.currentUser.uid : "";
+  // 1) الطريق اللي كان خدام دايما: الـ Worker (imgbb). 2) إلا طاح، Firebase Storage.
+  try {
+    const idToken = await auth.currentUser.getIdToken();
+    const res = await fetch(NOTIFY_WORKER_URL + "/upload", {
+      method: "POST",
+      headers: { "Authorization": "Bearer " + idToken, "Content-Type": file.type || "image/jpeg" },
+      body: file
+    });
+    const json = await res.json().catch(() => ({}));
+    if (json && json.url) return json.url;
+  } catch (e) { /* كنجربو Storage من بعد */ }
+  try {
+    const ref = firebase.storage().ref("covers/" + uid + "/" + Date.now() + ".jpg");
+    await ref.put(file, { contentType: file.type || "image/jpeg" });
+    return await ref.getDownloadURL();
+  } catch (e) {
+    throw new Error("رفع الصورة ما خدمش لا بالـ Worker لا بـ Storage. الصق رابط الصورة (https://…) عوض الرفع، ولا خلي المدير يصلح قواعد Storage.");
+  }
+}
+function imageField(body, label, current, key) {
+  body.appendChild(el("label", "f", label));
+  if (current) {
+    const img = document.createElement("img");
+    img.src = current;
+    img.style.cssText = "max-width:90px;border-radius:10px;display:block;margin-bottom:6px";
+    body.appendChild(img);
+  }
+  const file = document.createElement("input");
+  file.type = "file";
+  file.accept = "image/*";
+  file.id = "file_" + key;
+  body.appendChild(file);
+  const url = document.createElement("input");
+  url.type = "text";
+  url.id = "url_" + key;
+  url.setAttribute("dir", "ltr");
+  url.placeholder = "أو الصق رابط الصورة (https://…)";
+  body.appendChild(url);
+  body.appendChild(el("div", "muted", "خليه فارغ إلا ما بغيتيش تبدل الصورة."));
+}
+async function imageValue(key, current) {
+  const f = $("file_" + key);
+  const u = $("url_" + key);
+  if (f && f.files && f.files[0]) return await uploadImage(f.files[0]);
+  if (u && u.value.trim()) {
+    const v = u.value.trim();
+    if (!safeUrl(v)) throw new Error("رابط الصورة خاصو يبدا بـ https://");
+    return v;
+  }
+  return current || "";
+}
+
+/* ---------------- قوالب الصفوف ---------------- */
+function row(opts) {
+  const r = el("div", "row" + (opts.light ? " light" : ""));
+  if (opts.onclick) { r.style.cursor = "pointer"; r.onclick = opts.onclick; }
+  const ring = el("div", "ring");
+  if (opts.image) {
+    const img = document.createElement("img");
+    img.src = safeUrl(opts.image);
+    img.alt = "";
+    img.onerror = () => { clear(ring); ring.textContent = opts.icon || "📘"; };
+    ring.appendChild(img);
+  } else ring.textContent = opts.icon || "📘";
+  r.appendChild(ring);
+  if (opts.num !== undefined && opts.num !== null) {
+    const n = el("span", "badge info", String(opts.num));
+    n.style.cssText = "flex:none;min-width:26px;text-align:center;font-size:12.5px";
+    r.appendChild(n);
+  }
+  const body = el("div", "body");
+  body.appendChild(el("div", "t1", opts.title || "—"));
+  if (opts.sub) body.appendChild(el("div", "t2", opts.sub));
+  r.appendChild(body);
+  if (opts.badge) r.appendChild(el("span", "badge " + (opts.badgeKind || "info"), opts.badge));
+  if (opts.actions) {
+    const acts = el("div", "acts");
+    opts.actions.forEach(a => {
+      const b = el("button", "btn mini" + (a.kind ? " " + a.kind : ""), a.label);
+      b.onclick = (ev) => { ev.stopPropagation(); a.onClick(); };
+      acts.appendChild(b);
+    });
+    r.appendChild(acts);
+  } else if (opts.onclick) {
+    r.appendChild(el("div", "chev", "‹"));
+  }
+  return r;
+}
+
+/* ---------------- التنقل ---------------- */
+const ROUTES = ["dashboard", "content", "videos", "pages", "ui", "notify", "users", "forum", "groups", "promo", "reports", "audit", "account"];
+const state = {
+  route: "dashboard",
+  content: { section: null, chapter: null, subject: null, q: "" },
+  videos: { chapter: null, subject: null, q: "" }
+};
+
+function setCrumb(parts) {
+  const c = $("crumb");
+  clear(c);
+  parts.forEach((p, i) => {
+    if (i) c.appendChild(el("span", "sep", "‹"));
+    if (p.route) {
+      const b = el("button", null, p.label);
+      b.onclick = p.route;
+      c.appendChild(b);
+    } else {
+      c.appendChild(el("span", "now", p.label));
+    }
+  });
+}
+function markNav() {
+  document.querySelectorAll(".nav-item").forEach(n => n.classList.toggle("active", n.dataset.route === state.route));
+  navReveal();
+}
+
+/* ---------- شجرة التنقل: قسم كيتفتح وكتسد، ودخول مباشر للقسم ---------- */
+const NAV_KEY = "panel_nav_v1";
+function navSaved() { try { return JSON.parse(localStorage.getItem(NAV_KEY) || "{}"); } catch (e) { return {}; } }
+function navSave(o) { try { localStorage.setItem(NAV_KEY, JSON.stringify(o)); } catch (e) {} }
+function navApply() {
+  const s = navSaved();
+  document.querySelectorAll(".nav-group").forEach(g => {
+    const k = g.dataset.grp;
+    const def = window.innerWidth > 900;
+    const v = s["g:" + k];
+    g.dataset.open = (v === undefined ? def : !!v) ? "1" : "0";
+  });
+  const sub = $("contentSub");
+  if (sub) sub.dataset.open = s["sub:content"] ? "1" : "0";
+}
+function navSetGroup(k, open) { const s = navSaved(); s["g:" + k] = open; navSave(s); navApply(); }
+function navSetSub(open) { const s = navSaved(); s["sub:content"] = open; navSave(s); navApply(); }
+function navReveal() {
+  const active = document.querySelector(".nav-item.active");
+  if (active) {
+    const g = active.closest(".nav-group");
+    if (g && g.dataset.open === "0") { const s = navSaved(); s["g:" + g.dataset.grp] = true; navSave(s); g.dataset.open = "1"; }
+  }
+  const sub = $("contentSub");
+  if (sub) {
+    const inContent = state.route === "content";
+    if (inContent && sub.dataset.open !== "1") navSetSub(true);
+    document.querySelectorAll(".nav-sub-item").forEach(b => {
+      b.classList.toggle("active", inContent && !!state.content && state.content.section === b.dataset.sec);
+    });
+  }
+}
+function navBind() {
+  document.querySelectorAll("[data-grp-toggle]").forEach(b => {
+    b.onclick = () => { const g = b.closest(".nav-group"); navSetGroup(g.dataset.grp, g.dataset.open !== "1"); };
+  });
+  const subBtn = document.querySelector('.nav-item[data-route="content"]');
+  if (subBtn) {
+    const chev = subBtn.querySelector(".chev");
+    if (chev) {
+      chev.style.pointerEvents = "auto";
+      chev.onclick = (e) => { e.stopPropagation(); const sub = $("contentSub"); navSetSub(sub.dataset.open !== "1"); };
+    }
+  }
+  document.querySelectorAll(".nav-sub-item").forEach(b => {
+    b.onclick = () => {
+      state.content.section = b.dataset.sec; state.content.chapter = null; state.content.subject = null; state.content.q = "";
+      go("content");
+    };
+  });
+  navApply();
+}
+async function go(route, patch) {
+  if (!ROUTES.includes(route)) route = "dashboard";
+  state.route = route;
+  if (patch) Object.assign(state[route] || {}, patch);
+  markNav();
+  try { history.replaceState(null, "", "#" + route); } catch (e) {}
+  $("sidebar").classList.remove("open");
+  $("overlay").classList.remove("open");
+  const view = $("view");
+  clear(view);
+  view.appendChild(el("div", "empty", "جاري التحميل…"));
+  try {
+    clear(view);
+    await RENDER[route](view);
+  } catch (e) {
+    clear(view);
+    const n = el("div", "notice err", "تعذر تحميل هاد الشاشة: " + (e && e.message ? e.message : e));
+    view.appendChild(n);
+    const b = el("button", "btn", "عاود المحاولة");
+    b.onclick = () => go(route);
+    view.appendChild(b);
+  }
+}
+
+/* ---------------- نظرة عامة ---------------- */
+/* عدّاد عبر REST aggregation: قراية وحدة مهما كان عدد الوثائق.
+   ملاحظة: SDK compat ما عندوش .count() — إلا استعملناها كتولي قراية كاملة للكوليكسيون
+   (هادي بالضبط اللي كانت كتاكل الكوطا فالنسخة القديمة). */
+function _whereClause(filters) {
+  if (!filters || !filters.length) return null;
+  const [f, v] = filters[0];
+  return { fieldFilter: { field: { fieldPath: f }, op: "EQUAL", value: { stringValue: String(v) } } };
+}
+/* عدّاد بشرط (aggregation): قراية وحدة مهما كان العدد. */
+async function countWhere(collectionId, fieldPath, op, valueObj) {
+  const url = "https://firestore.googleapis.com/v1/projects/etudiants-droit-maroc/databases/(default)/documents:runAggregationQuery?key=" + encodeURIComponent(firebaseConfig.apiKey);
+  const headers = { "Content-Type": "application/json" };
+  try {
+    if (auth.currentUser) {
+      const tok = await auth.currentUser.getIdToken();
+      if (tok) headers.Authorization = "Bearer " + tok;
+    }
+  } catch (e) {}
+  const sq = { from: [{ collectionId: collectionId }] };
+  if (fieldPath) sq.where = { fieldFilter: { field: { fieldPath: fieldPath }, op: op, value: valueObj } };
+  try {
+    const res = await fetch(url, { method: "POST", headers, body: JSON.stringify({ structuredAggregationQuery: { structuredQuery: sq, aggregations: [{ alias: "c", count: {} }] } }) });
+    countOne();
+    if (!res.ok) return null;
+    const j = await res.json();
+    const v = j && j[0] && j[0].result && j[0].result.aggregateFields && j[0].result.aggregateFields.c;
+    return v ? parseInt(v.integerValue, 10) : null;
+  } catch (e) { return null; }
+}
+
+/* عدّاد على مستوى المجموعة كاملة (collection group): قراية وحدة لكل ~1000 وثيقة.
+   كنستعملوه لعدد الملفات، بدل ما نحسبو كل مادة بوحدها. */
+async function countGroup(collectionId) {
+  const url = "https://firestore.googleapis.com/v1/projects/etudiants-droit-maroc/databases/(default)/documents:runAggregationQuery?key=" + encodeURIComponent(firebaseConfig.apiKey);
+  const headers = { "Content-Type": "application/json" };
+  try {
+    if (auth.currentUser) {
+      const tok = await auth.currentUser.getIdToken();
+      if (tok) headers.Authorization = "Bearer " + tok;
+    }
+  } catch (e) {}
+  try {
+    const res = await fetch(url, { method: "POST", headers, body: JSON.stringify({
+      structuredAggregationQuery: { structuredQuery: { from: [{ collectionId: collectionId, allDescendants: true }] }, aggregations: [{ alias: "c", count: {} }] }
+    }) });
+    countOne();
+    if (!res.ok) return null;
+    const j = await res.json();
+    const v = j && j[0] && j[0].result && j[0].result.aggregateFields && j[0].result.aggregateFields.c;
+    return v ? parseInt(v.integerValue, 10) : null;
+  } catch (e) { return null; }
+}
+
+async function countOf(parentPath, collectionId, filters) {
+  const base = "https://firestore.googleapis.com/v1/projects/etudiants-droit-maroc/databases/(default)/documents";
+  const url = base + (parentPath ? "/" + parentPath : "") + ":runAggregationQuery?key=" + encodeURIComponent(firebaseConfig.apiKey);
+  const sq = { from: [{ collectionId }] };
+  const w = filters && filters.length ? { fieldFilter: { field: { fieldPath: filters[0] }, op: "EQUAL", value: { stringValue: String(filters[1]) } } } : null;
+  if (w) sq.where = w;
+  const headers = { "Content-Type": "application/json" };
+  try {
+    if (auth.currentUser) {
+      const tok = await auth.currentUser.getIdToken();
+      if (tok) headers.Authorization = "Bearer " + tok;
+    }
+  } catch (e) { /* بلا توكن، غير الكوليكسيونات العمومية */ }
+  try {
+    const res = await fetch(url, { method: "POST", headers, body: JSON.stringify({ structuredAggregationQuery: { structuredQuery: sq, aggregations: [{ alias: "c", count: {} }] } }) });
+    countOne();
+    if (!res.ok) return null;
+    const j = await res.json();
+    const v = j && j[0] && j[0].result && j[0].result.aggregateFields && j[0].result.aggregateFields.c;
+    return v ? parseInt(v.integerValue, 10) : null;
+  } catch (e) { return null; }
+}
+
+async function renderDashboard(view) {
+  setCrumb([{ label: "نظرة عامة" }]);
+  const kpis = el("div", "grid kpis");
+  view.appendChild(kpis);
+  const card = (lbl) => {
+    const k = el("div", "kpi");
+    k.appendChild(el("div", "lbl", lbl));
+    const v = el("div", "val", "…");
+    k.appendChild(v);
+    const s = el("div", "sub", "");
+    k.appendChild(s);
+    kpis.appendChild(k);
+    return { v, s };
+  };
+  const kStudents = card("الطلاب");
+  const kSubjects = card("المواد");
+  const kFiles = card("الملفات");
+  const kPosts = card("المنشورات");
+  const kGroups = card("المجموعات");
+  const kReports = card("إبلاغات جديدة");
+
+  // غير عدّادات (aggregation): كل واحدة كتحسب بـ1 قراية مهما كان العدد
+  const setNum = (k, n, fallback) => { k.v.textContent = (n === null) ? "—" : String(n); if (n === null && fallback) k.s.textContent = fallback; };
+  const tasks = [
+    countOf(null, "users").then(n => setNum(kStudents, n)),
+    countOf(null, "subjects").then(n => setNum(kSubjects, n)),
+    countOf(null, "posts").then(n => setNum(kPosts, n)),
+    countOf(null, "forum_groups").then(n => setNum(kGroups, n)),
+    countOf(null, "reports", ["status", "pending"]).then(n => {
+      setNum(kReports, n);
+      if (n !== null) setBadge("badgeReports", n);
+    }),
+    countOf(null, "promotion_requests", ["status", "جديد"]).then(n => {
+      if (n !== null) setBadge("badgePromo", n);
+    })
+  ];
+  await Promise.all(tasks);
+
+  /* عدد الملفات: عدّاد واحد على المجموعة كاملة (collection group)، ماشي عدّاد لكل مادة. */
+  countGroup("pdfs").then(n => setNum(kFiles, n, "مجموع الملفات"));
+
+  const quick = el("div", "card");
+  quick.appendChild(el("h2", null, "⚡ إجراءات سريعة"));
+  const grid = el("div", "grid");
+  grid.style.gridTemplateColumns = "repeat(auto-fill,minmax(170px,1fr))";
+  [
+    { t: "➕ مادة جديدة", r: "content" },
+    { t: "🎥 فيديو جديد", r: "videos" },
+    { t: "📄 صفحة جديدة", r: "pages" },
+    { t: "📢 إشعار للجميع", r: "notify" },
+    { t: "🚨 الإبلاغات", r: "reports" },
+    { t: "🩺 فحص البيانات", r: "audit" }
+  ].forEach(q => {
+    const b = el("button", "btn", q.t);
+    b.style.minHeight = "48px";
+    b.onclick = () => go(q.r);
+    grid.appendChild(b);
+  });
+  quick.appendChild(grid);
+  view.appendChild(quick);
+
+  const last = el("div", "card");
+  last.appendChild(el("h2", null, "🚨 آخر الإبلاغات"));
+  const box = el("div");
+  last.appendChild(box);
+  view.appendChild(last);
+  let snap = null;
+  try {
+    snap = await db.collection("reports").orderBy("createdAt", "desc").limit(5).get();
+    countReads(snap.size);
+  } catch (e) {
+    box.appendChild(el("div", "notice err", "تعذر قراءة الإبلاغات دابا: " + (e && e.message ? e.message : e)));
+    return;
+  }
+  if (snap.empty) box.appendChild(el("div", "empty", "ما كاين حتى إبلاغ 👌"));
+  snap.forEach(doc => {
+    const r = doc.data() || {};
+    const r0 = el("div", "row light");
+    r0.appendChild(el("div", "ring", "🚨"));
+    const b = el("div", "body");
+    b.appendChild(el("div", "t1", (r.reason || "إبلاغ") + " · " + (r.targetType || "")));
+    b.appendChild(el("div", "t2", (r.reporterName || "—") + " · " + relTime(r.createdAt)));
+    r0.appendChild(b);
+    r0.appendChild(el("span", "badge " + ((r.status || "pending") === "pending" ? "warn" : "on"),
+      (r.status || "pending") === "pending" ? "قيد المراجعة" : "تمت المراجعة"));
+    r0.onclick = () => go("reports");
+    box.appendChild(r0);
+  });
+}
+function setBadge(id, n) {
+  const e = $(id);
+  if (!e) return;
+  e.textContent = String(n);
+  e.classList.toggle("zero", !(n > 0));
+}
+
+/* ---------------- شجرة المواد والملفات ---------------- */
+const SECTIONS = {
+  private: { label: "القانون الخاص", icon: "⚖️", hasChapters: true },
+  public: { label: "القانون العام", icon: "🏛️", hasChapters: true },
+  research: { label: "بحوث ومقالات", icon: "🎓", hasChapters: false }
+};
+function subjectSection(s) { return s.section || s.category || "private"; }
+function inSection(s, sec) {
+  const x = subjectSection(s);
+  if (sec === "research") return x === "research" || x === "master" || x === "phd" || x === "general";
+  return x === sec;
+}
+function chaptersOf(sec) {
+  return (CACHE.chapters || []).filter(c => c.section === sec).sort(sortByOrder);
+}
+function subjectsOfChapter(chapterId) {
+  return (CACHE.subjects || []).filter(s => (s.chapterId || "") === chapterId).sort(sortByOrder);
+}
+function subjectsOfSection(sec) {
+  return (CACHE.subjects || []).filter(s => inSection(s, sec)).sort(sortByOrder);
+}
+
+/* مجموع الملفات لكل مادة: قراية وحدة لكل مادة (REST aggregation)، مرة فالجلسة، ومكاشة. */
+async function renderContent(view) {
+  const t = state.content;
+  const [subjects, chapters] = await Promise.all([ensureColl("subjects"), ensureColl("chapters")]);
+  // المسالك: إلا ما قدرناش نقراوهم، اللوحة كتبقى خدامة بلا المسالك
+  try { await ensureColl("parcours"); } catch (e) { CACHE.parcours = CACHE.parcours || []; }
+
+  if (!t.section) {
+    setCrumb([{ label: "المواد والملفات" }]);
+    view.appendChild(el("div", "muted", "اختار قسم، ومن بعد الفصل، ومن بعد المادة، باش توصل للملفات. اللوحة كتحمّل غير اللي كتحتاجو."));
+    const box = el("div", "card");
+    box.appendChild(el("h2", null, "📚 الأقسام"));
+    const secRows = {};
+    Object.keys(SECTIONS).forEach(sec => {
+      const cfg = SECTIONS[sec];
+      const n = subjectsOfSection(sec).length;
+      const chapN = cfg.hasChapters ? chaptersOf(sec).length : 0;
+      const r = row({
+        icon: cfg.icon,
+        title: cfg.label,
+        sub: cfg.hasChapters ? (chapN + " فصل · " + n + " مادة") : (n + " مادة"),
+        onclick: () => { t.section = sec; t.chapter = null; t.subject = null; t.q = ""; go("content"); }
+      });
+      secRows[sec] = { node: r, chapN, n, hasCh: cfg.hasChapters };
+      box.appendChild(r);
+    });
+    view.appendChild(box);
+
+    return;
+  }
+
+  const cfg = SECTIONS[t.section];
+
+  /* --- المستوى 1: الفصول (خاص/عام) --- */
+  if (cfg.hasChapters && !t.chapter) {
+    setCrumb([
+      { label: "المواد والملفات", route: () => { t.section = null; t.chapter = null; t.subject = null; go("content"); } },
+      { label: cfg.label }
+    ]);
+    const card = el("div", "card");
+    const head = el("h2", null, "📚 فصول " + cfg.label);
+    const addBtn = el("button", "btn gold mini", "＋ فصل");
+    addBtn.onclick = () => addChapterSheet(t.section);
+    head.appendChild(addBtn);
+    card.appendChild(head);
+    const chs = chaptersOf(t.section);
+    if (!chs.length) card.appendChild(el("div", "empty", "ما كاين حتى فصل فهاد القسم. زيد واحد باش تقدر تزيد مواد."));
+    chs.forEach(ch => {
+      const subs = subjectsOfChapter(ch.id);
+      const inactive = ch.active === false;
+      card.appendChild(row({
+        icon: "📖",
+        title: ch.name + (inactive ? " (معطل)" : ""),
+        sub: subs.length + " مادة · " + parcoursOf(ch.id).length + " مسلك" + (inactive ? " · مخبي من التطبيق" : ""),
+        badge: inactive ? "معطل" : null,
+        badgeKind: "off",
+        onclick: () => { t.chapter = ch.id; t.q = ""; go("content"); },
+        actions: [
+          { label: "تعديل", onClick: () => editChapterSheet(ch) },
+          { label: inactive ? "تفعيل" : "تعطيل", onClick: () => toggleChapter(ch) },
+          { label: "حذف", kind: "danger", onClick: () => deleteChapterFlow(ch) }
+        ]
+      }));
+    });
+    view.appendChild(card);
+    return;
+  }
+
+  /* --- المستوى 2: المواد --- */
+  if (!t.subject) {
+    const chapter = cfg.hasChapters ? (CACHE.chapters || []).find(c => c.id === t.chapter) : null;
+    setCrumb(cfg.hasChapters ? [
+      { label: "المواد والملفات", route: () => { t.section = null; go("content"); } },
+      { label: cfg.label, route: () => { t.chapter = null; go("content"); } },
+      { label: chapter ? chapter.name : "—" }
+    ] : [
+      { label: "المواد والملفات", route: () => { t.section = null; go("content"); } },
+      { label: cfg.label }
+    ]);
+
+    const card = el("div", "card");
+    const head = el("h2", null, "🏷️ مواد " + (chapter ? chapter.name : cfg.label));
+    const addBtn = el("button", "btn gold mini", "＋ مادة");
+    addBtn.onclick = () => addSubjectSheet(t.section, t.chapter);
+    head.appendChild(addBtn);
+    card.appendChild(head);
+
+    // المسالك (S5/S6): خاص بالفصول اللي فيها مسالك
+    if (cfg.hasChapters && chapter) card.appendChild(parcoursSection(chapter));
+
+    const search = el("div", "searchbar");
+    const inp = document.createElement("input");
+    inp.type = "text";
+    inp.placeholder = "قلب فاسم المادة…";
+    inp.value = t.q || "";
+    inp.oninput = () => { t.q = inp.value; renderList(); };
+    search.appendChild(inp);
+    card.appendChild(search);
+
+    const listBox = el("div");
+    card.appendChild(listBox);
+    const all = cfg.hasChapters ? subjectsOfChapter(t.chapter) : subjectsOfSection(t.section);
+
+    function renderList() {
+      clear(listBox);
+      const q = (t.q || "").trim();
+      const list = q ? all.filter(s => (s.name || "").indexOf(q) >= 0) : all;
+      if (!list.length) {
+        listBox.appendChild(el("div", "empty", q ? "ما كاين حتى مادة بهاد السمية." : "ما كاين حتى مادة هنا. زيد واحدة."));
+        return;
+      }
+      list.forEach(s => {
+        const inactive = s.active === false;
+        listBox.appendChild(row({
+          icon: inactive ? "⏸️" : "📘",
+          image: s.iconUrl,
+          title: s.name + (inactive ? " (معطلة)" : ""),
+          sub: inactive ? "مخبية من التطبيق" : (subjectParcoursNames(s).join(" · ") || "بلا مسلك (وحدات أخرى)"),
+          badge: inactive ? "معطلة" : "ظاهرة",
+          badgeKind: inactive ? "off" : "on",
+          onclick: () => { t.subject = s.id; go("content"); },
+          actions: [
+            { label: "تعديل", onClick: () => editSubjectSheet(s) },
+            { label: inactive ? "تفعيل" : "تعطيل", onClick: () => toggleSubject(s) },
+            { label: "حذف", kind: "danger", onClick: () => deleteSubjectFlow(s) }
+          ]
+        }));
+      });
+    }
+    renderList();
+    view.appendChild(card);
+    return;
+  }
+
+  /* --- المستوى 3: ملفات المادة --- */
+  const subject = (CACHE.subjects || []).find(s => s.id === t.subject);
+  if (!subject) { t.subject = null; return renderContent(view); }
+  const chapter = cfg.hasChapters ? (CACHE.chapters || []).find(c => c.id === subject.chapterId) : null;
+  setCrumb([
+    { label: "المواد والملفات", route: () => { t.section = null; t.chapter = null; t.subject = null; go("content"); } },
+    { label: cfg.label, route: () => { t.chapter = null; t.subject = null; go("content"); } },
+    { label: chapter ? chapter.name : "بلا فصل", route: () => { t.subject = null; go("content"); } },
+    { label: subject.name }
+  ]);
+
+  const card = el("div", "card");
+  const head = el("h2", null, "📄 ملفات: " + subject.name);
+  const addBtn = el("button", "btn gold mini", "＋ ملف");
+  addBtn.onclick = () => addPdfSheet(subject);
+  head.appendChild(addBtn);
+  card.appendChild(head);
+
+  const info = el("div", "muted");
+  info.textContent = (subject.active === false ? "المادة معطلة (ما كتبانش فالتطبيق). " : "") +
+    "الملف المخبي كيبقى فالداتا وما كيبانش للطلبة. الحذف نهائي.";
+  card.appendChild(info);
+
+  const box = el("div");
+  card.appendChild(box);
+  box.appendChild(el("div", "empty", "جاري تحميل الملفات…"));
+  const pdfs = await loadPdfs(subject.id);
+  clear(box);
+  if (!pdfs.length) box.appendChild(el("div", "empty", "ما كاين حتى ملف فهاد المادة."));
+  pdfs.sort((a, b) => (a.title || "").localeCompare(b.title || "", "ar"));
+  const hiddenCount = pdfs.filter(x => x.hidden === true).length;
+  const countLine = el("div", "muted");
+  countLine.textContent = pdfs.length + " ملف فهاد المادة" + (hiddenCount ? " · " + hiddenCount + " مخبي" : "");
+  box.appendChild(countLine);
+  pdfs.forEach((p, idx) => {
+    const hidden = p.hidden === true;
+    box.appendChild(row({
+      light: true,
+      icon: String(idx + 1),
+      title: (p.title || "بلا عنوان") + (hidden ? " (مخبي)" : ""),
+      sub: fmtSize(p.fileSizeKb) + (p.linkOnly ? " · رابط خارجي" : " · PDF") + (p.description ? " · " + p.description.slice(0, 40) : ""),
+      badge: hidden ? "مخبي" : null,
+      badgeKind: "warn",
+      actions: [
+        { label: hidden ? "إظهار" : "إخفاء", onClick: () => togglePdfHidden(subject, p) },
+        { label: "تعديل", onClick: () => editPdfSheet(subject, p) },
+        { label: "حذف", kind: "danger", onClick: () => deletePdfFlow(subject, p) }
+      ]
+    }));
+  });
+  view.appendChild(card);
+}
+
+/* ---------- عمليات الفصول ---------- */
+function addChapterSheet(sec) {
+  openSheet("فصل جديد · " + SECTIONS[sec].label, body => {
+    sheetField(body, "اسم الفصل", { key: "name", placeholder: "مثلا: الفصل 1" });
+    sheetField(body, "ترتيب العرض", { key: "order", type: "number", value: 1 });
+  }, async () => {
+    const name = fieldValue("name");
+    if (!name) throw new Error("دخل اسم الفصل");
+    const ref = db.collection("chapters").doc();
+    const doc = { id: ref.id, section: sec, name, orderIndex: parseInt(fieldValue("order"), 10) || 1, active: true };
+    await ref.set(doc);
+    CACHE.chapters.push(doc);
+    persistCache();
+    toast("تزاد الفصل ✅", "ok");
+    go("content");
+  });
+}
+function editChapterSheet(ch) {
+  openSheet("تعديل الفصل", body => {
+    sheetField(body, "اسم الفصل", { key: "name", value: ch.name });
+    sheetField(body, "ترتيب العرض", { key: "order", type: "number", value: ch.orderIndex || 1 });
+  }, async () => {
+    const name = fieldValue("name");
+    if (!name) throw new Error("دخل اسم الفصل");
+    const order = parseInt(fieldValue("order"), 10) || 1;
+    await db.collection("chapters").doc(ch.id).update({ name, orderIndex: order });
+    ch.name = name; ch.orderIndex = order;
+    persistCache();
+    toast("تبدل ✅", "ok");
+    go("content");
+  });
+}
+async function toggleChapter(ch) {
+  const next = ch.active === false;
+  await db.collection("chapters").doc(ch.id).update({ active: next });
+  ch.active = next;
+  persistCache();
+  toast(next ? "تفعل ✅" : "تعطل ✅", "ok");
+  go("content");
+}
+async function deleteChapterFlow(ch) {
+  const subs = subjectsOfChapter(ch.id);
+  if (subs.length) {
+    // ما كنخليوش المواد تبقى معلقة بلا فصل: إما نقل، إما إلغاء
+    const others = chaptersOf(ch.section).filter(c => c.id !== ch.id);
+    openSheet("حذف «" + ch.name + "»", body => {
+      body.appendChild(el("div", "notice", "هاد الفصل فيه " + subs.length + " مادة. إلا حذفتيه بلا ما تنقلهم، هاد المواد غادي يختفو من التطبيق (باقيين فالداتا ولكن بلا فصل)."));
+      if (!others.length) {
+        body.appendChild(el("div", "notice err", "ما كاين حتى فصل آخر فهاد القسم. زيد فصل آخر أولا، ولا عطل هاد الفصل عوض ما تحذفو."));
+        return;
+      }
+      sheetField(body, "نقل المواد لهاد الفصل قبل الحذف", {
+        key: "target", type: "select",
+        options: others.map(c => ({ value: c.id, label: c.name }))
+      });
+    }, async () => {
+      if (!others.length) throw new Error("ما كاين حتى فصل آخر باش ننقلو ليه");
+      const target = fieldValue("target");
+      const batch = db.batch();
+      subs.forEach(s => batch.update(db.collection("subjects").doc(s.id), { chapterId: target }));
+      batch.delete(db.collection("chapters").doc(ch.id));
+      await batch.commit();
+      subs.forEach(s => { s.chapterId = target; });
+      CACHE.chapters = CACHE.chapters.filter(c => c.id !== ch.id);
+      persistCache();
+      toast("تنقلات " + subs.length + " مادة وتحذف الفصل ✅", "ok");
+      go("content");
+    }, "نقل وحذف");
+    return;
+  }
+  if (!confirm("متأكد بغيتي تحذف الفصل «" + ch.name + "»؟ ما فيه حتى مادة.")) return;
+  await db.collection("chapters").doc(ch.id).delete();
+  CACHE.chapters = CACHE.chapters.filter(c => c.id !== ch.id);
+  persistCache();
+  toast("تحذف ✅", "ok");
+  go("content");
+}
+
+/* ---------- عمليات المسالك (S5/S6) ---------- */
+function parcoursOf(chapterId) {
+  return (CACHE.parcours || []).filter(p => (p.chapterId || "") === chapterId).sort(sortByOrder);
+}
+function parcoursById(id) {
+  return (CACHE.parcours || []).find(p => p.id === id) || null;
+}
+/** فصل الـ PDF اللي كيقابل فصل الفيديوهات: نفس القسم ونفس الترتيب (S5 = الفصل 5) */
+function pdfChapterOfVideo(vch) {
+  if (!vch) return null;
+  return (CACHE.chapters || []).find(c =>
+    (c.section || "") === (vch.section || "") &&
+    Number(c.orderIndex || 0) === Number(vch.orderIndex || 0)) || null;
+}
+/** مسالك مادة الفيديو */
+function videoParcoursOf(vs) {
+  return (vs.parcoursIds || []).map(id => parcoursById(id)).filter(Boolean);
+}
+function videoParcoursSuffix(vs) {
+  // غير إلا كان الفصل فيه مسالك (S5/S6): وإلا ما كنزيدو حتى حاجة
+  const chapter = (CACHE.videoChapters || []).find(c => c.id === vs.chapterId) || null;
+  const pdfCh = pdfChapterOfVideo(chapter);
+  if (!pdfCh || !parcoursOf(pdfCh.id).length) return "";
+  const names = videoParcoursOf(vs).map(p => p.name);
+  return names.length ? " · " + names.join(" · ") : " · وحدات أخرى";
+}
+function subjectParcoursNames(s) {
+  return (s.parcoursIds || []).map(id => { const p = parcoursById(id); return p ? p.name : ""; }).filter(Boolean);
+}
+
+/** خانات اختيار المسالك فـ نموذج المادة: كتتبدل مع الفصل */
+function parcoursPicker(body, chapterId, selected) {
+  body.appendChild(el("label", "f", "المسالك (خاص بالفصل 5 و 6)"));
+  const box = el("div");
+  body.appendChild(box);
+  let chosen = (selected || []).slice();
+  function draw(chId) {
+    clear(box);
+    const list = parcoursOf(chId || "");
+    if (!list.length) {
+      box.appendChild(el("div", "muted", "هاد الفصل ما فيه حتى مسلك. زيد المسالك من شاشة المواد، وإلا خليها فارغة."));
+      return;
+    }
+    list.forEach(p => {
+      const lab = el("label", "check");
+      const inp = document.createElement("input");
+      inp.type = "checkbox";
+      inp.dataset.parcoursId = p.id;
+      inp.checked = chosen.indexOf(p.id) >= 0;
+      lab.appendChild(inp);
+      lab.appendChild(el("span", null, p.name + (p.active === false ? " (معطل)" : "") + (p.lang === "fr" ? " · فرنسية" : "")));
+      box.appendChild(lab);
+    });
+  }
+  draw(chapterId);
+  box.getIds = () => Array.from(box.querySelectorAll("input[data-parcours-id]"))
+    .filter(i => i.checked).map(i => i.dataset.parcoursId);
+  box.redraw = (chId) => { chosen = []; draw(chId); };
+  return box;
+}
+
+/** بلوك إدارة المسالك داخل شاشة فصل */
+function parcoursSection(chapter) {
+  const box = el("div");
+  box.style.cssText = "border:1px dashed #C9D7EC;border-radius:14px;padding:12px;margin:4px 0 16px";
+  const head = el("div");
+  head.style.cssText = "display:flex;align-items:center;gap:8px;font-weight:bold;font-size:14px;color:#0A1F3D;margin-bottom:8px";
+  head.appendChild(el("span", null, "🎯 مسالك " + chapter.name));
+  const add = el("button", "btn gold mini", "＋ مسلك");
+  add.onclick = () => addParcoursSheet(chapter);
+  head.appendChild(add);
+  box.appendChild(head);
+
+  const list = parcoursOf(chapter.id);
+  const activeIds = list.filter(p => p.active !== false).map(p => p.id);
+  const allSubs = subjectsOfChapter(chapter.id);
+  const others = allSubs.filter(s => !(s.parcoursIds || []).some(id => activeIds.indexOf(id) >= 0));
+
+  if (!list.length) {
+    box.appendChild(el("div", "muted", "ما كاين حتى مسلك فهاد الفصل، والتطبيق كيعرض مواد الفصل مباشرة. زيد مسلك باش تقسم المواد."));
+  }
+  list.forEach(p => {
+    const n = allSubs.filter(s => (s.parcoursIds || []).indexOf(p.id) >= 0).length;
+    const inactive = p.active === false;
+    box.appendChild(row({
+      light: true,
+      icon: "🎯",
+      title: p.name + (inactive ? " (معطل)" : ""),
+      sub: n + " مادة" + (p.lang === "fr" ? " · فرنسية" : ""),
+      badge: inactive ? "معطل" : null,
+      badgeKind: "off",
+      actions: [
+        { label: "تعديل", onClick: () => editParcoursSheet(p) },
+        { label: inactive ? "تفعيل" : "تعطيل", onClick: () => toggleParcours(p) },
+        { label: "حذف", kind: "danger", onClick: () => deleteParcoursFlow(p) }
+      ]
+    }));
+  });
+  if (list.length) {
+    const line = el("div", "muted");
+    line.textContent = "«وحدات أخرى» فالتطبيق: " + others.length + " مادة" +
+      (others.length ? " — " + others.slice(0, 4).map(s => s.name).join("، ") + (others.length > 4 ? "…" : "") : "");
+    box.appendChild(line);
+  }
+  return box;
+}
+
+function addParcoursSheet(chapter) {
+  openSheet("مسلك جديد · " + chapter.name, body => {
+    sheetField(body, "اسم المسلك", { key: "name", placeholder: "مثلا: المهن القانونية والقضائية" });
+    sheetField(body, "ترتيب العرض", { key: "order", type: "number", value: parcoursOf(chapter.id).length + 1 });
+    sheetField(body, "اللغة", {
+      key: "lang", type: "select", value: "ar",
+      options: [{ value: "ar", label: "العربية" }, { value: "fr", label: "الفرنسية" }]
+    });
+    sheetField(body, "ظاهر فالتطبيق", { key: "active", type: "checkbox", value: true, checkLabel: "نشط" });
+  }, async () => {
+    const name = fieldValue("name");
+    if (!name) throw new Error("دخل اسم المسلك");
+    const ref = db.collection("parcours").doc();
+    const doc = {
+      id: ref.id, name, section: chapter.section, chapterId: chapter.id,
+      orderIndex: parseInt(fieldValue("order"), 10) || 1,
+      lang: fieldValue("lang") || "ar", active: fieldValue("active")
+    };
+    await ref.set(doc);
+    CACHE.parcours = (CACHE.parcours || []).concat([doc]);
+    persistCache();
+    toast("تزاد المسلك ✅", "ok");
+    go("content");
+  });
+}
+
+function editParcoursSheet(p) {
+  openSheet("تعديل المسلك", body => {
+    sheetField(body, "اسم المسلك", { key: "name", value: p.name || "" });
+    sheetField(body, "ترتيب العرض", { key: "order", type: "number", value: p.orderIndex || 1 });
+    sheetField(body, "اللغة", {
+      key: "lang", type: "select", value: p.lang || "ar",
+      options: [{ value: "ar", label: "العربية" }, { value: "fr", label: "الفرنسية" }]
+    });
+    sheetField(body, "ظاهر فالتطبيق", { key: "active", type: "checkbox", value: p.active !== false, checkLabel: "نشط" });
+  }, async () => {
+    const name = fieldValue("name");
+    if (!name) throw new Error("دخل اسم المسلك");
+    const updates = {
+      name, orderIndex: parseInt(fieldValue("order"), 10) || 1,
+      lang: fieldValue("lang") || "ar", active: fieldValue("active")
+    };
+    await db.collection("parcours").doc(p.id).update(updates);
+    Object.assign(p, updates);
+    persistCache();
+    toast("تبدل المسلك ✅", "ok");
+    go("content");
+  });
+}
+
+async function toggleParcours(p) {
+  const next = p.active === false;
+  await db.collection("parcours").doc(p.id).update({ active: next });
+  p.active = next;
+  persistCache();
+  toast(next ? "تفعل ✅" : "تعطل ✅", "ok");
+  go("content");
+}
+
+async function deleteParcoursFlow(p) {
+  const affected = (CACHE.subjects || []).filter(s => (s.parcoursIds || []).indexOf(p.id) >= 0);
+  const vaffected = (CACHE.videoSubjects || []).filter(s => (s.parcoursIds || []).indexOf(p.id) >= 0);
+  openSheet("حذف المسلك «" + p.name + "»", body => {
+    body.appendChild(el("div", "notice err",
+      "غادي يتحذف المسلك. " + affected.length + " مادة و" + vaffected.length + " مادة فيديو مرتبطة بيه ما كتتحذفش: غير كترجع لـ «وحدات أخرى» فالتطبيق."));
+    sheetField(body, "كتب سمية المسلك باش تأكد", { key: "confirm", placeholder: p.name });
+  }, async () => {
+    if (fieldValue("confirm") !== p.name) throw new Error("السمية ما مطابقاش");
+    for (let i = 0; i < affected.length; i += 400) {
+      const batch = db.batch();
+      affected.slice(i, i + 400).forEach(s => {
+        batch.update(db.collection("subjects").doc(s.id), {
+          parcoursIds: (s.parcoursIds || []).filter(x => x !== p.id)
+        });
+      });
+      await batch.commit();
+    }
+    affected.forEach(s => { s.parcoursIds = (s.parcoursIds || []).filter(x => x !== p.id); });
+    for (let i = 0; i < vaffected.length; i += 400) {
+      const batch = db.batch();
+      vaffected.slice(i, i + 400).forEach(s => {
+        batch.update(db.collection("videoSubjects").doc(s.id), {
+          parcoursIds: (s.parcoursIds || []).filter(x => x !== p.id)
+        });
+      });
+      await batch.commit();
+    }
+    vaffected.forEach(s => { s.parcoursIds = (s.parcoursIds || []).filter(x => x !== p.id); });
+    await db.collection("parcours").doc(p.id).delete();
+    CACHE.parcours = (CACHE.parcours || []).filter(x => x.id !== p.id);
+    persistCache();
+    toast("تحذف المسلك ✅", "ok");
+    go("content");
+  }, "حذف");
+}
+
+/* ---------- عمليات المواد ---------- */
+function addSubjectSheet(sec, chapterId) {
+  let picker = null;
+  openSheet("مادة جديدة · " + SECTIONS[sec].label, body => {
+    sheetField(body, "اسم المادة", { key: "name", placeholder: "مثلا: القانون المدني" });
+    sheetField(body, "ترتيب العرض", { key: "order", type: "number", value: 1 });
+    sheetField(body, "ظاهرة فالتطبيق", { key: "active", type: "checkbox", value: true, checkLabel: "نشطة" });
+    imageField(body, "صورة/أيقونة المادة (اختياري)", "", "icon");
+    picker = parcoursPicker(body, chapterId || "", []);
+  }, async () => {
+    const name = fieldValue("name");
+    if (!name) throw new Error("دخل اسم المادة");
+    const iconUrl = await imageValue("icon", "");
+    const ref = db.collection("subjects").doc();
+    const doc = {
+      id: ref.id, name, category: sec, section: sec, chapterId: chapterId || "",
+      semester: 0, active: fieldValue("active"), orderIndex: parseInt(fieldValue("order"), 10) || 1, iconUrl,
+      parcoursIds: picker ? picker.getIds() : []
+    };
+    await ref.set(doc);
+    CACHE.subjects.push(doc);
+    persistCache();
+    toast("تزادت المادة ✅", "ok");
+    go("content");
+  });
+}
+function editSubjectSheet(s) {
+  const sec = subjectSection(s);
+  const allChapters = (CACHE.chapters || []).slice().sort(sortByOrder);
+  let picker = null;
+  openSheet("تعديل المادة", body => {
+    sheetField(body, "اسم المادة", { key: "name", value: s.name });
+    sheetField(body, "ترتيب العرض", { key: "order", type: "number", value: s.orderIndex || 1 });
+    sheetField(body, "القسم", {
+      key: "section", type: "select",
+      options: Object.keys(SECTIONS).map(k => ({ value: k, label: SECTIONS[k].label })),
+      value: sec
+    });
+    const chapterSel = sheetField(body, "الفصل (غير للقانون الخاص والعام)", {
+      key: "chapterId", type: "select",
+      value: s.chapterId || "",
+      options: [{ value: "", label: "— بلا فصل —" }].concat(allChapters.map(c => ({
+        value: c.id, label: (SECTIONS[c.section] ? SECTIONS[c.section].label : c.section) + " › " + c.name
+      })))
+    });
+    sheetField(body, "ظاهرة فالتطبيق", { key: "active", type: "checkbox", value: s.active !== false, checkLabel: "نشطة" });
+    imageField(body, "صورة/أيقونة المادة", s.iconUrl || "", "icon");
+    picker = parcoursPicker(body, s.chapterId || "", s.parcoursIds || []);
+    chapterSel.addEventListener("change", () => picker.redraw(chapterSel.value));
+  }, async () => {
+    const name = fieldValue("name");
+    if (!name) throw new Error("دخل اسم المادة");
+    const section = fieldValue("section");
+    let chapterId = fieldValue("chapterId");
+    const needs = SECTIONS[section] && SECTIONS[section].hasChapters;
+    if (needs && !chapterId) throw new Error("القانون الخاص والعام خاصهم فصل");
+    if (!needs) chapterId = "";
+    if (chapterId) {
+      const ch = allChapters.find(c => c.id === chapterId);
+      if (ch && ch.section !== section) throw new Error("هاد الفصل ماشي ديال هاد القسم");
+    }
+    const iconUrl = await imageValue("icon", s.iconUrl || "");
+    const updates = {
+      name, orderIndex: parseInt(fieldValue("order"), 10) || 1,
+      section, category: section, chapterId, active: fieldValue("active"), iconUrl,
+      parcoursIds: picker ? picker.getIds() : (s.parcoursIds || [])
+    };
+    await db.collection("subjects").doc(s.id).update(updates);
+    Object.assign(s, updates);
+    persistCache();
+    toast("تبدلت المادة ✅", "ok");
+    go("content");
+  });
+}
+async function toggleSubject(s) {
+  const next = s.active === false;
+  await db.collection("subjects").doc(s.id).update({ active: next });
+  s.active = next;
+  persistCache();
+  toast(next ? "تفعلت ✅" : "تعطلت ✅", "ok");
+  go("content");
+}
+async function deleteSubjectFlow(s) {
+  const pdfs = PDF_CACHE.has(s.id) ? PDF_CACHE.get(s.id) : null;
+  const n = pdfs ? pdfs.length : await countOf("subjects/" + s.id, "pdfs");
+  openSheet("حذف المادة «" + s.name + "»", body => {
+    body.appendChild(el("div", "notice err",
+      "الحذف نهائي: غادي يتحذف " + (n === null ? "كل " : n + " ") + "ملف مع المادة، وما كاين حتى رجوع."));
+    body.appendChild(el("div", "muted", "إلا بغيتي غير تخبيها من التطبيق، سد هاد البانر واستعمل زر «تعطيل»."));
+    sheetField(body, "كتب سمية المادة باش تأكد", { key: "confirm", placeholder: s.name });
+  }, async () => {
+    if (fieldValue("confirm") !== s.name) throw new Error("السمية ما مطابقاش");
+    let deleted = 0;
+    for (let i = 0; i < 40; i++) {
+      const snap = await db.collection("subjects").doc(s.id).collection("pdfs").limit(300).get();
+      countReads(snap.size);
+      if (snap.empty) break;
+      const batch = db.batch();
+      snap.docs.forEach(d => batch.delete(d.ref));
+      await batch.commit();
+      deleted += snap.size;
+      if (snap.size < 300) break;
+    }
+    await db.collection("subjects").doc(s.id).delete();
+    CACHE.subjects = CACHE.subjects.filter(x => x.id !== s.id);
+    PDF_CACHE.delete(s.id);
+    persistCache();
+    state.content.subject = null;
+    toast("تحذفت المادة و" + deleted + " ملف ✅", "ok");
+    go("content");
+  }, "حذف نهائي");
+}
+
+/* ---------- عمليات الملفات ---------- */
+function addPdfSheet(subject) {
+  openSheet("ملف جديد فـ " + subject.name, body => {
+    sheetField(body, "عنوان الملف", { key: "title", placeholder: "مثلا: ملخص الفصل الأول" });
+    sheetField(body, "الرابط", { key: "url", ltr: true, placeholder: "https://...pdf", hint: "الصق رابط الملف على السيرفر ديالنا (https://...pdf) \u00b7 1. ارفع الملف على السيرفر ديالنا (R2) \u00b7 2. خد الرابط المباشر (.pdf) \u00b7 3. الصقو تحت" });
+    sheetField(body, "نوع الرابط", {
+      key: "linkType", type: "select", value: "pdf",
+      options: [{ value: "pdf", label: "ملف PDF مباشر" }, { value: "link", label: "رابط خارجي (كيتحل فالمتصفح)" }]
+    });
+    sheetField(body, "الوصف (اختياري)", { key: "description", type: "textarea", rows: 3 });
+    imageField(body, "صورة الغلاف (اختياري)", "", "cover");
+  }, async () => {
+    const title = fieldValue("title");
+    const url = fieldValue("url");
+    if (!title) throw new Error("دخل عنوان الملف");
+    if (!safeUrl(url)) throw new Error("الرابط خاصو يبدا بـ https://");
+    const linkType = fieldValue("linkType");
+    if (linkType === "pdf") {
+      let p = url.split("#")[0].split("?")[0];
+      try { p = decodeURIComponent(p); } catch (e) {}
+      if (!/\.pdf$/i.test(p)) throw new Error("هاد الرابط ماشي ملف PDF. إلا كانت صفحة ويب، بدل النوع لـ «رابط خارجي».");
+    }
+    const coverImageUrl = await imageValue("cover", "");
+    const ref = db.collection("subjects").doc(subject.id).collection("pdfs").doc();
+    const doc = {
+      id: ref.id, subjectId: subject.id, title, storageUrl: url, coverImageUrl,
+      description: fieldValue("description"), fileSizeKb: 0, isNew: true,
+      uploadedAt: Date.now(), linkOnly: linkType === "link", hidden: false
+    };
+    await ref.set(doc);
+    if (PDF_CACHE.has(subject.id)) PDF_CACHE.get(subject.id).push(doc);
+    persistCache();
+    toast("تزاد الملف ✅", "ok");
+    go("content");
+  });
+}
+function editPdfSheet(subject, p) {
+  openSheet("تعديل الملف", body => {
+    sheetField(body, "عنوان الملف", { key: "title", value: p.title || "" });
+    sheetField(body, "الوصف", { key: "description", type: "textarea", rows: 3, value: p.description || "" });
+    sheetField(body, "الرابط", { key: "url", value: p.storageUrl || "", ltr: true });
+    sheetField(body, "الحجم بالـ KB (0 = غير معروف)", { key: "size", type: "number", value: p.fileSizeKb || 0 });
+    sheetField(body, "مخبي من التطبيق", { key: "hidden", type: "checkbox", value: p.hidden === true, checkLabel: "خبّي هاد الملف" });
+    imageField(body, "صورة الغلاف", p.coverImageUrl || "", "cover");
+  }, async () => {
+    const title = fieldValue("title");
+    const url = fieldValue("url");
+    if (!title) throw new Error("دخل عنوان الملف");
+    if (!safeUrl(url)) throw new Error("الرابط خاصو يبدا بـ https://");
+    const coverImageUrl = await imageValue("cover", p.coverImageUrl || "");
+    const updates = {
+      title, description: fieldValue("description"), storageUrl: url, coverImageUrl,
+      fileSizeKb: parseInt(fieldValue("size"), 10) || 0, hidden: fieldValue("hidden")
+    };
+    await db.collection("subjects").doc(subject.id).collection("pdfs").doc(p.id).update(updates);
+    Object.assign(p, updates);
+    persistCache();
+    toast("تبدل ✅", "ok");
+    go("content");
+  });
+}
+async function togglePdfHidden(subject, p) {
+  const next = p.hidden !== true;
+  await db.collection("subjects").doc(subject.id).collection("pdfs").doc(p.id).update({ hidden: next });
+  p.hidden = next;
+  persistCache();
+  toast(next ? "تخبى من التطبيق ✅" : "ولى كيبان ✅", "ok");
+  go("content");
+}
+async function deletePdfFlow(subject, p) {
+  openSheet("حذف الملف", body => {
+    body.appendChild(el("div", "notice err", "الحذف نهائي وما كاين حتى رجوع. إلا بغيتي غير تخبيه من التطبيق، استعمل «إخفاء»."));
+    body.appendChild(el("div", "muted", "الملف: " + (p.title || "بلا عنوان")));
+  }, async () => {
+    await db.collection("subjects").doc(subject.id).collection("pdfs").doc(p.id).delete();
+    const list = PDF_CACHE.get(subject.id);
+    if (list) PDF_CACHE.set(subject.id, list.filter(x => x.id !== p.id));
+    persistCache();
+    toast("تحذف ✅", "ok");
+    go("content");
+  }, "حذف نهائي");
+}
+
+/* عدد الفيديوهات لكل مادة فيديو: قراية وحدة لكل مادة، مرة فالجلسة. */
+const VIDEO_COUNTS = {};
+function _loadVideoCountsCache() {
+  try {
+    const raw = sessionStorage.getItem("edm.videoCounts");
+    if (!raw) return;
+    const o = JSON.parse(raw);
+    if (o && typeof o === "object") Object.keys(o).forEach(k => { VIDEO_COUNTS[k] = o[k]; });
+  } catch (e) {}
+}
+function _saveVideoCountsCache() {
+  try { sessionStorage.setItem("edm.videoCounts", JSON.stringify(VIDEO_COUNTS)); } catch (e) {}
+}
+async function computeVideoCounts(subjects, onProgress) {
+  const todo = subjects.filter(s => typeof VIDEO_COUNTS[s.id] !== "number");
+  for (let i = 0; i < todo.length; i += 8) {
+    const batch = todo.slice(i, i + 8);
+    const ns = await Promise.all(batch.map(sb => countOf(null, "videos", ["videoSubjectId", sb.id])));
+    ns.forEach((n, j) => { if (n !== null) VIDEO_COUNTS[batch[j].id] = n; });
+    if (onProgress) onProgress();
+  }
+  _saveVideoCountsCache();
+}
+
+/* ---------------- شجرة الفيديوهات ---------------- */
+async function renderVideos(view) {
+  const v = state.videos;
+  const [vsubs, vchaps] = await Promise.all([ensureColl("videoSubjects"), ensureColl("videoChapters")]);
+  const chaps = vchaps.slice().sort(sortByOrder);
+  const subsOf = (cid) => vsubs.filter(s => (s.chapterId || "") === cid).sort(sortByOrder);
+
+  if (!v.chapter) {
+    setCrumb([{ label: "الفيديوهات" }]);
+    const card = el("div", "card");
+    const head = el("h2", null, "🎥 فصول الفيديوهات");
+    const addBtn = el("button", "btn gold mini", "＋ فصل");
+    addBtn.onclick = () => addVideoChapterSheet();
+    head.appendChild(addBtn);
+    card.appendChild(head);
+    card.appendChild(el("div", "muted", "شجرة الفيديوهات مستقلة على شجرة الـ PDF: فصول، مواد، ومن بعد الفيديوهات."));
+    if (!chaps.length) card.appendChild(el("div", "empty", "ما كاين حتى فصل فيديو."));
+    chaps.forEach(ch => {
+      const n = subsOf(ch.id).length;
+      const off = ch.active === false;
+      const pdfCh = pdfChapterOfVideo(ch);
+      const pcount = pdfCh ? parcoursOf(pdfCh.id).length : 0;
+      card.appendChild(row({
+        icon: "🎬",
+        title: ch.name + (off ? " (معطل)" : ""),
+        sub: n + " مادة · " + (ch.section === "private" ? "القانون الخاص" : "القانون العام") +
+          (pcount ? " · " + pcount + " مسلك" : ""),
+        badge: off ? "معطل" : null, badgeKind: "off",
+        onclick: () => { v.chapter = ch.id; v.subject = null; go("videos"); },
+        actions: [
+          { label: "تعديل", onClick: () => editVideoChapterSheet(ch) },
+          { label: off ? "تفعيل" : "تعطيل", onClick: () => toggleVideoChapter(ch) },
+          { label: "حذف", kind: "danger", onClick: () => deleteVideoChapterFlow(ch, subsOf(ch.id)) }
+        ]
+      }));
+    });
+    view.appendChild(card);
+    return;
+  }
+
+  const chapter = chaps.find(c => c.id === v.chapter);
+  if (!chapter) { v.chapter = null; return renderVideos(view); }
+
+  if (!v.subject) {
+    setCrumb([
+      { label: "الفيديوهات", route: () => { v.chapter = null; go("videos"); } },
+      { label: chapter.name }
+    ]);
+    const card = el("div", "card");
+    const head = el("h2", null, "🎥 مواد " + chapter.name);
+    const addBtn = el("button", "btn gold mini", "＋ مادة");
+    addBtn.onclick = () => addVideoSubjectSheet(chapter);
+    head.appendChild(addBtn);
+    card.appendChild(head);
+    const list = subsOf(chapter.id);
+    if (!list.length) card.appendChild(el("div", "empty", "ما كاين حتى مادة فيديو فهاد الفصل."));
+    const vRows = {};
+    const paintVideoCounts = () => {
+      list.forEach(s => {
+        const node = vRows[s.id];
+        if (!node) return;
+        const c = VIDEO_COUNTS[s.id];
+        node.textContent = (typeof c === "number" ? c + " فيديو" : "…");
+      });
+    };
+    list.forEach(s => {
+      const off = s.active === false;
+      const r = row({
+        icon: "🎞️", image: s.iconUrl,
+        title: s.name + (off ? " (معطلة)" : ""),
+        sub: (typeof VIDEO_COUNTS[s.id] === "number" ? VIDEO_COUNTS[s.id] + " فيديو" : "…") + videoParcoursSuffix(s),
+        badge: off ? "معطلة" : "ظاهرة", badgeKind: off ? "off" : "on",
+        onclick: () => { v.subject = s.id; go("videos"); },
+        actions: [
+          { label: "تعديل", onClick: () => editVideoSubjectSheet(s) },
+          { label: off ? "تفعيل" : "تعطيل", onClick: () => toggleVideoSubject(s) },
+          { label: "حذف", kind: "danger", onClick: () => deleteVideoSubjectFlow(s) }
+        ]
+      });
+      vRows[s.id] = r.querySelector(".t2");
+      card.appendChild(r);
+    });
+    view.appendChild(card);
+    paintVideoCounts();
+    computeVideoCounts(list, paintVideoCounts);
+    return;
+  }
+
+  const vs = vsubs.find(s => s.id === v.subject);
+  if (!vs) { v.subject = null; return renderVideos(view); }
+  setCrumb([
+    { label: "الفيديوهات", route: () => { v.chapter = null; v.subject = null; go("videos"); } },
+    { label: chapter.name, route: () => { v.subject = null; go("videos"); } },
+    { label: vs.name }
+  ]);
+  const card = el("div", "card");
+  const head = el("h2", null, "🎥 فيديوهات: " + vs.name);
+  const addBtn = el("button", "btn gold mini", "＋ فيديو");
+  addBtn.onclick = () => addVideoSheet(vs);
+  head.appendChild(addBtn);
+  card.appendChild(head);
+  const box = el("div");
+  card.appendChild(box);
+  box.appendChild(el("div", "empty", "جاري تحميل الفيديوهات…"));
+  const list = await loadVideos(vs.id);
+  clear(box);
+  if (!list.length) box.appendChild(el("div", "empty", "ما كاين حتى فيديو فهاد المادة."));
+  list.sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+  const offCount = list.filter(x => x.active === false).length;
+  const vCount = el("div", "muted");
+  vCount.textContent = list.length + " فيديو فهاد المادة" + (offCount ? " · " + offCount + " معطل" : "");
+  box.appendChild(vCount);
+  if (!list.length) box.appendChild(el("div", "empty", "ما كاين حتى فيديو فهاد المادة."));
+  list.forEach((vd, idx) => {
+    const off = vd.active === false;
+    box.appendChild(row({
+      light: true,
+      num: idx + 1, icon: "▶️", image: vd.thumbnailUrl,
+      title: vd.title || "بلا عنوان",
+      sub: "youtu.be/" + (vd.youtubeId || "") + (off ? " · معطل" : ""),
+      badge: off ? "معطل" : null, badgeKind: "off",
+      actions: [
+        { label: off ? "تفعيل" : "تعطيل", onClick: () => toggleVideo(vd) },
+        { label: "تعديل", onClick: () => editVideoSheet(vd, vsubs) },
+        { label: "حذف", kind: "danger", onClick: () => deleteVideoFlow(vs, vd) }
+      ]
+    }));
+  });
+  view.appendChild(card);
+}
+
+function addVideoChapterSheet() {
+  openSheet("فصل فيديو جديد", body => {
+    sheetField(body, "القسم", {
+      key: "section", type: "select", value: "private",
+      options: [{ value: "private", label: "القانون الخاص" }, { value: "public", label: "القانون العام" }]
+    });
+    sheetField(body, "اسم الفصل", { key: "name", placeholder: "مثلا: الفصل 1" });
+    sheetField(body, "ترتيب العرض", { key: "order", type: "number", value: 1 });
+  }, async () => {
+    const name = fieldValue("name");
+    if (!name) throw new Error("دخل اسم الفصل");
+    const ref = db.collection("videoChapters").doc();
+    const doc = { id: ref.id, section: fieldValue("section"), name, orderIndex: parseInt(fieldValue("order"), 10) || 1, active: true };
+    await ref.set(doc);
+    CACHE.videoChapters.push(doc);
+    persistCache();
+    toast("تزاد ✅", "ok");
+    go("videos");
+  });
+}
+function editVideoChapterSheet(ch) {
+  openSheet("تعديل فصل الفيديو", body => {
+    sheetField(body, "اسم الفصل", { key: "name", value: ch.name });
+    sheetField(body, "ترتيب العرض", { key: "order", type: "number", value: ch.orderIndex || 1 });
+  }, async () => {
+    const name = fieldValue("name");
+    if (!name) throw new Error("دخل اسم الفصل");
+    const order = parseInt(fieldValue("order"), 10) || 1;
+    await db.collection("videoChapters").doc(ch.id).update({ name, orderIndex: order });
+    ch.name = name; ch.orderIndex = order;
+    persistCache();
+    toast("تبدل ✅", "ok");
+    go("videos");
+  });
+}
+async function toggleVideoChapter(ch) {
+  const next = ch.active === false;
+  await db.collection("videoChapters").doc(ch.id).update({ active: next });
+  ch.active = next;
+  persistCache();
+  go("videos");
+}
+async function deleteVideoChapterFlow(ch, subs) {
+  const others = (CACHE.videoChapters || []).filter(c => c.id !== ch.id && c.section === ch.section);
+  if (subs.length) {
+    openSheet("حذف «" + ch.name + "»", body => {
+      body.appendChild(el("div", "notice", "هاد الفصل فيه " + subs.length + " مادة فيديو. إلا حذفتيه بلا نقل، المواد والفيديوهات ديالها غادي يختفو من التطبيق."));
+      if (!others.length) { body.appendChild(el("div", "notice err", "ما كاين حتى فصل آخر فهاد القسم. زيد واحد أولا، ولا عطل هاد الفصل.")); return; }
+      sheetField(body, "نقل المواد لهاد الفصل", {
+        key: "target", type: "select", options: others.map(c => ({ value: c.id, label: c.name }))
+      });
+    }, async () => {
+      if (!others.length) throw new Error("ما كاين حتى فصل آخر");
+      const target = fieldValue("target");
+      const batch = db.batch();
+      subs.forEach(s => batch.update(db.collection("videoSubjects").doc(s.id), { chapterId: target }));
+      batch.delete(db.collection("videoChapters").doc(ch.id));
+      await batch.commit();
+      subs.forEach(s => { s.chapterId = target; });
+      CACHE.videoChapters = CACHE.videoChapters.filter(c => c.id !== ch.id);
+      persistCache();
+      toast("تنقلات " + subs.length + " مادة وتحذف الفصل ✅", "ok");
+      go("videos");
+    }, "نقل وحذف");
+    return;
+  }
+  if (!confirm("تحذف الفصل «" + ch.name + "»؟")) return;
+  await db.collection("videoChapters").doc(ch.id).delete();
+  CACHE.videoChapters = CACHE.videoChapters.filter(c => c.id !== ch.id);
+  persistCache();
+  go("videos");
+}
+function addVideoSubjectSheet(chapter) {
+  let picker = null;
+  const pdfCh = pdfChapterOfVideo(chapter);
+  openSheet("مادة فيديو جديدة · " + chapter.name, body => {
+    sheetField(body, "اسم المادة", { key: "name" });
+    sheetField(body, "ترتيب العرض", { key: "order", type: "number", value: 1 });
+    imageField(body, "أيقونة المادة (اختياري)", "", "icon");
+    picker = parcoursPicker(body, pdfCh ? pdfCh.id : "", []);
+  }, async () => {
+    const name = fieldValue("name");
+    if (!name) throw new Error("دخل اسم المادة");
+    const iconUrl = await imageValue("icon", "");
+    const ref = db.collection("videoSubjects").doc();
+    const doc = {
+      id: ref.id, name, section: chapter.section, chapterId: chapter.id,
+      orderIndex: parseInt(fieldValue("order"), 10) || 1, active: true, iconUrl,
+      parcoursIds: picker ? picker.getIds() : []
+    };
+    await ref.set(doc);
+    CACHE.videoSubjects.push(doc);
+    persistCache();
+    toast("تزادت ✅", "ok");
+    go("videos");
+  });
+}
+function editVideoSubjectSheet(s) {
+  let picker = null;
+  const chapter = (CACHE.videoChapters || []).find(c => c.id === s.chapterId) || null;
+  const pdfCh = pdfChapterOfVideo(chapter);
+  openSheet("تعديل مادة الفيديو", body => {
+    sheetField(body, "اسم المادة", { key: "name", value: s.name });
+    sheetField(body, "ترتيب العرض", { key: "order", type: "number", value: s.orderIndex || 1 });
+    sheetField(body, "ظاهرة فالتطبيق", { key: "active", type: "checkbox", value: s.active !== false, checkLabel: "نشطة" });
+    imageField(body, "أيقونة المادة", s.iconUrl || "", "icon");
+    picker = parcoursPicker(body, pdfCh ? pdfCh.id : "", s.parcoursIds || []);
+  }, async () => {
+    const name = fieldValue("name");
+    if (!name) throw new Error("دخل اسم المادة");
+    const iconUrl = await imageValue("icon", s.iconUrl || "");
+    const updates = {
+      name, orderIndex: parseInt(fieldValue("order"), 10) || 1, active: fieldValue("active"), iconUrl,
+      parcoursIds: picker ? picker.getIds() : (s.parcoursIds || [])
+    };
+    await db.collection("videoSubjects").doc(s.id).update(updates);
+    Object.assign(s, updates);
+    persistCache();
+    toast("تبدلت ✅", "ok");
+    go("videos");
+  });
+}
+async function toggleVideoSubject(s) {
+  const next = s.active === false;
+  await db.collection("videoSubjects").doc(s.id).update({ active: next });
+  s.active = next;
+  persistCache();
+  go("videos");
+}
+async function deleteVideoSubjectFlow(s) {
+  const vids = VIDEO_CACHE.has(s.id) ? VIDEO_CACHE.get(s.id) : await loadVideos(s.id);
+  openSheet("حذف مادة الفيديو «" + s.name + "»", body => {
+    body.appendChild(el("div", "notice err", "غادي تتحذف المادة و" + vids.length + " فيديو معاها. ما كاين حتى رجوع."));
+    body.appendChild(el("div", "muted", "إلا بغيتي غير تخبيها، استعمل «تعطيل»."));
+    sheetField(body, "كتب سمية المادة باش تأكد", { key: "confirm" });
+  }, async () => {
+    if (fieldValue("confirm") !== s.name) throw new Error("السمية ما مطابقاش");
+    const batch = db.batch();
+    vids.forEach(vd => batch.delete(db.collection("videos").doc(vd.id)));
+    batch.delete(db.collection("videoSubjects").doc(s.id));
+    await batch.commit();
+    CACHE.videoSubjects = CACHE.videoSubjects.filter(x => x.id !== s.id);
+    VIDEO_CACHE.delete(s.id);
+    persistCache();
+    state.videos.subject = null;
+    toast("تحذفت ✅", "ok");
+    go("videos");
+  }, "حذف نهائي");
+}
+function extractYoutubeId(url) {
+  const u = (url || "").trim();
+  if (/^[a-zA-Z0-9_-]{11}$/.test(u)) return u;
+  const pats = [/[?&]v=([a-zA-Z0-9_-]{11})/, /youtu\.be\/([a-zA-Z0-9_-]{11})/,
+    /youtube(?:-nocookie)?\.com\/(?:embed|live|shorts|v)\/([a-zA-Z0-9_-]{11})/];
+  for (const p of pats) { const m = u.match(p); if (m) return m[1]; }
+  return null;
+}
+function addVideoSheet(vs) {
+  openSheet("فيديو جديد · " + vs.name, body => {
+    sheetField(body, "عنوان الفيديو", { key: "title" });
+    sheetField(body, "رابط يوتيوب", { key: "url", ltr: true, placeholder: "https://youtu.be/…" });
+    sheetField(body, "الوصف (اختياري)", { key: "description", type: "textarea", rows: 2 });
+    sheetField(body, "ظاهر فالتطبيق", { key: "active", type: "checkbox", value: true, checkLabel: "نشط" });
+  }, async () => {
+    const title = fieldValue("title");
+    if (!title) throw new Error("دخل عنوان الفيديو");
+    const yt = extractYoutubeId(fieldValue("url"));
+    if (!yt) throw new Error("رابط يوتيوب غير صحيح");
+    const ref = db.collection("videos").doc();
+    const doc = {
+      id: ref.id, videoSubjectId: vs.id, title, description: fieldValue("description"),
+      youtubeId: yt, thumbnailUrl: "https://img.youtube.com/vi/" + yt + "/hqdefault.jpg",
+      active: fieldValue("active"), orderIndex: 1, createdAt: Date.now()
+    };
+    await ref.set(doc);
+    if (VIDEO_CACHE.has(vs.id)) VIDEO_CACHE.get(vs.id).push(doc);
+    toast("تزاد ✅", "ok");
+    go("videos");
+  });
+}
+function editVideoSheet(vd, vsubs) {
+  openSheet("تعديل الفيديو", body => {
+    sheetField(body, "العنوان", { key: "title", value: vd.title || "" });
+    sheetField(body, "الوصف", { key: "description", type: "textarea", rows: 2, value: vd.description || "" });
+    sheetField(body, "رابط يوتيوب جديد (اختياري)", { key: "url", ltr: true, placeholder: "خليه فارغ إلا ما بغيتيش تبدلو" });
+    sheetField(body, "مادة الفيديو", {
+      key: "subject", type: "select", value: vd.videoSubjectId || "",
+      options: vsubs.slice().sort(sortByOrder).map(s => ({ value: s.id, label: s.name }))
+    });
+    sheetField(body, "ظاهر فالتطبيق", { key: "active", type: "checkbox", value: vd.active !== false, checkLabel: "نشط" });
+  }, async () => {
+    const title = fieldValue("title");
+    if (!title) throw new Error("دخل العنوان");
+    const updates = {
+      title, description: fieldValue("description"),
+      videoSubjectId: fieldValue("subject"), active: fieldValue("active")
+    };
+    const u = fieldValue("url");
+    if (u) {
+      const yt = extractYoutubeId(u);
+      if (!yt) throw new Error("رابط يوتيوب غير صحيح");
+      updates.youtubeId = yt;
+      updates.thumbnailUrl = "https://img.youtube.com/vi/" + yt + "/hqdefault.jpg";
+    }
+    await db.collection("videos").doc(vd.id).update(updates);
+    Object.assign(vd, updates);
+    toast("تبدل ✅", "ok");
+    go("videos");
+  });
+}
+async function toggleVideo(vd) {
+  const next = vd.active === false;
+  await db.collection("videos").doc(vd.id).update({ active: next });
+  vd.active = next;
+  go("videos");
+}
+async function deleteVideoFlow(vs, vd) {
+  if (!confirm("تحذف الفيديو «" + (vd.title || "") + "»؟")) return;
+  await db.collection("videos").doc(vd.id).delete();
+  const list = VIDEO_CACHE.get(vs.id);
+  if (list) VIDEO_CACHE.set(vs.id, list.filter(x => x.id !== vd.id));
+  toast("تحذف ✅", "ok");
+  go("videos");
+}
+
+/* ---------------- الصفحات ---------------- */
+async function renderPages(view) {
+  setCrumb([{ label: "الصفحات" }]);
+  const pages = (await ensureColl("pages")).slice().sort(sortByOrder);
+  const card = el("div", "card");
+  const head = el("h2", null, "📄 صفحات التطبيق");
+  const addBtn = el("button", "btn gold mini", "＋ صفحة");
+  addBtn.onclick = () => pageSheet(null);
+  head.appendChild(addBtn);
+  card.appendChild(head);
+  card.appendChild(el("div", "muted", "من نحن، الخصوصية، الشروط، وقواعد المجتمع: كلشي كيتبدل من هنا."));
+
+  const offCount = pages.filter(p => p.active === false).length;
+  const emptyCount = pages.filter(p => p.type !== "link" && !(p.content || "").trim()).length;
+  const linkCount = pages.filter(p => p.type === "link").length;
+  const countLine = el("div", "muted");
+  countLine.textContent = pages.length + " صفحة · " + (pages.length - offCount) + " ظاهرة" +
+    (offCount ? " · " + offCount + " معطلة" : "") +
+    (linkCount ? " · " + linkCount + " رابط خارجي" : "") +
+    (emptyCount ? " · " + emptyCount + " بلا محتوى" : "");
+  card.appendChild(countLine);
+
+  if (!pages.length) card.appendChild(el("div", "empty", "ما كاين حتى صفحة."));
+  pages.forEach((p, idx) => {
+    const off = p.active === false;
+    const chars = (p.content || "").trim().length;
+    const isEmpty = p.type !== "link" && !chars;
+    const typeLabel = p.type === "link" ? "رابط خارجي" : p.type === "html" ? "صفحة HTML مصممة" : "صفحة نصية";
+    const bits = [typeLabel, "الترتيب " + (p.orderIndex || 1)];
+    if (p.type === "link") bits.push(p.url || "بلا رابط");
+    else bits.push(chars ? chars.toLocaleString("en-US") + " حرف" : "بلا محتوى");
+    if (p.subtitle) bits.push(p.subtitle);
+    card.appendChild(row({
+      light: true,
+      num: idx + 1,
+      icon: p.type === "link" ? "🔗" : p.type === "html" ? "🌐" : "📄",
+      title: p.title || "بلا عنوان",
+      sub: bits.join(" · "),
+      badge: off ? "معطلة" : isEmpty ? "بلا محتوى" : "ظاهرة",
+      badgeKind: off ? "off" : isEmpty ? "warn" : "on",
+      actions: [
+        { label: "تعديل", onClick: () => pageSheet(p) },
+        { label: off ? "تفعيل" : "تعطيل", onClick: async () => {
+          await db.collection("pages").doc(p.id).update({ active: !off });
+          p.active = !off; persistCache(); go("pages");
+        } },
+        { label: "حذف", kind: "danger", onClick: async () => {
+          if (!confirm("تحذف الصفحة «" + p.title + "»؟")) return;
+          await db.collection("pages").doc(p.id).delete();
+          CACHE.pages = CACHE.pages.filter(x => x.id !== p.id);
+          persistCache(); toast("تحذفت ✅", "ok"); go("pages");
+        } }
+      ]
+    }));
+  });
+  view.appendChild(card);
+}
+function pageSheet(p) {
+  const isNew = !p;
+  const cur = p || { type: "text", active: true, orderIndex: 1 };
+  openSheet(isNew ? "صفحة جديدة" : "تعديل الصفحة", body => {
+    sheetField(body, "العنوان", { key: "title", value: cur.title || "" });
+    sheetField(body, "النوع", {
+      key: "type", type: "select", value: cur.type || "text",
+      options: [
+        { value: "text", label: "نص" },
+        { value: "html", label: "HTML مصمم" },
+        { value: "link", label: "رابط خارجي" }
+      ]
+    });
+    sheetField(body, "وصف قصير تحت العنوان (اختياري)", { key: "subtitle", value: cur.subtitle || "" });
+    sheetField(body, "المحتوى / كود HTML", { key: "content", type: "textarea", rows: 10, mono: true, value: cur.content || "" });
+    sheetField(body, "الرابط (غير إلا كان النوع «رابط»)", { key: "url", ltr: true, value: cur.url || "" });
+    sheetField(body, "ترتيب العرض", { key: "order", type: "number", value: cur.orderIndex || 1 });
+    sheetField(body, "ظاهرة فالتطبيق", { key: "active", type: "checkbox", value: cur.active !== false, checkLabel: "نشطة" });
+  }, async () => {
+    const title = fieldValue("title");
+    if (!title) throw new Error("دخل العنوان");
+    const type = fieldValue("type");
+    const content = fieldValue("content");
+    const url = fieldValue("url");
+    if ((type === "text" || type === "html") && !content) throw new Error("دخل المحتوى");
+    if (type === "link" && !safeUrl(url)) throw new Error("الرابط خاصو يبدا بـ https://");
+    const data = {
+      title, type, subtitle: fieldValue("subtitle"), content, url,
+      orderIndex: parseInt(fieldValue("order"), 10) || 1, active: fieldValue("active")
+    };
+    if (isNew) {
+      const ref = db.collection("pages").doc();
+      data.id = ref.id; data.iconName = "";
+      await ref.set(data);
+      CACHE.pages.push(data);
+    } else {
+      await db.collection("pages").doc(p.id).update(data);
+      Object.assign(p, data);
+    }
+    persistCache();
+    toast("تحفظت ✅", "ok");
+    go("pages");
+  });
+}
+
+/* ---------------- الواجهة والإعلانات ---------------- */
+const HOME_TOKENS = [
+  { t: "videos", label: "🎬 الفيديوهات" },
+  { t: "private", label: "⚖️ القانون الخاص" },
+  { t: "public", label: "🏛️ القانون العام" },
+  { t: "research", label: "🎓 بحوث ومقالات" },
+  { t: "groups", label: "👥 المجموعات" },
+  { t: "ad1", label: "📢 مكان إعلان 1" },
+  { t: "ad2", label: "📢 مكان إعلان 2" },
+  { t: "ad3", label: "📢 مكان إعلان 3" },
+  { t: "custom", label: "🎯 إعلان خاص" }
+];
+const HOME_LEGACY = { master: "research", phd: "research", general: "research" };
+let homeRows = [];
+let customAds = [];
+
+async function renderUi(view) {
+  setCrumb([{ label: "الرئيسية والإعلانات" }]);
+
+  /* ---- بوابة النسخة (app_config/version): تحديث إجباري ---- */
+  const vCard = el("div", "card");
+  vCard.appendChild(el("h2", null, "🚦 بوابة النسخة — التحديث الإجباري"));
+  const vWarn = el("div", null, "⚠️ ما ترفعش هاد الرقم فوق النسخة اللي كاينة دابا فـ Google Play. إلا رفعتيه فوقها، كل طالب عندو النسخة القديمة غادي يتسد عليه التطبيق حتى ينزل التحديث الجديد من Play.");
+  vWarn.style.cssText = "background:#FDECEC;border:2px solid #B83232;color:#8E1F1F;font-weight:bold;border-radius:14px;padding:12px 14px;margin:8px 0 12px;line-height:1.8";
+  vCard.appendChild(vWarn);
+  const vNow = el("div", "muted", "جاري قراية القيمة الحالية…");
+  vCard.appendChild(vNow);
+  const vRef = el("div", "muted", "اللوحة ما كتقراش Google Play، فما كتقدرش تقول ليك شمن versionCode كاين دابا عند الطلبة. تأكد من Play Console قبل ما ترفع الرقم. فالريبو دابا: versionCode 51 · 1.3.102.");
+  vRef.style.fontSize = "12px";
+  vCard.appendChild(vRef);
+  const vBody = el("div", "body");
+  vBody.appendChild(el("div", "t1", "minVersionCode — أقل نسخة مسموحة"));
+  const vInp = document.createElement("input");
+  vInp.type = "number"; vInp.min = "0"; vInp.step = "1"; vInp.placeholder = "0";
+  vInp.style.cssText = "width:130px;margin-top:6px";
+  vBody.appendChild(vInp);
+  vBody.appendChild(el("div", "t2", "0 ولا خاوي = بلا بوابة (التطبيق كيدوز للجميع)."));
+  vCard.appendChild(vBody);
+  const mBody = el("div", "body");
+  mBody.style.marginTop = "10px";
+  mBody.appendChild(el("div", "t1", "رسالة شاشة الحجب (اختياري)"));
+  const vMsg = document.createElement("input");
+  vMsg.type = "text";
+  vMsg.placeholder = "خليها خاوية باش تبان الرسالة الافتراضية ديال التطبيق";
+  vMsg.style.marginTop = "6px";
+  mBody.appendChild(vMsg);
+  vCard.appendChild(mBody);
+  const vSave = el("button", "btn gold", "حفظ بوابة النسخة");
+  vSave.style.marginTop = "12px";
+  vCard.appendChild(vSave);
+  view.appendChild(vCard);
+
+  db.collection("app_config").doc("version").get().then(snap => {
+    countOne();
+    const d = snap.exists ? (snap.data() || {}) : {};
+    const cur = (typeof d.minVersionCode === "number" && isFinite(d.minVersionCode)) ? d.minVersionCode : 0;
+    vInp.value = String(cur);
+    vMsg.value = d.message || "";
+    vNow.textContent = snap.exists
+      ? ("القيمة الحالية: " + cur + (cur > 0 ? " (كيتمنع كل نسخة تحت " + cur + ")" : " (بلا بوابة)") + (d.message ? " · الرسالة: " + d.message : " · بلا رسالة مخصصة"))
+      : "ما كاينش وثيقة app_config/version — يعني ما كاين حتى حجب دابا.";
+  }).catch(e => { vNow.textContent = "ما قدرناش نقراو القيمة: " + (e.message || e.code || ""); });
+
+  vSave.onclick = async () => {
+    const raw = String(vInp.value || "").trim();
+    const n = raw === "" ? 0 : Number(raw);
+    if (!isFinite(n) || n < 0 || Math.floor(n) !== n) { toast("الرقم خاصو يكون عدد صحيح 0 ولا أكبر.", "err"); return; }
+    if (n > 0 && !confirm("غادي يتحبس كل من عندو نسخة تحت " + n + ". متأكد بلي النسخة " + n + " ولا أكبر كاينة دابا فـ Google Play؟")) return;
+    vSave.disabled = true;
+    try {
+      const msg = String(vMsg.value || "").trim();
+      await db.collection("app_config").doc("version").set({ minVersionCode: n, message: msg, updatedAt: Date.now() }, { merge: true });
+      toast("تحفظت ✅", "ok");
+      vNow.textContent = "القيمة الحالية: " + n + (n > 0 ? " (كيتمنع كل نسخة تحت " + n + ")" : " (بلا بوابة)") + (msg ? " · الرسالة: " + msg : " · بلا رسالة مخصصة");
+    } catch (e) { toast("ما قدرناش نحفظو: " + (e.message || e.code || ""), "err"); }
+    vSave.disabled = false;
+  };
+
+  const card = el("div", "card");
+  card.appendChild(el("h2", null, "🎛️ ترتيب الصفحة الرئيسية"));
+  card.appendChild(el("div", "muted", "فعّل ✔ باش يبان القسم، ورتّب بالأسهم. المخفي كيتحيد والباقي كيتزحلق فبلاصتو."));
+  const layoutCount = el("div", "muted");
+  card.appendChild(layoutCount);
+  const rowsBox = el("div");
+  card.appendChild(rowsBox);
+  const saveBtn = el("button", "btn gold", "حفظ الترتيب");
+  saveBtn.style.marginTop = "10px";
+  card.appendChild(saveBtn);
+  view.appendChild(card);
+
+  function paint() {
+    clear(rowsBox);
+    const shownN = homeRows.filter(r => r.visible).length;
+    layoutCount.textContent = homeRows.length + " قسم · " + shownN + " ظاهر" +
+      (homeRows.length - shownN ? " · " + (homeRows.length - shownN) + " مخفي" : "");
+    homeRows.forEach((r, i) => {
+      const label = HOME_TOKENS.find(x => x.t === r.token);
+      const rr = el("div", "row light");
+      const ring = el("div", "ring", (label ? label.label : r.token).slice(0, 2));
+      rr.appendChild(ring);
+      const body = el("div", "body");
+      body.appendChild(el("div", "t1", label ? label.label.replace(/^\S+\s/, "") : r.token));
+      rr.appendChild(body);
+      const cb = document.createElement("input");
+      cb.type = "checkbox";
+      cb.checked = !!r.visible;
+      cb.style.cssText = "width:auto;margin:0 6px";
+      cb.onchange = () => { r.visible = cb.checked; paint(); };
+      rr.appendChild(cb);
+      const up = el("button", "btn mini", "▲");
+      up.disabled = i === 0;
+      up.onclick = () => { const j = i - 1; [homeRows[i], homeRows[j]] = [homeRows[j], homeRows[i]]; paint(); };
+      rr.appendChild(up);
+      const dn = el("button", "btn mini", "▼");
+      dn.disabled = i === homeRows.length - 1;
+      dn.onclick = () => { const j = i + 1; [homeRows[i], homeRows[j]] = [homeRows[j], homeRows[i]]; paint(); };
+      rr.appendChild(dn);
+      rowsBox.appendChild(rr);
+    });
+  }
+
+  const [layoutDoc, secDoc] = await Promise.all([
+    db.collection("app_config").doc("home_layout").get(),
+    db.collection("app_config").doc("sections").get()
+  ]);
+  countReads(2);
+  const sec = secDoc.exists ? (secDoc.data() || {}) : {};
+  const sectionOn = {
+    private: sec.showPrivate !== false,
+    public: sec.showPublic !== false,
+    videos: sec.showVideos !== false,
+    research: !(sec.showGeneral === false && sec.showMaster === false && sec.showPhd === false)
+  };
+  let order = [];
+  if (layoutDoc.exists && Array.isArray((layoutDoc.data() || {}).order)) {
+    order = layoutDoc.data().order.map(t => HOME_LEGACY[t] || t).filter(t => HOME_TOKENS.some(x => x.t === t));
+    order = order.filter((t, i) => order.indexOf(t) === i);
+  }
+  const visible = order.filter(t => (t in sectionOn) ? sectionOn[t] : true);
+  ["videos", "private", "public", "research"].forEach(t => {
+    if (sectionOn[t] && visible.indexOf(t) < 0) visible.push(t);
+  });
+  const rest = HOME_TOKENS.map(x => x.t).filter(t => visible.indexOf(t) < 0);
+  homeRows = visible.map(t => ({ token: t, visible: true })).concat(rest.map(t => ({ token: t, visible: false })));
+  paint();
+
+  saveBtn.onclick = async () => {
+    saveBtn.disabled = true;
+    try {
+      const vis = homeRows.filter(r => r.visible).map(r => r.token);
+      const on = vis.indexOf("research") >= 0;
+      // merge: كنكتبو غير هاد الحقول، ما كنمسحوش شي حقل آخر فالإعدادات
+      await db.collection("app_config").doc("sections").set({
+        showPrivate: vis.indexOf("private") >= 0,
+        showPublic: vis.indexOf("public") >= 0,
+        showVideos: vis.indexOf("videos") >= 0,
+        showGeneral: on, showMaster: on, showPhd: on
+      }, { merge: true });
+      await db.collection("app_config").doc("home_layout").set({ order: vis }, { merge: true });
+      toast("تحفظ ✅", "ok");
+    } catch (e) {
+      toast("فشل الحفظ: " + e.message, "err");
+    } finally { saveBtn.disabled = false; }
+  };
+
+  /* ---- إعدادات الإعلانات ---- */
+  const adsCard = el("div", "card");
+  adsCard.appendChild(el("h2", null, "💰 إعدادات الإعلانات"));
+  const adsSummary = el("div", "muted");
+  adsCard.appendChild(adsSummary);
+  const adsBox = el("div");
+  adsCard.appendChild(adsBox);
+  function refreshAdsSummary() {
+    const names = [
+      ["ads_interstitialEnabled", "الشاشة الكاملة"],
+      ["ads_bannerEnabled", "البانر"],
+      ["ads_feedAdEnabled", "وسط المنشورات"],
+      ["ads_groupsAdEnabled", "المجموعات"],
+      ["ads_homeAnimEnabled", "حركة الرئيسية"]
+    ];
+    const on = names.filter(n => { const el2 = $("ads_" + n[0]); return el2 && el2.checked; }).map(n => n[1]);
+    adsSummary.textContent = on.length ? "مفعّل: " + on.join(" · ") : "كل الإعلانات مطفية.";
+  }
+  view.appendChild(adsCard);
+  const adsSave = el("button", "btn gold", "حفظ إعدادات الإعلانات");
+  adsSave.style.marginTop = "10px";
+  adsCard.appendChild(adsSave);
+  const adsDoc = await db.collection("app_config").doc("ads").get();
+  countOne();
+  const ads = adsDoc.exists ? (adsDoc.data() || {}) : {};
+  const chk = (key, label, def) => {
+    const w = el("label", "check");
+    const i = document.createElement("input");
+    i.type = "checkbox"; i.id = "ads_" + key; i.checked = ads[key] !== undefined ? ads[key] !== false : def;
+    i.onchange = refreshAdsSummary;
+    w.appendChild(i); w.appendChild(el("span", null, label));
+    adsBox.appendChild(w);
+  };
+  const num = (key, label, def, hint) => {
+    adsBox.appendChild(el("label", "f", label));
+    const i = document.createElement("input");
+    i.type = "number"; i.id = "ads_" + key; i.value = (typeof ads[key] === "number") ? ads[key] : def;
+    adsBox.appendChild(i);
+    if (hint) adsBox.appendChild(el("div", "muted", hint));
+  };
+  const txt = (key, label, def) => {
+    adsBox.appendChild(el("label", "f", label));
+    const i = document.createElement("input");
+    i.type = "text"; i.id = "ads_" + key; i.value = ads[key] || def || ""; i.setAttribute("dir", "ltr");
+    adsBox.appendChild(i);
+  };
+  chk("interstitialEnabled", "إعلان الشاشة الكاملة (ملي يخرج من لائحة، ماشي فوق PDF ولا فيديو)", true);
+  chk("bannerEnabled", "بانر الإعلان", true);
+  chk("feedAdEnabled", "إعلان وسط لائحة المنشورات", true);
+  chk("groupsAdEnabled", "إعلان فالمجموعات", false);
+  chk("homeAnimEnabled", "حركة فالصفحة الرئيسية", true);
+  num("gapMinutes", "الفاصل الأدنى بين إعلانين (دقائق)", 4, "من 1 حتى 60");
+  num("interstitialIntervalMinutes", "المدة قبل ما يولي إعلان الشاشة الكاملة مستحق (دقائق)", 8, "من 1 حتى 120");
+  num("interstitialMaxPerDay", "أقصى عدد إعلانات الشاشة الكاملة فاليوم", 10, "من 1 حتى 50");
+  num("everyN", "كل كم خرجة من ملف/فيديو يبان إعلان", 3, "من 1 حتى 20");
+  num("skipSessions", "جلسات بلا إعلان للمستخدم الجديد", 2, "من 0 حتى 20");
+  num("postsBetweenAds", "كل كم منشور يبان إعلان", 10, "من 3 حتى 50");
+  num("customRotateSeconds", "مدة تبديل الإعلانات المخصصة (ثانية)", 6, "من 4 حتى 20");
+  txt("bannerUnitId", "معرّف وحدة البانر", "ca-app-pub-5606142224218961/8284495649");
+  txt("nativeUnitId", "معرّف الوحدة الأصلية", "ca-app-pub-5606142224218961/5382169555");
+  refreshAdsSummary();
+  adsSave.onclick = async () => {
+    const unitOk = v => !v || /^ca-app-pub-[0-9]{16}\/[0-9]{10}$/.test(v);
+    const bId = $("ads_bannerUnitId").value.trim();
+    const nId = $("ads_nativeUnitId").value.trim();
+    if (!unitOk(bId) || !unitOk(nId)) { toast("معرّف AdMob ماشي صحيح (ca-app-pub-…/…)", "err"); return; }
+    const numOr = (id, def, min, max) => {
+      let v = parseInt($("ads_" + id).value, 10);
+      if (isNaN(v)) v = def;
+      return Math.min(max, Math.max(min, v));
+    };
+    adsSave.disabled = true;
+    try {
+      await db.collection("app_config").doc("ads").set({
+        interstitialEnabled: $("ads_interstitialEnabled").checked,
+        bannerEnabled: $("ads_bannerEnabled").checked,
+        feedAdEnabled: $("ads_feedAdEnabled").checked,
+        groupsAdEnabled: $("ads_groupsAdEnabled").checked,
+        homeAnimEnabled: $("ads_homeAnimEnabled").checked,
+        gapMinutes: numOr("gapMinutes", 4, 1, 60),
+        interstitialIntervalMinutes: numOr("interstitialIntervalMinutes", 8, 1, 120),
+        interstitialMaxPerDay: numOr("interstitialMaxPerDay", 10, 1, 50),
+        everyN: numOr("everyN", 3, 1, 20),
+        skipSessions: numOr("skipSessions", 2, 0, 20),
+        postsBetweenAds: numOr("postsBetweenAds", 10, 3, 50),
+        customRotateSeconds: numOr("customRotateSeconds", 6, 4, 20),
+        bannerUnitId: bId, nativeUnitId: nId, updatedAt: Date.now()
+      }, { merge: true });
+      toast("تحفظو ✅ التطبيق كياخذهم ملي يتفتح من جديد", "ok");
+    } catch (e) { toast("فشل: " + e.message, "err"); }
+    finally { adsSave.disabled = false; }
+  };
+
+  /* ---- الإعلانات المخصصة ---- */
+  const caCard = el("div", "card");
+  caCard.appendChild(el("h2", null, "🎯 الإعلانات المخصصة"));
+  caCard.appendChild(el("div", "muted", "صورة + رابط، كيبانو فالرئيسية فبلاصة «إعلان خاص». حد أقصى 8."));
+  const caCount = el("div", "muted");
+  caCard.appendChild(caCount);
+  const caBox = el("div");
+  caCard.appendChild(caBox);
+  const addCa = el("button", "btn gold", "＋ إعلان مخصص");
+  addCa.style.marginTop = "10px";
+  caCard.appendChild(addCa);
+  view.appendChild(caCard);
+  customAds = Array.isArray(ads.customAds) ? ads.customAds.map(a => ({
+    id: a.id || "", title: a.title || "", imageUrl: a.imageUrl || "", linkUrl: a.linkUrl || "", active: a.active !== false
+  })) : [];
+  function paintAds() {
+    clear(caBox);
+    const onN = customAds.filter(a => a.active).length;
+    caCount.textContent = customAds.length
+      ? customAds.length + " إعلان مخصص · " + onN + " نشط" + (customAds.length - onN ? " · " + (customAds.length - onN) + " مطفي" : "")
+      : "0 إعلان مخصص";
+    if (!customAds.length) { caBox.appendChild(el("div", "empty", "ما كاين حتى إعلان مخصص.")); return; }
+    customAds.forEach((a, i) => {
+      const r = el("div", "row light");
+      const num = el("span", "badge info", String(i + 1));
+      num.style.cssText = "flex:none;min-width:26px;text-align:center;font-size:12.5px";
+      r.appendChild(num);
+      const ring = el("div", "ring");
+      if (safeUrl(a.imageUrl)) { const img = document.createElement("img"); img.src = a.imageUrl; img.alt = ""; ring.appendChild(img); }
+      else ring.textContent = "🎯";
+      r.appendChild(ring);
+      const b = el("div", "body");
+      b.appendChild(el("div", "t1", a.title || "إعلان بلا عنوان"));
+      b.appendChild(el("div", "t2", a.linkUrl || "بلا رابط"));
+      r.appendChild(b);
+      r.appendChild(el("span", "badge " + (a.active ? "on" : "off"), a.active ? "نشط" : "مطفي"));
+      const cb = document.createElement("input");
+      cb.type = "checkbox"; cb.checked = a.active; cb.style.width = "auto";
+      cb.onchange = async () => {
+        const before = a.active;
+        a.active = cb.checked;
+        try { await saveCustomAds(); } catch (e) { a.active = before; cb.checked = before; toast("فشل: " + e.message, "err"); }
+      };
+      r.appendChild(cb);
+      const del = el("button", "btn mini danger", "🗑️");
+      del.onclick = async () => {
+        if (!confirm("تحذف هاد الإعلان؟")) return;
+        const removed = customAds.splice(i, 1)[0];
+        try { await saveCustomAds(); paintAds(); toast("تحذف ✅", "ok"); }
+        catch (e) { customAds.splice(i, 0, removed); paintAds(); toast("فشل: " + e.message, "err"); }
+      };
+      r.appendChild(del);
+      caBox.appendChild(r);
+    });
+  }
+  async function saveCustomAds() {
+    await db.collection("app_config").doc("ads").set({ customAds, updatedAt: Date.now() }, { merge: true });
+  }
+  addCa.onclick = () => {
+    openSheet("إعلان مخصص جديد", body => {
+      sheetField(body, "العنوان (اختياري)", { key: "title" });
+      sheetField(body, "رابط الصورة", { key: "image", ltr: true, placeholder: "https://…" });
+      sheetField(body, "رابط الإعلان", { key: "link", ltr: true, placeholder: "https://…" });
+      imageField(body, "أو ارفع صورة", "", "caimg");
+    }, async () => {
+      if (customAds.length >= 8) throw new Error("حد أقصى 8 إعلانات مخصصة");
+      let img = fieldValue("image");
+      const up = await imageValue("caimg", "");
+      if (up) img = up;
+      if (!safeUrl(img)) throw new Error("رابط الصورة خاصو يبدا بـ https://");
+      if (!safeUrl(fieldValue("link"))) throw new Error("رابط الإعلان خاصو يبدا بـ https://");
+      customAds.push({ id: "ca" + Date.now(), title: fieldValue("title").slice(0, 80), imageUrl: img, linkUrl: fieldValue("link"), active: true });
+      await saveCustomAds();
+      paintAds();
+      toast("تزاد ✅", "ok");
+    });
+  };
+  paintAds();
+}
+/* ---------------- حساب المدير ---------------- */
+function renderAccount(view) {
+  setCrumb([{ label: "حساب المدير" }]);
+  const u = auth.currentUser;
+  const card = el("div", "card");
+  card.appendChild(el("h2", null, "🔐 حساب المدير"));
+  card.appendChild(el("div", "muted", "من هنا كتبدل كلمة سر اللوحة. كلمة السر كتدخل غير فهاد المتصفح، ما كتتسجلش فحتى بلاصة، وما كتتصيفطش لأي بريد. البريد الإلكتروني ديال الحساب ما كيتبدلش من هنا."));
+  const info = el("div", "muted");
+  info.textContent = "الحساب: " + ((u && u.email) || "—") + " · المعرّف: " + ((u && u.uid) || "—");
+  card.appendChild(info);
+
+  const mk = (key, label, ph) => {
+    card.appendChild(el("label", "f", label));
+    const i = document.createElement("input");
+    i.type = "password";
+    i.id = "f_" + key;
+    i.setAttribute("autocomplete", "new-password");
+    if (ph) i.placeholder = ph;
+    card.appendChild(i);
+    return i;
+  };
+  const cur = mk("accCur", "كلمة السر الحالية");
+  const nw = mk("accNew", "كلمة السر الجديدة", "6 حروف ولا أكثر");
+  const rep = mk("accRep", "تأكيد كلمة السر الجديدة");
+
+  const status = el("div", "muted");
+  status.style.marginTop = "10px";
+  const btn = el("button", "btn gold", "تغيير كلمة السر");
+  btn.style.marginTop = "10px";
+  card.appendChild(btn);
+  card.appendChild(status);
+  view.appendChild(card);
+
+  btn.onclick = async () => {
+    const c = cur.value, n = nw.value, r = rep.value;
+    const say = (msg, kind) => {
+      status.textContent = msg;
+      status.style.color = kind === "err" ? "#B83232" : "#177A46";
+    };
+    if (!c || !n || !r) { say("عمّر الحقول الثلاثة.", "err"); return; }
+    if (n.length < 6) { say("كلمة السر الجديدة خاصها 6 حروف ولا أكثر.", "err"); return; }
+    if (n !== r) { say("كلمة السر الجديدة والتأكيد ما متطابقينش.", "err"); return; }
+    if (!u || !u.email) { say("ما كاين حتى حساب مسجل.", "err"); return; }
+    btn.disabled = true;
+    say("جاري التحقق…", "ok");
+    try {
+      const cred = firebase.auth.EmailAuthProvider.credential(u.email, c);
+      await u.reauthenticateWithCredential(cred);
+      await u.updatePassword(n);
+      cur.value = ""; nw.value = ""; rep.value = "";
+      say("تبدلت كلمة السر ✅ دخل بها من المرة الجاية.", "ok");
+      toast("تبدلت كلمة السر ✅", "ok");
+    } catch (e) {
+      const code = (e && e.code) || "";
+      const map = {
+        "auth/wrong-password": "كلمة السر الحالية ماشي صحيحة.",
+        "auth/invalid-credential": "كلمة السر الحالية ماشي صحيحة.",
+        "auth/invalid-login-credentials": "كلمة السر الحالية ماشي صحيحة.",
+        "auth/weak-password": "كلمة السر الجديدة ضعيفة، زيد فيها حروف وأرقام.",
+        "auth/too-many-requests": "محاولات كثيرة. تسنى شوية وعاود.",
+        "auth/network-request-failed": "مشكل فالاتصال. عاود.",
+        "auth/requires-recent-login": "عاود المحاولة، الحساب خاصو دخول جديد."
+      };
+      say(map[code] || ("ما تبدلتش: " + ((e && e.message) || code)), "err");
+      nw.value = ""; rep.value = "";
+    } finally {
+      btn.disabled = false;
+    }
+  };
+}
+
+/* ---------------- الإشعارات والبانر ---------------- */
+const NOTIFY_WORKER_URL = window.NOTIFY_WORKER_URL || "";
+
+async function renderNotify(view) {
+  setCrumb([{ label: "الإشعارات والبانر" }]);
+
+  /* --- إشعار للجميع --- */
+  const bc = el("div", "card");
+  bc.appendChild(el("h2", null, "📤 إشعار للجميع"));
+  bc.appendChild(el("div", "muted", "كيوصل حتى للي التطبيق مسدود عندهم. ما يمكنش نرجعو فيه من بعد الإرسال."));
+  const bcReach = el("div", "muted");
+  bcReach.textContent = "…";
+  bc.appendChild(bcReach);
+  countOf(null, "users").then(n => {
+    bcReach.textContent = (n == null ? "" : "غادي يوصل لـ " + n + " حساب مسجل. ") + "ما كاين حتى رجوع من بعد الإرسال.";
+  });
+  const bcTypeSel = sheetField(bc, "النوع", { key: "bcType", type: "select", value: "promo",
+    options: [{ value: "promo", label: "إعلان / عرض" }, { value: "update", label: "تحديث جديد" }] });
+  sheetField(bc, "العنوان", { key: "bcTitle" });
+  sheetField(bc, "النص", { key: "bcMessage", type: "textarea", rows: 3 });
+  const bcLinkInp = sheetField(bc, "رابط (اختياري)", { key: "bcLink", ltr: true });
+  wireUpdateLink(bcTypeSel, bcLinkInp);
+  const bcSend = el("button", "btn gold", "🚀 إرسال للجميع");
+  bc.appendChild(bcSend);
+  view.appendChild(bc);
+  bcSend.onclick = async () => {
+    const title = fieldValue("bcTitle");
+    const message = fieldValue("bcMessage");
+    if (!title || !message) { toast("دخل العنوان والنص", "err"); return; }
+    if (!confirm("غادي يتصيفط إشعار لجميع المستخدمين: «" + title + "». متأكد؟")) return;
+    bcSend.disabled = true;
+    try {
+      const idToken = await auth.currentUser.getIdToken();
+      const res = await fetch(NOTIFY_WORKER_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "Authorization": "Bearer " + idToken },
+        body: JSON.stringify({
+          topic: "all_users", title, message,
+          data: { kind: "broadcast_announcement", type: fieldValue("bcType"), imageUrl: "", linkUrl: fieldValue("bcLink") }
+        })
+      });
+      const json = await res.json().catch(() => ({}));
+      if (res.ok) {
+        toast("تصيفط ✅", "ok");
+        $("f_bcTitle").value = ""; $("f_bcMessage").value = ""; $("f_bcLink").value = "";
+      } else toast("خطأ: " + JSON.stringify(json), "err");
+    } catch (e) { toast("فشل الإرسال: " + e.message, "err"); }
+    finally { bcSend.disabled = false; }
+  };
+
+  /* --- البانر بشاشة كاملة --- */
+  const an = el("div", "card");
+  const anHead = el("h2", null, "📢 البانر الحالي");
+  anHead.appendChild(el("span", "hint", "app_announcement/current"));
+  an.appendChild(anHead);
+  an.appendChild(el("div", "muted", "كيبان بعد ما يسد المستخدم ملف ولا فيديو (ماشي ملي كيتفتح التطبيق)."));
+  const box = el("div");
+  an.appendChild(box);
+  view.appendChild(an);
+  const doc = await db.collection("app_announcement").doc("current").get();
+  countOne();
+  const d = doc.exists ? (doc.data() || {}) : {};
+  const anStatus = el("div", "muted");
+  {
+    const bits = [];
+    if (!doc.exists) {
+      bits.push("ما كاين حتى بانر دابا: عمر الفورم وحته ونشر");
+    } else {
+      bits.push(d.active ? "✅ نشط: كيبان للمستخدمين" : "⏸️ مطفي: ما كيبانش للمستخدمين");
+      const when = [];
+      if (d.showAfterPdf !== false) when.push("بعد ملف");
+      if (d.showAfterVideo !== false) when.push("بعد فيديو");
+      bits.push(when.length ? "كيبان " + when.join(" و ") : "ما كيبانش فحتى بلاصة");
+      bits.push("النوع: " + (d.type === "update" ? "تحديث جديد" : "إعلان / عرض"));
+      bits.push("الفاصل " + (d.minGapMinutes == null ? 15 : d.minGapMinutes) + " دقيقة · حد " + (d.maxPerDay == null ? 3 : d.maxPerDay) + " فاليوم");
+      bits.push(d.htmlContent ? "بتصميم HTML" : (d.title ? "«" + d.title + "»" : "بلا عنوان"));
+    }
+    anStatus.textContent = bits.join(" · ");
+    anStatus.style.color = !doc.exists ? "#6B7280" : (d.active ? "#177A46" : "#8A5B00");
+  }
+  an.insertBefore(anStatus, box);
+
+  /* أزرار سريعة: تشغيل/إطفاء وحذف */
+  if (doc.exists) {
+    const quick = el("div", "btn-row");
+    const toggleBtn = el("button", "btn " + (d.active ? "" : "gold"), d.active ? "⏸️ إطفاء البانر" : "▶️ تشغيل البانر");
+    const delBtn = el("button", "btn danger", "🗑️ حذف البانر");
+    quick.appendChild(toggleBtn);
+    quick.appendChild(delBtn);
+    an.insertBefore(quick, box);
+
+    toggleBtn.onclick = async () => {
+      toggleBtn.disabled = true;
+      try {
+        await db.collection("app_announcement").doc("current").set({ active: !d.active, updatedAt: Date.now() }, { merge: true });
+        toast(!d.active ? "تشعل البانر ✅" : "تطفى البانر", "ok");
+        go("notify");
+      } catch (e) {
+        toast("فشل: " + e.message, "err");
+        toggleBtn.disabled = false;
+      }
+    };
+    delBtn.onclick = async () => {
+      if (!confirm("غادي يتحيد البانر من التطبيق نهائيا. متأكد؟")) return;
+      delBtn.disabled = true;
+      try {
+        await db.collection("app_announcement").doc("current").delete();
+        toast("تحيد البانر ✅", "ok");
+        go("notify");
+      } catch (e) {
+        toast("فشل الحذف: " + e.message, "err");
+        delBtn.disabled = false;
+      }
+    };
+  }
+  box.appendChild(el("div", "muted", doc.exists ? "✏️ تعديل البانر" : "➕ بانر جديد"));
+  const anTypeSel = sheetField(box, "النوع", { key: "anType", type: "select", value: d.type || "promo",
+    options: [{ value: "promo", label: "إعلان / عرض" }, { value: "update", label: "تحديث جديد" }] });
+  sheetField(box, "العنوان", { key: "anTitle", value: d.title || "" });
+  sheetField(box, "النص", { key: "anMessage", type: "textarea", rows: 3, value: d.message || "" });
+  sheetField(box, "نص الزر (فارغ = اكتشف المزيد)", { key: "anButton", value: d.buttonText || "" });
+  sheetField(box, "نص المكافأة (اختياري)", { key: "anReward", value: d.rewardText || "" });
+  const anLinkInp = sheetField(box, "الرابط", { key: "anLink", ltr: true, value: d.linkUrl || "" });
+  wireUpdateLink(anTypeSel, anLinkInp);
+  sheetField(box, "رابط الصورة", { key: "anImage", ltr: true, value: d.imageUrl || "" });
+  sheetField(box, "رابط فيديو (يوتيوب ولا mp4 مباشر)", { key: "anVideo", ltr: true, value: d.videoUrl || "" });
+  sheetField(box, "كود HTML (اختياري، بلا JavaScript)", { key: "anHtml", type: "textarea", rows: 6, mono: true, value: d.htmlContent || "",
+    hint: "إلا عمرتيه كيعوض التصميم الجاهز." });
+  const two = el("div", "two");
+  box.appendChild(two);
+  const gapLbl = el("div"); const gapInp = document.createElement("input");
+  gapLbl.appendChild(el("label", "f", "الفاصل بين ظهورين (دقائق)"));
+  gapInp.type = "number"; gapInp.id = "f_anGap"; gapInp.value = d.minGapMinutes == null ? 15 : d.minGapMinutes;
+  gapLbl.appendChild(gapInp); two.appendChild(gapLbl);
+  const dayLbl = el("div"); const dayInp = document.createElement("input");
+  dayLbl.appendChild(el("label", "f", "أقصى عدد فاليوم"));
+  dayInp.type = "number"; dayInp.id = "f_anPerDay"; dayInp.value = d.maxPerDay == null ? 3 : d.maxPerDay;
+  dayLbl.appendChild(dayInp); two.appendChild(dayLbl);
+  const chkRow = (key, label, def) => {
+    const w = el("label", "check");
+    const i = document.createElement("input");
+    i.type = "checkbox"; i.id = "f_" + key; i.checked = d[key] === undefined ? def : !!d[key];
+    w.appendChild(i); w.appendChild(el("span", null, label));
+    box.appendChild(w);
+  };
+  chkRow("anAfterPdf", "يبان بعد ما يسد ملف PDF", true);
+  chkRow("anAfterVideo", "يبان بعد ما يسد فيديو", true);
+  chkRow("anActive", "نشط (يبان للمستخدمين)", false);
+  const anSave = el("button", "btn gold", doc.exists ? "حفظ التعديلات" : "إنشاء البانر");
+  box.appendChild(anSave);
+  anSave.onclick = async () => {
+    const htmlContent = fieldValue("anHtml");
+    const title = fieldValue("anTitle");
+    const message = fieldValue("anMessage");
+    if (!htmlContent && (!title || !message)) { toast("دخل العنوان والنص، ولا كود HTML", "err"); return; }
+    if (htmlContent.length > 400000) { toast("كود HTML كبير بزاف", "err"); return; }
+    anSave.disabled = true;
+    try {
+      await db.collection("app_announcement").doc("current").set({
+        type: fieldValue("anType"), title, message,
+        buttonText: fieldValue("anButton"), rewardText: fieldValue("anReward"),
+        linkUrl: fieldValue("anLink"), imageUrl: fieldValue("anImage"), videoUrl: fieldValue("anVideo"),
+        htmlContent,
+        intervalMinutes: parseInt((d.intervalMinutes || 0), 10) || 0,
+        minGapMinutes: Math.max(5, parseInt($("f_anGap").value, 10) || 15),
+        maxPerDay: Math.min(10, Math.max(1, parseInt($("f_anPerDay").value, 10) || 3)),
+        showAfterPdf: $("f_anAfterPdf").checked,
+        showAfterVideo: $("f_anAfterVideo").checked,
+        active: $("f_anActive").checked,
+        updatedAt: Date.now()
+      }, { merge: true });
+      toast("تنشر ✅", "ok");
+    } catch (e) { toast("فشل: " + e.message, "err"); }
+    finally { anSave.disabled = false; }
+  };
+}
+
+/* ---------------- منشورات المنتدى ---------------- */
+async function renderForum(view) {
+  setCrumb([{ label: "منشورات المنتدى" }]);
+  const card = el("div", "card");
+  card.appendChild(el("h2", null, "📌 منشور جديد"));
+  sheetField(card, "النص", { key: "postContent", type: "textarea", rows: 4 });
+  sheetField(card, "رابط صورة (اختياري)", { key: "postImage", ltr: true });
+  sheetField(card, "رابط فالنص (اختياري)", { key: "postLink", ltr: true });
+  sheetField(card, "نص الرابط", { key: "postLinkLabel" });
+  const pinWrap = el("label", "check");
+  const pinCb = document.createElement("input"); pinCb.type = "checkbox"; pinCb.id = "f_postPinned";
+  pinWrap.appendChild(pinCb); pinWrap.appendChild(el("span", null, "ثبّتو بحال إعلان"));
+  card.appendChild(pinWrap);
+  const postBtn = el("button", "btn gold", "نشر");
+  card.appendChild(postBtn);
+  view.appendChild(card);
+
+  const listCard = el("div", "card");
+  listCard.appendChild(el("h2", null, "📋 آخر المنشورات"));
+  const postsCount = el("div", "muted");
+  listCard.appendChild(postsCount);
+  const listBox = el("div");
+  listCard.appendChild(listBox);
+  view.appendChild(listCard);
+
+  postBtn.onclick = async () => {
+    const content = fieldValue("postContent");
+    if (!content) { toast("كتب نص المنشور", "err"); return; }
+    const user = auth.currentUser;
+    postBtn.disabled = true;
+    try {
+      await db.collection("posts").add({
+        authorUid: user.uid,
+        authorName: user.displayName || "Étudiants en Droit Maroc",
+        authorPhotoUrl: user.photoURL || "",
+        content,
+        imageUrl: fieldValue("postImage"),
+        likesCount: 0, commentsCount: 0, createdAt: Date.now(),
+        category: "إعلان", groupId: "",
+        linkUrl: fieldValue("postLink"), linkLabel: fieldValue("postLinkLabel"),
+        announcement: pinCb.checked
+      });
+      toast("تنشر ✅", "ok");
+      $("f_postContent").value = "";
+      paintPosts();
+    } catch (e) { toast("فشل: " + e.message, "err"); }
+    finally { postBtn.disabled = false; }
+  };
+
+  async function paintPosts() {
+    clear(listBox);
+    listBox.appendChild(el("div", "empty", "جاري التحميل…"));
+    const snap = await db.collection("posts").orderBy("createdAt", "desc").limit(12).get();
+    countReads(snap.size);
+    clear(listBox);
+    if (snap.empty) { postsCount.textContent = "0 منشور"; listBox.appendChild(el("div", "empty", "ما كاين حتى منشور.")); return; }
+    let pinnedN = 0;
+    snap.forEach(d => { if ((d.data() || {}).announcement) pinnedN++; });
+    postsCount.textContent = "آخر " + snap.size + " منشور" + (pinnedN ? " · " + pinnedN + " مثبت" : "");
+    let postIdx = 0;
+    snap.forEach(doc => {
+      const p = doc.data() || {};
+      postIdx++;
+      const r = el("div", "row light");
+      const pnum = el("span", "badge info", String(postIdx));
+      pnum.style.cssText = "flex:none;min-width:26px;text-align:center;font-size:12.5px";
+      r.appendChild(pnum);
+      r.appendChild(el("div", "ring", p.announcement ? "📌" : "📝"));
+      const b = el("div", "body");
+      b.appendChild(el("div", "t1", (p.content || "").split("\n")[0].slice(0, 70) || "بلا نص"));
+      b.appendChild(el("div", "t2", (p.authorName || "—") + " · " + relTime(p.createdAt)));
+      r.appendChild(b);
+      r.appendChild(el("span", "badge " + (p.announcement ? "warn" : "on"), p.announcement ? "مثبت" : "عادي"));
+      const pin = el("button", "btn mini", p.announcement ? "إلغاء التثبيت" : "تثبيت");
+      pin.onclick = async () => {
+        try { await db.collection("posts").doc(doc.id).update({ announcement: !p.announcement }); paintPosts(); }
+        catch (e) { toast("فشل: " + e.message, "err"); }
+      };
+      r.appendChild(pin);
+      const del = el("button", "btn mini danger", "حذف");
+      del.onclick = async () => {
+        if (!confirm("تحذف هاد المنشور؟")) return;
+        try { await db.collection("posts").doc(doc.id).delete(); paintPosts(); }
+        catch (e) { toast("فشل: " + e.message, "err"); }
+      };
+      r.appendChild(del);
+      listBox.appendChild(r);
+    });
+  }
+  paintPosts();
+}
+
+/* ---------------- طلبات الترويج ---------------- */
+const PROMO_STATUS = { "جديد": "warn", "قيد المراجعة": "info", "مقبول": "on", "مرفوض": "off" };
+let promoFilter = "";
+async function renderPromo(view) {
+  setCrumb([{ label: "طلبات الترويج" }]);
+  const tabs = el("div", "btn-row");
+  tabs.style.marginBottom = "12px";
+  [["", "الكل"], ["جديد", "جديد"], ["قيد المراجعة", "قيد المراجعة"], ["مقبول", "مقبول"], ["مرفوض", "مرفوض"]].forEach(([val, label]) => {
+    const b = el("button", "btn" + (promoFilter === val ? " gold" : ""), label);
+    b.onclick = () => { promoFilter = val; go("promo"); };
+    tabs.appendChild(b);
+  });
+  view.appendChild(tabs);
+  const card = el("div", "card");
+  card.appendChild(el("h2", null, "💼 الطلبات"));
+  const promoCount = el("div", "muted");
+  card.appendChild(promoCount);
+  const box = el("div");
+  card.appendChild(box);
+  view.appendChild(card);
+  box.appendChild(el("div", "empty", "جاري التحميل…"));
+  // فلتر بلا orderBy: باش ما نحتاجوش فهرس مركب فـ Firestore (الترتيب كيتدار هنا)
+  const q = promoFilter
+    ? db.collection("promotion_requests").where("status", "==", promoFilter).limit(200)
+    : db.collection("promotion_requests").orderBy("createdAt", "desc").limit(50);
+  const snap = await q.get();
+  countReads(snap.size);
+  clear(box);
+  if (snap.empty) { box.appendChild(el("div", "empty", "ما كاين حتى طلب فهاد الحالة.")); return; }
+  const docs = snap.docs.slice().sort((a, b) => ((b.data().createdAt || 0) - (a.data().createdAt || 0)));
+  promoCount.textContent = docs.length + " طلب" + (promoFilter ? " · الحالة: " + promoFilter : " · كل الحالات");
+  docs.forEach(doc => {
+    const r = doc.data() || {};
+    const status = r.status || "جديد";
+    const item = el("div", "audit-row");
+    item.appendChild(el("div", "ico", "💼"));
+    const body = el("div", "body");
+    const head = el("div");
+    head.appendChild(el("b", null, r.serviceName || "(بلا عنوان)"));
+    const badge = el("span", "badge " + (PROMO_STATUS[status] || "warn"), status);
+    badge.style.marginRight = "8px";
+    head.appendChild(badge);
+    body.appendChild(head);
+    body.appendChild(el("div", null, "من: " + (r.authorName || "—") + " · " + dateStr(r.createdAt)));
+    if (r.description) body.appendChild(el("div", null, r.description));
+    if (r.contact) {
+      const c = String(r.contact).trim();
+      const a = el("a", null, c);
+      a.href = c.indexOf("@") > 0 ? "mailto:" + c : "tel:" + c.replace(/[^\d+]/g, "");
+      body.appendChild(a);
+    }
+    const acts = el("div", "btn-row");
+    ["جديد", "قيد المراجعة", "مقبول", "مرفوض"].forEach(st => {
+      if (st === status) return;
+      const b = el("button", "btn mini", st);
+      b.onclick = async () => {
+        try {
+          await db.collection("promotion_requests").doc(doc.id).update({
+            status: st, updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
+            handledBy: auth.currentUser ? auth.currentUser.uid : ""
+          });
+          go("promo");
+        } catch (e) { toast("فشل: " + e.message, "err"); }
+      };
+      acts.appendChild(b);
+    });
+    const copy = el("button", "btn mini", "نسخ");
+    copy.onclick = () => {
+      const txt = "اسم الخدمة: " + (r.serviceName || "") + "\nالوصف: " + (r.description || "") + "\nالتواصل: " + (r.contact || "");
+      if (navigator.clipboard) navigator.clipboard.writeText(txt).then(() => toast("تنسخ ✅", "ok")).catch(() => toast("ما قدرناش ننسخو", "err"));
+      else toast("النسخ ماشي متوفر فهاد المتصفح", "err");
+    };
+    acts.appendChild(copy);
+    body.appendChild(acts);
+    item.appendChild(body);
+    box.appendChild(item);
+  });
+}
+
+/* ---------------- الإبلاغات ---------------- */
+async function renderReports(view) {
+  setCrumb([{ label: "الإبلاغات" }]);
+  const card = el("div", "card");
+  card.appendChild(el("h2", null, "🚨 الإبلاغات"));
+  const repCount = el("div", "muted");
+  card.appendChild(repCount);
+  const box = el("div");
+  card.appendChild(box);
+  view.appendChild(card);
+  box.appendChild(el("div", "empty", "جاري التحميل…"));
+  const snap = await db.collection("reports").orderBy("createdAt", "desc").limit(100).get();
+  countReads(snap.size);
+  clear(box);
+  if (snap.empty) { repCount.textContent = "0 إبلاغ"; box.appendChild(el("div", "empty", "ما كاين حتى إبلاغ ✅")); return; }
+  const pendN = snap.docs.filter(d => ((d.data() || {}).status || "pending") === "pending").length;
+  repCount.textContent = snap.size + " إبلاغ · " + pendN + " قيد المراجعة" +
+    (snap.size - pendN ? " · " + (snap.size - pendN) + " تمت المراجعة" : "");
+  const labels = { post: "منشور", comment: "تعليق", message: "رسالة", user: "مستخدم" };
+  snap.forEach(doc => {
+    const r = doc.data() || {};
+    const pending = (r.status || "pending") === "pending";
+    const item = el("div", "audit-row");
+    item.appendChild(el("div", "ico", pending ? "🔴" : "✅"));
+    const body = el("div", "body");
+    const head = el("div");
+    head.appendChild(el("b", null, (labels[r.targetType] || r.targetType || "بلاغ") + " — " + (r.reason || "")));
+    const badge = el("span", "badge " + (pending ? "warn" : "on"), pending ? "قيد المراجعة" : "تمت المراجعة");
+    badge.style.marginRight = "8px";
+    head.appendChild(badge);
+    body.appendChild(head);
+    body.appendChild(el("div", null, "المُبلِغ: " + (r.reporterName || "—") + " · صاحب المحتوى: " + (r.targetOwnerName || "—") + " · " + dateStr(r.createdAt)));
+    if (r.extraDetails) body.appendChild(el("div", null, "📝 " + r.extraDetails));
+    const isPrivate = (r.targetPath || "").indexOf("chat_threads/") === 0;
+    if (isPrivate) body.appendChild(el("div", "muted", "رسالة خاصة: ما كتتمسحش من هنا (خصوصية). تقدر توقف المستعمل."));
+    const acts = el("div", "btn-row");
+    if (r.targetPath && !isPrivate) {
+      const b = el("button", "btn mini danger", "مسح المحتوى");
+      b.onclick = async () => {
+        if (!confirm("تمسح هاد المحتوى نهائيا؟")) return;
+        try {
+          await db.doc(r.targetPath).delete();
+          const m = r.targetPath.match(/^posts\/([^/]+)\/comments\/[^/]+$/);
+          if (m) { try { await db.collection("posts").doc(m[1]).update({ commentsCount: firebase.firestore.FieldValue.increment(-1) }); } catch (e) {} }
+          await db.collection("reports").doc(doc.id).update({ status: "reviewed", action: "content_deleted" });
+          toast("تمسح ✅", "ok"); go("reports");
+        } catch (e) { toast("ما قدرناش: " + e.message, "err"); }
+      };
+      acts.appendChild(b);
+    }
+    if (r.targetOwnerUid) {
+      const ban = el("button", "btn mini danger", "إيقاف المستعمل");
+      ban.onclick = async () => {
+        if (!confirm("توقف هاد المستعمل؟ ما غيبقاش يقدر يكتب.")) return;
+        try {
+          await db.collection("users").doc(r.targetOwnerUid).update({ banned: true, bannedAt: Date.now() });
+          await db.collection("reports").doc(doc.id).update({ status: "reviewed", action: "user_banned" });
+          toast("توقف ✅", "ok"); go("reports");
+        } catch (e) { toast("ما قدرناش: " + e.message, "err"); }
+      };
+      acts.appendChild(ban);
+      const unban = el("button", "btn mini", "رفع الإيقاف");
+      unban.onclick = async () => {
+        try { await db.collection("users").doc(r.targetOwnerUid).update({ banned: false }); toast("ترفع ✅", "ok"); }
+        catch (e) { toast("ما قدرناش: " + e.message, "err"); }
+      };
+      acts.appendChild(unban);
+    }
+    if (pending) {
+      const ok = el("button", "btn mini", "تمت المراجعة");
+      ok.onclick = async () => {
+        try { await db.collection("reports").doc(doc.id).update({ status: "reviewed" }); go("reports"); }
+        catch (e) { toast("فشل: " + e.message, "err"); }
+      };
+      acts.appendChild(ok);
+    }
+    const del = el("button", "btn mini danger", "حذف الإبلاغ");
+    del.onclick = async () => {
+      if (!confirm("تحذف الإبلاغ؟")) return;
+      try { await db.collection("reports").doc(doc.id).delete(); go("reports"); }
+      catch (e) { toast("فشل: " + e.message, "err"); }
+    };
+    acts.appendChild(del);
+    body.appendChild(acts);
+    item.appendChild(body);
+    box.appendChild(item);
+  });
+}
+
+/* ---------------- فحص البيانات ---------------- */
+function auditRow(icon, title, detail, items, kind) {
+  const r = el("div", "audit-row");
+  r.appendChild(el("div", "ico", icon));
+  const b = el("div", "body");
+  const t = el("div");
+  t.appendChild(el("b", null, title));
+  if (kind === "ok") t.appendChild(el("span", "badge on", "سليم"));
+  if (kind === "warn") t.appendChild(el("span", "badge warn", "يحتاج نظرة"));
+  if (kind === "err") t.appendChild(el("span", "badge off", "مشكل"));
+  b.appendChild(t);
+  if (detail) b.appendChild(el("div", null, detail));
+  if (items && items.length) b.appendChild(el("div", "items", items.slice(0, 12).join(" · ") + (items.length > 12 ? " … +" + (items.length - 12) : "")));
+  r.appendChild(b);
+  return r;
+}
+
+async function renderAudit(view) {
+  setCrumb([{ label: "فحص البيانات" }]);
+  const intro = el("div", "card");
+  intro.appendChild(el("h2", null, "🩺 فحص البيانات"));
+  intro.appendChild(el("div", "muted", "هاد الفحص كيقرا لائحة المواد والفصول برك (قراية وحدة، مكاشة). فحص الملفات واحد بواحد كيتطلب قراية كل الملفات، وكتختارو نتا."));
+  view.appendChild(intro);
+
+  const box = el("div", "card");
+  box.appendChild(el("h2", null, "البنية"));
+  const body = el("div");
+  box.appendChild(body);
+  view.appendChild(box);
+  body.appendChild(el("div", "empty", "جاري الفحص…"));
+
+  const [subs, chaps, vsubs, vchaps, pages] = await Promise.all([
+    ensureColl("subjects"), ensureColl("chapters"), ensureColl("videoSubjects"), ensureColl("videoChapters"), ensureColl("pages")
+  ]);
+  clear(body);
+
+  const chIds = new Set(chaps.map(c => c.id));
+  const orphans = subs.filter(s => {
+    const sec = subjectSection(s);
+    return (sec === "private" || sec === "public") && (!s.chapterId || !chIds.has(s.chapterId));
+  });
+  body.appendChild(orphans.length
+    ? auditRow("⚠️", "مواد بلا فصل صالح (" + orphans.length + ")", "هاد المواد ما كيبانوش فالتطبيق حيت الفصل ديالهم ما كاينش. صلحهم من «تعديل المادة».", orphans.map(s => s.name), "err")
+    : auditRow("✅", "كل مادة عندها فصل صالح", "ما كاين حتى مادة معلقة.", null, "ok"));
+
+  const inactiveCh = chaps.filter(c => c.active === false);
+  const subsInInactive = subs.filter(s => inactiveCh.some(c => c.id === s.chapterId));
+  body.appendChild(subsInInactive.length
+    ? auditRow("⏸️", "مواد تحت فصل معطل (" + subsInInactive.length + ")", "الفصل معطل، وهاد المواد مخبية معاه فالتطبيق.", subsInInactive.map(s => s.name), "warn")
+    : auditRow("✅", "ما كاين حتى فصل معطل فيه مواد", null, null, "ok"));
+
+  const emptyCh = chaps.filter(c => !subs.some(s => s.chapterId === c.id));
+  body.appendChild(emptyCh.length
+    ? auditRow("📭", "فصول بلا مواد (" + emptyCh.length + ")", "كيبانو فالتطبيق خاويين.", emptyCh.map(c => (c.section === "private" ? "خاص" : "عام") + " · " + c.name), "warn")
+    : auditRow("✅", "كل فصل فيه مواد", null, null, "ok"));
+
+  const dup = [];
+  const byKey = {};
+  subs.forEach(s => {
+    const k = (s.chapterId || "") + "|" + (s.name || "").trim();
+    if (byKey[k]) dup.push(s.name + " (فنفس الفصل)"); else byKey[k] = 1;
+  });
+  body.appendChild(dup.length
+    ? auditRow("👯", "سميات مكررة فنفس الفصل (" + dup.length + ")", "يمكن تكون مادة مضافة جوج مرات.", dup, "warn")
+    : auditRow("✅", "ما كاين حتى تكرار فنفس الفصل", "التكرار بين قسامين مختلفين عادي.", null, "ok"));
+
+  const badVs = vsubs.filter(s => !(vchaps || []).some(c => c.id === s.chapterId));
+  body.appendChild(badVs.length
+    ? auditRow("⚠️", "مواد فيديو بلا فصل (" + badVs.length + ")", "ما كيبانوش فالتطبيق.", badVs.map(s => s.name), "err")
+    : auditRow("✅", "كل مواد الفيديو عندهم فصل", null, null, "ok"));
+
+  const emptyPages = pages.filter(p => p.type !== "link" && !(p.content || "").trim());
+  body.appendChild(emptyPages.length
+    ? auditRow("📄", "صفحات بلا محتوى (" + emptyPages.length + ")", null, emptyPages.map(p => p.title), "warn")
+    : auditRow("✅", "كل الصفحات عندهم محتوى", null, null, "ok"));
+
+  /* ---- فحص الملفات: بطلب صريح حيت كيقرا الكتالوج ---- */
+  const filesCard = el("div", "card");
+  filesCard.appendChild(el("h2", null, "📄 فحص الملفات"));
+  const filesBody = el("div");
+  filesCard.appendChild(filesBody);
+  const runBtn = el("button", "btn gold", "فحص كل الملفات");
+  filesCard.appendChild(runBtn);
+  filesCard.appendChild(el("div", "muted", "هاد الفحص كيقرا الملفات ديال كل مادة (تقريبا " + (subs.length * 10) + " قراية). ما كيتدارش وحدو."));
+  view.appendChild(filesCard);
+  runBtn.onclick = async () => {
+    if (!confirm("غادي نقراو كل ملفات " + subs.length + " مادة. هادشي كيتحسب فكوطا Firestore. نكمل؟")) return;
+    runBtn.disabled = true;
+    filesBody.textContent = "";
+    filesBody.appendChild(el("div", "empty", "جاري فحص الملفات…"));
+    const zero = [], noHttps = [], notPdf = [], hiddenList = [];
+    let total = 0;
+    for (const s of subs) {
+      let list;
+      try { list = await loadPdfs(s.id, true); } catch (e) { continue; }
+      total += list.length;
+      list.forEach(p => {
+        if (!(Number(p.fileSizeKb) > 0)) zero.push(s.name + " › " + (p.title || "بلا عنوان"));
+        if (!safeUrl(p.storageUrl)) noHttps.push(s.name + " › " + (p.title || "بلا عنوان"));
+        if (!p.linkOnly && !/\.pdf(\?|#|$)/i.test(p.storageUrl || "")) notPdf.push(s.name + " › " + (p.title || "بلا عنوان"));
+        if (p.hidden === true) hiddenList.push(s.name + " › " + (p.title || "بلا عنوان"));
+      });
+    }
+    clear(filesBody);
+    filesBody.appendChild(auditRow("📚", "مجموع الملفات: " + total, "تقراو " + total + " ملف.", null, "ok"));
+    filesBody.appendChild(auditRow(zero.length ? "📉" : "✅", "ملفات بحجم 0 (" + zero.length + ")",
+      "الحجم 0 كيبان «حجم غير معروف» فالتطبيق.", zero, zero.length ? "warn" : "ok"));
+    filesBody.appendChild(auditRow(noHttps.length ? "🔓" : "✅", "روابط ماشي https (" + noHttps.length + ")",
+      "الروابط خاصها تكون https باش تتحل.", noHttps, noHttps.length ? "err" : "ok"));
+    filesBody.appendChild(auditRow(notPdf.length ? "🧾" : "✅", "ملفات ماشي PDF وماشي روابط خارجية (" + notPdf.length + ")",
+      "هادي غالبا كتعطي «تعذر فتح الملف».", notPdf, notPdf.length ? "err" : "ok"));
+    filesBody.appendChild(auditRow("🙈", "ملفات مخبية (" + hiddenList.length + ")",
+      "باقيين فالداتا وما كيبانوش للطلبة.", hiddenList, "warn"));
+    runBtn.disabled = false;
+  };
+
+  /* ---- ملاحظات على قواعد الأمان (خارج اللوحة) ---- */
+  const rules = el("div", "card");
+  rules.appendChild(el("h2", null, "🔐 ملاحظات على قواعد الأمان"));
+  rules.appendChild(el("div", "muted", "هادو ما كيتصلحوش من اللوحة: خاصهم تعديل فـ Firebase Console / نشر القواعد."));
+  rules.appendChild(auditRow("✅", "forum_groups: كل واحد كيبدل غير راسو",
+    "قاعدة التحديث ولات: المنشئ وأدمينات المجموعة وأدمين التطبيق كيقدرو يبدلو كلشي (طريقة الانضمام، القبول والرفض)، وأي حساب مسجل كيقدر غير يزيد/يحيد راسو فـ memberUids (انضمام/خروج) ولا فـ pendingUids (طلب/سحب الطلب). ما بقاش ممكن يمس أعضاء آخرين.",
+    ["firestore.rules · match /forum_groups/{groupId} · allow update"], "ok"));
+  rules.appendChild(auditRow("🟠", "chat_threads: أي مستخدم يقدر يصنع محادثة مع أي واحد",
+    "قاعدة الإنشاء كتطلب غير أن المستخدم يكون من المشاركين، ما كتمنعش أنه يضيف أي واحد آخر ويحط نص «آخر رسالة» كيفما بغا. يمكن سبام ولا محادثات كذبية فلوائح الناس.",
+    ["firestore.rules · match /chat_threads/{threadId} · allow create"], "warn"));
+  rules.appendChild(auditRow("🟠", "storage: الرفع مقفول (REPLACE_WITH_YOUR_UID)",
+    "فـ storage.rules مازال مكتوب REPLACE_WITH_YOUR_UID، يعني أي رفع ما كيدوز. الصور فالتطبيق كلها على i.ibb.co (عبر الـ Worker)، ماشي Storage. اللوحة كتجرب الـ Worker أولا ومن بعد Storage، وإلا فشلو بجوج كتطلب منك رابط.",
+    ["storage.rules · allow write: if request.auth.uid == \"REPLACE_WITH_YOUR_UID\""], "warn"));
+  view.appendChild(rules);
+}
+
+/* ---------------- المجموعات: طريقة الانضمام + طلبات الانضمام ---------------- */
+/** طريقة الانضمام الفعلية: الخانة الجديدة، وإلا المجموعة القديمة (خاصة = بموافقة). */
+function joinModeOf(g) {
+  if (g.joinMode === "manual" || g.joinMode === "auto") return g.joinMode;
+  return g.isPrivate ? "manual" : "auto";
+}
+
+async function renderGroups(view) {
+  setCrumb([{ label: "المجموعات" }]);
+  const card = el("div", "card");
+  card.appendChild(el("h2", null, "👥 المجموعات"));
+  card.appendChild(el("div", "muted",
+    "كل مجموعة كتبان للطلبة فالتطبيق. من هنا كتختار واش الطالب كيدخل مباشرة ولا كيصيفط طلب ونتا كتقبل."));
+  const summary = el("div", "muted");
+  card.appendChild(summary);
+  const box = el("div");
+  card.appendChild(box);
+  view.appendChild(card);
+  box.appendChild(el("div", "empty", "جاري التحميل…"));
+
+  let snap;
+  try {
+    snap = await db.collection("forum_groups").orderBy("createdAt", "desc").limit(200).get();
+  } catch (e) {
+    clear(box);
+    box.appendChild(el("div", "notice err", "تعذر تحميل المجموعات: " + (e.message || e.code || "")));
+    return;
+  }
+  countReads(snap.size);
+  clear(box);
+  if (snap.empty) {
+    summary.textContent = "0 مجموعة";
+    box.appendChild(el("div", "empty", "ما كاين حتى مجموعة دابا"));
+    return;
+  }
+  const groups = snap.docs.map(d => Object.assign({ __id: d.id }, d.data() || {}));
+  const pendingTotal = groups.reduce((n, g) => n + ((g.pendingUids || []).length), 0);
+  summary.textContent = groups.length + " مجموعة · " + pendingTotal + " طلب انضمام فالانتظار";
+  const badge = $("badgeGroups");
+  if (badge) {
+    badge.textContent = pendingTotal > 99 ? "99+" : String(pendingTotal);
+    badge.classList.toggle("zero", pendingTotal === 0);
+  }
+
+  async function setMode(group, manual) {
+    try {
+      await db.collection("forum_groups").doc(group.__id).update({ joinMode: manual ? "manual" : "auto" });
+      toast(manual ? "ولات بموافقة الأدمين ✅" : "ولات انضمام تلقائي ✅", "ok");
+      go("groups");
+    } catch (e) { toast("ما قدرناش: " + (e.message || e.code || ""), "err"); }
+  }
+
+  async function answer(g, uid, approve) {
+    try {
+      if (approve) {
+        await db.collection("forum_groups").doc(g.__id).update({
+          memberUids: firebase.firestore.FieldValue.arrayUnion(uid),
+          pendingUids: firebase.firestore.FieldValue.arrayRemove(uid)
+        });
+        toast("تقبل العضو ✅", "ok");
+      } else {
+        await db.collection("forum_groups").doc(g.__id).update({
+          pendingUids: firebase.firestore.FieldValue.arrayRemove(uid)
+        });
+        toast("ترفض الطلب", "ok");
+      }
+      go("groups");
+    } catch (e) { toast("ما قدرناش: " + (e.message || e.code || ""), "err"); }
+  }
+
+  groups.forEach(g => {
+    const manual = joinModeOf(g) === "manual";
+    const item = el("div", "audit-row");
+    item.appendChild(el("div", "ico", manual ? "🔒" : "🔓"));
+    const body = el("div", "body");
+
+    const head = el("div");
+    head.appendChild(el("b", null, g.name || "مجموعة بلا اسم"));
+    const modeBadge = el("span", "badge " + (manual ? "warn" : "on"), manual ? "بموافقة الأدمين" : "انضمام تلقائي");
+    modeBadge.style.marginRight = "8px";
+    head.appendChild(modeBadge);
+    if (g.hidden === true) {
+      const hidBadge = el("span", "badge warn", "مخفية");
+      hidBadge.style.marginRight = "8px";
+      head.appendChild(hidBadge);
+    }
+    body.appendChild(head);
+
+    const members = (g.memberUids || []).length;
+    const pend = (g.pendingUids || []).length;
+    body.appendChild(el("div", null,
+      members + " عضو · " + pend + " طلب" + (g.creatorName ? " · المنشئ: " + g.creatorName : "")));
+    if (g.description) body.appendChild(el("div", "muted", g.description));
+
+    const acts = el("div", "btn-row");
+    const autoBtn = el("button", "btn mini" + (manual ? "" : " gold"), "انضمام تلقائي");
+    autoBtn.disabled = !manual;
+    autoBtn.onclick = () => setMode(g, false);
+    acts.appendChild(autoBtn);
+    const manBtn = el("button", "btn mini" + (manual ? " gold" : ""), "بموافقة الأدمين");
+    manBtn.disabled = manual;
+    manBtn.onclick = () => setMode(g, true);
+    acts.appendChild(manBtn);
+    // إخفاء من اللائحة: للمجموعات اللي ما بغاهاش تبان للطلبة (كتبان غير للأعضاء)
+    const hidden = g.hidden === true;
+    const hideBtn = el("button", "btn mini" + (hidden ? " gold" : ""), hidden ? "مخفية من اللائحة" : "إخفاء من اللائحة");
+    hideBtn.onclick = async () => {
+      try {
+        await db.collection("forum_groups").doc(g.__id).update({ hidden: !hidden });
+        toast(hidden ? "ولات باينة ✅" : "تخبّات ✅", "ok");
+        go("groups");
+      } catch (e) { toast("ما قدرناش: " + (e.message || e.code || ""), "err"); }
+    };
+    acts.appendChild(hideBtn);
+    body.appendChild(acts);
+
+    if (pend) {
+      const requestsBox = el("div");
+      const showBtn = el("button", "btn mini", "شوف الطلبات (" + pend + ")");
+      showBtn.onclick = async () => {
+        showBtn.disabled = true;
+        clear(requestsBox);
+        requestsBox.appendChild(el("div", "muted", "جاري تحميل الأسماء…"));
+        try {
+          const rows = [];
+          for (const uid of (g.pendingUids || [])) {
+            let name = uid, photo = "";
+            try {
+              const d = await db.collection("users").doc(uid).get();
+              countOne();
+              if (d.exists) { const u = d.data() || {}; name = u.name || u.displayName || uid; photo = u.photoUrl || ""; }
+            } catch (e) {}
+            const row = el("div", "row light");
+            const ring = el("div", "ring", (name || "?").slice(0, 2));
+            if (photo) ring.style.backgroundImage = "url('" + photo + "')";
+            row.appendChild(ring);
+            const rb = el("div", "body");
+            rb.appendChild(el("div", "t1", name));
+            row.appendChild(rb);
+            const ok = el("button", "btn mini", "قبول");
+            ok.onclick = () => answer(g, uid, true);
+            row.appendChild(ok);
+            const no = el("button", "btn mini danger", "رفض");
+            no.onclick = () => answer(g, uid, false);
+            row.appendChild(no);
+            rows.push(row);
+          }
+          clear(requestsBox);
+          rows.forEach(r => requestsBox.appendChild(r));
+          if (!rows.length) requestsBox.appendChild(el("div", "muted", "ما كاين حتى طلب"));
+        } catch (e) {
+          clear(requestsBox);
+          requestsBox.appendChild(el("div", "notice err", "تعذر تحميل الطلبات: " + (e.message || e.code || "")));
+        }
+        showBtn.disabled = false;
+      };
+      body.appendChild(showBtn);
+      body.appendChild(requestsBox);
+    }
+
+    item.appendChild(body);
+    box.appendChild(item);
+  });
+}
+
+/* ---------------- المستخدمون ---------------- */
+async function renderUsers(view) {
+  setCrumb([{ label: "المستخدمون" }]);
+  const card = el("div", "card");
+  card.appendChild(el("h2", null, "👥 المستخدمون"));
+  const kpis = el("div", "grid kpis");
+  card.appendChild(kpis);
+  const kpi = (lbl) => {
+    const k = el("div", "kpi");
+    k.appendChild(el("div", "lbl", lbl));
+    const v = el("div", "val", "…");
+    k.appendChild(v);
+    kpis.appendChild(k);
+    return v;
+  };
+  const kTotal = kpi("المستخدمون");
+  const kOnline = kpi("متصل الآن");
+  const kSeen = kpi("فيهم آخر ظهور");
+  const kEmail = kpi("عندهم إيميل مسجل");
+  const kBanned = kpi("موقوفون");
+  const note = el("div", "muted", "«متصل الآن» و«آخر ظهور» كيجيو من presence/{uid}: التطبيق كيحدثهم كل 30 ثانية مادام محلول، و«متصل» كتعني آخر تحديث أقل من دقيقتين. اللي كيخبي الحضور من «حسابي» كيبان «الحضور مخفي». ما كاين حتى تحديث فـ الخلفية: غير ملي كتضغط «تحديث».");
+  note.style.fontSize = "12px";
+  card.appendChild(note);
+
+  const search = el("div", "searchbar");
+  const inp = document.createElement("input");
+  inp.type = "text";
+  inp.placeholder = "قلب بالسمية ولا الإيميل…";
+  search.appendChild(inp);
+  card.appendChild(search);
+
+  const listBox = el("div");
+  card.appendChild(listBox);
+  const moreBox = el("div");
+  card.appendChild(moreBox);
+  view.appendChild(card);
+  listBox.appendChild(el("div", "empty", "جاري التحميل…"));
+
+  let all = [], shown = 50, q = "";
+  try {
+    const snap = await db.collection("users").get();
+    countReads(snap.size);
+    snap.forEach(d => { const o = d.data() || {}; o._id = d.id; all.push(o); });
+  } catch (e) {
+    clear(listBox);
+    listBox.appendChild(el("div", "empty", "ما قدرناش نقراو المستخدمين: " + (e.message || e.code || "")));
+    kTotal.textContent = "—";
+    return;
+  }
+
+  /* الحضور: غير على السطور اللي كتبان (50)، ومحفوظ فالميموري باش ما نعاودوش نقراوه.
+     العدادات كتجي من عدّادين مفلترين، ماشي من قراية كل وثائق presence. */
+  const presCache = new Map();
+  async function loadPresence(list) {
+    const todo = list.filter(u => !presCache.has(u._id));
+    if (!todo.length) return;
+    const got = await Promise.all(todo.map(u => db.collection("presence").doc(u._id).get().catch(() => null)));
+    got.forEach((snap, i) => {
+      const id = todo[i]._id;
+      if (!snap || !snap.exists) { presCache.set(id, null); return; }
+      const o = snap.data() || {};
+      presCache.set(id, { online: o.isOnline === true, lastSeen: Number(o.lastSeen || 0) });
+    });
+    countReads(got.length);
+  }
+
+  all.sort((a, b) => (Number(b.lastSeen || 0) - Number(a.lastSeen || 0)) ||
+    String(a.name || "").localeCompare(String(b.name || ""), "ar"));
+
+  const withEmail = all.filter(u => u.email && String(u.email).trim()).length;
+  const refreshKpis = () => {
+    kTotal.textContent = String(all.length);
+    kEmail.textContent = String(withEmail);
+    kBanned.textContent = String(all.filter(u => u.banned === true).length);
+  };
+  refreshKpis();
+  /* جوج عدّادات مفلترين. إلا فشلو (كوطا aggregation مثلا)، كنرجعو لقراية وحدة لكل presence. */
+  Promise.all([
+    countWhere("presence", "isOnline", "EQUAL", { booleanValue: true }),
+    countWhere("presence", "lastSeen", "GREATER_THAN", { integerValue: "0" })
+  ]).then(async (r) => {
+    if (r[0] !== null && r[1] !== null) {
+      kOnline.textContent = String(r[0]);
+      kSeen.textContent = String(r[1]);
+      return;
+    }
+    try {
+      const ps = await db.collection("presence").get();
+      countReads(ps.size);
+      let on = 0, seen = 0;
+      ps.forEach(d => { const v = d.data() || {}; if (v.isOnline === true) on++; if (Number(v.lastSeen || 0) > 0) seen++; });
+      kOnline.textContent = String(on);
+      kSeen.textContent = String(seen);
+    } catch (e) { kOnline.textContent = "—"; kSeen.textContent = "—"; }
+  });
+
+  function paintPresence(u, line) {
+    if (!presCache.has(u._id)) return;
+    const p = presCache.get(u._id);
+    if (!p) { line.textContent = "الحضور: بلا تسجيل"; line.style.color = ""; line.style.fontWeight = ""; return; }
+    if (p.online && p.lastSeen > 0) {
+      line.textContent = "🟢 متصل الآن"; line.style.color = "#177A46"; line.style.fontWeight = "bold";
+    } else if (p.lastSeen > 0) {
+      line.textContent = "آخر ظهور: " + dateStr(p.lastSeen); line.style.color = ""; line.style.fontWeight = "";
+    } else {
+      line.textContent = "الحضور مخفي"; line.style.color = ""; line.style.fontWeight = "";
+    }
+  }
+
+  inp.oninput = () => { q = inp.value.trim().toLowerCase(); shown = 50; renderList(); };
+
+  function renderList() {
+    clear(listBox); clear(moreBox);
+    const list = q ? all.filter(u => (String(u.name || "") + " " + String(u.email || "")).toLowerCase().indexOf(q) >= 0) : all;
+    if (!list.length) { listBox.appendChild(el("div", "empty", "ما كاين حتى مستخدم بهاد البحث.")); return; }
+    const slice = list.slice(0, shown);
+    slice.forEach(u => {
+      const item = el("div", "audit-row");
+      if (u.photoUrl) {
+        const img = document.createElement("img");
+        img.src = u.photoUrl; img.alt = "";
+        img.style.cssText = "width:34px;height:34px;border-radius:50%;object-fit:cover;flex:none;background:#EEF2FA";
+        item.appendChild(img);
+      } else {
+        item.appendChild(el("div", "ico", (String(u.name || "?").trim().charAt(0) || "?")));
+      }
+      const body = el("div", "body");
+      const head = el("div");
+      head.appendChild(el("b", null, u.name || "(بلا سمية)"));
+      if (u.banned === true) {
+        const b = el("span", "badge warn", "موقوف");
+        b.style.marginRight = "8px";
+        head.appendChild(b);
+      }
+      body.appendChild(head);
+      const bits = [];
+      if (u.university) bits.push(u.university);
+      if (u.level) bits.push(u.level);
+      if (bits.length) body.appendChild(el("div", "items", bits.join(" · ")));
+      if (u.email && String(u.email).trim()) body.appendChild(el("div", "items", u.email));
+      const pLine = el("div", "items", "الحضور: …");
+      pLine.setAttribute("data-pres", u._id);
+      body.appendChild(pLine);
+      paintPresence(u, pLine);
+      item.appendChild(body);
+      const acts = el("div", "btn-row");
+      const btn = el("button", "btn mini" + (u.banned === true ? "" : " danger"), u.banned === true ? "رفع الإيقاف" : "إيقاف");
+      btn.onclick = async () => {
+        if (u.banned !== true && !confirm("توقف " + (u.name || "هاد المستخدم") + "؟ ما غيبقاش يقدر يكتب فالمنتدى ولا يصيفط رسائل.")) return;
+        btn.disabled = true;
+        try {
+          if (u.banned === true) await db.collection("users").doc(u._id).update({ banned: false });
+          else await db.collection("users").doc(u._id).update({ banned: true, bannedAt: Date.now() });
+          u.banned = u.banned !== true;
+          toast(u.banned ? "توقف ✅" : "ترفع الإيقاف ✅", "ok");
+          refreshKpis();
+          renderList();
+        } catch (e) { toast("ما قدرناش: " + (e.message || e.code || ""), "err"); btn.disabled = false; }
+      };
+      acts.appendChild(btn);
+      item.appendChild(acts);
+      listBox.appendChild(item);
+    });
+    const need = slice.filter(u => !presCache.has(u._id));
+    if (need.length) {
+      loadPresence(need).then(() => {
+        listBox.querySelectorAll("[data-pres]").forEach(n => {
+          const u = all.find(x => x._id === n.getAttribute("data-pres"));
+          if (u) paintPresence(u, n);
+        });
+      });
+    }
+    if (list.length > slice.length) {
+      const more = el("button", "btn mini", "عرض المزيد (" + (list.length - slice.length) + ")");
+      more.onclick = () => { shown += 50; renderList(); };
+      moreBox.appendChild(more);
+    }
+  }
+  renderList();
+}
+
+/* ---------------- التشغيل ---------------- */
+const RENDER = {
+  dashboard: renderDashboard, content: renderContent, videos: renderVideos, pages: renderPages,
+  ui: renderUi, notify: renderNotify, users: renderUsers, forum: renderForum, groups: renderGroups, promo: renderPromo, reports: renderReports, audit: renderAudit,
+  account: renderAccount
+};
+
+function boot() {
+  document.querySelectorAll(".nav-item").forEach(n => {
+    n.onclick = () => go(n.dataset.route);
+  });
+  navBind();
+  $("menuBtn").onclick = () => {
+    $("sidebar").classList.add("open");
+    $("overlay").classList.add("open");
+  };
+  $("overlay").onclick = () => {
+    $("sidebar").classList.remove("open");
+    $("overlay").classList.remove("open");
+  };
+  $("sheetClose").onclick = closeSheet;
+  $("sheetSave").onclick = sheetSubmit;
+  $("modal").addEventListener("click", e => { if (e.target.id === "modal") closeSheet(); });
+  $("refreshBtn").onclick = () => { dropCache(); toast("تحدثت المكاش…", "ok"); go(state.route); };
+  $("logoutBtn").onclick = () => auth.signOut();
+  const fromHash = (location.hash || "").replace("#", "");
+  go(ROUTES.indexOf(fromHash) >= 0 ? fromHash : "dashboard");
+}
+
+function doLogin() {
+  const email = $("loginEmail").value.trim();
+  const pass = $("loginPassword").value;
+  const err = $("loginError");
+  err.textContent = "";
+  if (!email || !pass) { err.textContent = "عمر الإيميل وكلمة السر."; return; }
+  $("loginBtn").disabled = true;
+  auth.signInWithEmailAndPassword(email, pass).catch(e => {
+    err.textContent = "ما قدرناش ندخلو: " + (e.code === "auth/wrong-password" ? "كلمة السر غالطة" : e.message);
+  }).finally(() => { $("loginBtn").disabled = false; });
+}
+
+/* ربط زر الدخول هنا، ماشي فـ boot(): boot كتخدم غير من بعد ما يدخل الأدمن،
+   وهادشي كان كيخلي زر «تسجيل الدخول» ميت على شاشة الدخول. */
+$("loginBtn").onclick = doLogin;
+$("loginPassword").addEventListener("keydown", e => { if (e.key === "Enter") doLogin(); });
+
+function doReset() {
+  const msg = $("resetMsg");
+  const email = ($("loginEmail").value || "").trim();
+  msg.style.color = "#6B7280";
+  if (!email) {
+    msg.style.color = "#B83232";
+    msg.textContent = "كتب الإيميل ديالك فوق، ومن بعد صيفط الرابط.";
+    $("loginEmail").focus();
+    return;
+  }
+  msg.textContent = "جاري الإرسال…";
+  $("resetBtn").disabled = true;
+  auth.sendPasswordResetEmail(email).then(() => {
+    msg.style.color = "#177A46";
+    msg.textContent = "صيفطنا رابط لـ " + email + ". حلّ الإيميل ديالك (وحتى السبام) وحدد كلمة السر، ومن بعد رجع هنا ودخل بالإيميل وكلمة السر الجديدة.";
+  }).catch(e => {
+    msg.style.color = "#B83232";
+    msg.textContent = "ما قدرناش نرسلو الرابط: " + (e.message || e.code || "");
+  }).finally(() => { $("resetBtn").disabled = false; });
+}
+$("resetBtn").onclick = doReset;
+
+auth.onAuthStateChanged(user => {
+  if (isAdminUser(user)) {
+    $("loginScreen").classList.add("hidden");
+    $("app").classList.remove("hidden");
+    restoreCache();
+    boot();
+  } else if (user) {
+    alert("هاد الحساب ماشي أدمن.\nاللوحة كتبقى مسدودة حتى تدخل بالحساب المسموح.");
+    auth.signOut();
+  } else {
+    $("app").classList.add("hidden");
+    $("loginScreen").classList.remove("hidden");
+  }
+});
+</script>
+</body>
+</html>

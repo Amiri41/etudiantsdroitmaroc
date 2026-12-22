@@ -43,6 +43,8 @@ class PageAdapter(
         b.tvPageSubtitle.visibility = if (page.subtitle.isBlank()) View.GONE else View.VISIBLE
         b.ivPageIcon.setImageResource(iconFor(page.title))
         b.ivPageIcon.setBackgroundResource(bgs[position % bgs.size])
+        // الخط الرقيق بين السطور، وما كاينش واحد تحت آخر سطر
+        b.vDivider.visibility = if (position == itemCount - 1) View.GONE else View.VISIBLE
         b.root.setOnClickListener { onClick(page) }
     }
 

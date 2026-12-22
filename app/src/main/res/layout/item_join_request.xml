@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- سطر طلب انضمام فإعدادات المجموعة: الاسم + زر قبول + زر رفض -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layoutDirection="rtl"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:paddingStart="4dp"
+    android:paddingTop="9dp"
+    android:paddingEnd="4dp"
+    android:paddingBottom="9dp">
+
+    <de.hdodenhof.circleimageview.CircleImageView
+        android:id="@+id/ivRequesterPhoto"
+        android:layout_width="38dp"
+        android:layout_height="38dp"
+        android:src="@drawable/ic_profile"
+        app:civ_border_width="1dp"
+        app:civ_border_color="@color/divider" />
+
+    <TextView
+        android:id="@+id/tvRequesterName"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="9dp"
+        android:layout_weight="1"
+        android:ellipsize="end"
+        android:maxLines="1"
+        android:textColor="@color/text_primary"
+        android:textSize="13sp"
+        android:textStyle="bold" />
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/btnReject"
+        style="@style/Widget.Material3.Button.TextButton"
+        android:layout_width="wrap_content"
+        android:layout_height="36dp"
+        android:minWidth="0dp"
+        android:paddingStart="10dp"
+        android:paddingEnd="10dp"
+        android:text="@string/group_pending_reject"
+        android:textAllCaps="false"
+        android:textColor="@color/red_accent"
+        android:textSize="12sp"
+        app:backgroundTint="@android:color/transparent" />
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/btnApprove"
+        android:layout_width="wrap_content"
+        android:layout_height="36dp"
+        android:layout_marginStart="6dp"
+        android:minWidth="0dp"
+        android:paddingStart="14dp"
+        android:paddingEnd="14dp"
+        android:text="@string/group_pending_approve"
+        android:textAllCaps="false"
+        android:textColor="@color/navy_dark"
+        android:textSize="12sp"
+        android:textStyle="bold"
+        app:backgroundTint="@color/gold_brand"
+        app:cornerRadius="10dp" />
+</LinearLayout>

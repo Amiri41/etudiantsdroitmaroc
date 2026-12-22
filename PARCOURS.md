@@ -55,3 +55,16 @@ subjects/{id}
 - Droit public S5 (DPUB-F): الجدول ما فيهش سمية المسلك، غير المواد: Politiques publiques · Théorie des organisations internationales · Action parlementaire · Droit international économique · Sociologie politique · Techniques de Communication · Langues étrangères: Anglais.
 
 ملاحظة: ما زدناش مسالك فرنسية حيت التطبيق عربي والسمية ديال مسلك القانون العام بالفرنسية ما كايناش فالجداول.
+
+## الفيديوهات (S5/S6) — نفس التقسمية
+
+شجرة الفيديوهات مستقلة فـ Firestore (`videoChapters` / `videoSubjects`)، ولكن المسالك
+هي هي اللي فـ `parcours` (مرتبطة بفصل الـ PDF). علاش:
+
+- `videoSubjects/{id}` زاد فيها الحقل `parcoursIds` (نفس معنى `subjects.parcoursIds`).
+- التطبيق كيطابق فصل الفيديو مع فصل الـ PDF بـ **نفس القسم ونفس `orderIndex`**
+  (S5 = الفصل 5)، ومن بعد كيجيب مسالك داك الفصل من فهرس المكتبة (ولا Firestore إلا
+  ماكانش الفهرس)، ويعرض: المسالك ← مواد الفيديو ديال المسلك ← «وحدات أخرى».
+- الفصل اللي ما فيه حتى مسلك (S1..S4) كيبان كيفما كان: مواد الفيديو مباشرة.
+- لوحة الأدمن: نموذج مادة الفيديو فيه نفس خانات اختيار المسالك، وحذف مسلك كيحيّد
+  الربط من المواد ومن مواد الفيديو.

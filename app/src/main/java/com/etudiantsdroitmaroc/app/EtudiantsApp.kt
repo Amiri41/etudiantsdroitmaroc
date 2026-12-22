@@ -72,33 +72,17 @@ class EtudiantsApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        // لائحة الكلمات الممنوعة: كتتحدث من Firebase Remote Config بلا ما نطلعو نسخة جديدة
+        com.etudiantsdroitmaroc.app.utils.BadWordFilter.syncRemote(this)
         getSharedPreferences("ad_prefs", MODE_PRIVATE).let {
             it.edit().putInt("session_count", it.getInt("session_count", 0) + 1).apply()
         }
-        // إعدادات الإعلانات من لوحة الأدمين (قراءة فقط، إلا فشلات كنبقاو بالقيم القديمة)
-        try {
-            com.google.firebase.firestore.FirebaseFirestore.getInstance()
-                .collection("app_config").document("ads").get()
-                .addOnSuccessListener { d ->
-                    if (d != null && d.exists()) {
-                        val e = getSharedPreferences("ad_prefs", MODE_PRIVATE).edit()
-                        d.getLong("gapMinutes")?.let { e.putInt("gap_min", it.toInt()) }
-                        d.getLong("everyN")?.let { e.putInt("every_n", it.toInt()) }
-                        d.getLong("skipSessions")?.let { e.putInt("skip_sessions", it.toInt()) }
-                        d.getBoolean("interstitialEnabled")?.let { e.putBoolean("interstitial_on", it) }
-                        // البانر: مفتاح عام + مفتاح لكل شاشة
-                        d.getBoolean("bannerEnabled")?.let { e.putBoolean("banner_on", it) }
-                        d.getBoolean("bannerHome")?.let { e.putBoolean("banner_home", it) }
-                        d.getBoolean("bannerFiles")?.let { e.putBoolean("banner_files", it) }
-                        d.getBoolean("bannerForum")?.let { e.putBoolean("banner_forum", it) }
-                        d.getBoolean("bannerAccount")?.let { e.putBoolean("banner_account", it) }
-                        // الإعلان المكافأة: مفتاح + شحال من تحميل
-                        d.getBoolean("rewardedEnabled")?.let { e.putBoolean("rewarded_on", it) }
-                        d.getLong("rewardedAfterDownloads")?.let { e.putInt("rewarded_after", it.toInt().coerceIn(0, 50)) }
-                        e.apply()
-                    }
-                }
-        } catch (_: Exception) {}
+        // كابح القراءات: وقت آخر قراية كيتسجل فالهاتف باش يبقى شاد حتى بعد ما يتسد التطبيق
+        com.etudiantsdroitmaroc.app.utils.ReadThrottle.init(this)
+        com.etudiantsdroitmaroc.app.utils.DailyRefresh.init(this)
+
+        // إعدادات الإعلانات والإعلانات المخصصة من لوحة الأدمين (قراية وحدة، والباقي من الكاش)
+        com.etudiantsdroitmaroc.app.utils.AdsConfig.syncFromServer(this)
         registerActivityLifecycleCallbacks(com.etudiantsdroitmaroc.app.utils.EdgeToEdgeHelper)
         com.etudiantsdroitmaroc.app.utils.NetworkStatus.init(this)
 
@@ -166,7 +150,8 @@ class EtudiantsApp : Application() {
         } catch (_: Exception) {
         }
 
-        // AdMob: ما كيبداش هنا. ConsentManager.gather (فـ SplashActivity) كيبدا الإعلانات بعد الموافقة.
+        // AdMob: ما كيبداش هنا. ConsentManager.gatherOnce (فـ MainActivity، من بعد الدخول)
+        // كيجمع الموافقة وكيبدا الإعلانات، والـsplash ما بقاش كيتسنى الموافقة.
 
         // تتبع حالة "متصل الآن" بدقة (كيتحدث ملي التطبيق يبان/يخبى، مع نبضة كل 30 ثانية)
         com.etudiantsdroitmaroc.app.utils.PresenceManager.init(this)
@@ -175,8 +160,6 @@ class EtudiantsApp : Application() {
 
         // إعلان كل 8 دقايق مادام المستخدم نشيط فالتطبيق (بلا ما يبان مباشرة عند الفتح)
         com.etudiantsdroitmaroc.app.utils.PeriodicAdManager.init(this)
-        androidx.lifecycle.ProcessLifecycleOwner.get().lifecycle
-            .addObserver(com.etudiantsdroitmaroc.app.utils.PeriodicAdManager)
 
         // بانر الإعلان بشاشة كاملة كيتحكم فيه الأدمين (توقيت التكرار من لوحة التحكم)
         com.etudiantsdroitmaroc.app.utils.AnnouncementManager.init(this)

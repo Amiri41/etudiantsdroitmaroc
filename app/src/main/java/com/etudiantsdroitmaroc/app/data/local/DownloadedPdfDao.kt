@@ -12,6 +12,10 @@ interface DownloadedPdfDao {
     @Query("SELECT * FROM downloaded_pdfs WHERE subjectId = :subjectId")
     fun getForSubject(subjectId: String): Flow<List<DownloadedPdfEntity>>
 
+    /** كل السطور مرة وحدة (للتنظيف) */
+    @Query("SELECT * FROM downloaded_pdfs")
+    suspend fun getAllOnce(): List<DownloadedPdfEntity>
+
     @Query("SELECT * FROM downloaded_pdfs WHERE pdfId = :pdfId LIMIT 1")
     suspend fun getById(pdfId: String): DownloadedPdfEntity?
 

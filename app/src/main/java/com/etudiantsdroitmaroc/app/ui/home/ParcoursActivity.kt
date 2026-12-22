@@ -1,6 +1,6 @@
 package com.etudiantsdroitmaroc.app.ui.home
 
-import com.etudiantsdroitmaroc.app.utils.AdSettings
+import com.etudiantsdroitmaroc.app.utils.AdsConfig
 import android.content.Intent
 import android.os.Bundle
 import android.view.View
@@ -71,14 +71,17 @@ class ParcoursActivity : AppCompatActivity() {
         section = intent.getStringExtra("section") ?: "private"
         chapterId = intent.getStringExtra("chapterId") ?: ""
         chapterTitle = intent.getStringExtra("title") ?: ""
-        binding.toolbar.title = chapterTitle
-        binding.toolbar.setNavigationOnClickListener { goUp() }
+        // الهيدر القصير الجديد (نفس الرئيسية): العنوان + زر الرجوع، وبلا زر البحث
+        binding.header.tvHeaderTitle.text = chapterTitle
+        binding.header.btnHeaderBack.visibility = View.VISIBLE
+        binding.header.btnHeaderBack.setOnClickListener { goUp() }
+        binding.header.btnHeaderSearch.visibility = View.GONE
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() { goUp() }
         })
 
-        BannerAdHelper.attach(this, binding.bannerAdContainer, AdSettings.SCREEN_FILES)
+        BannerAdHelper.attach(this, binding.bannerAdContainer, AdsConfig.SCREEN_FILES)
         adapter = NavButtonAdapter { onItemClick(it) }
         binding.rvItems.layoutManager = LinearLayoutManager(this)
         binding.rvItems.adapter = adapter
@@ -232,7 +235,7 @@ class ParcoursActivity : AppCompatActivity() {
         if (!force && key == lastKey) return
         lastKey = key
 
-        b.toolbar.title = title
+        b.header.tvHeaderTitle.text = title
         b.tvEmptySubjects.text = emptyText
         b.tvEmptySubjects.visibility = if (items.isEmpty()) View.VISIBLE else View.GONE
         adapter.submitList(items)

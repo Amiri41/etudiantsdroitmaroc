@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- ورقة من تحت: بيضاء بزوايا مدورة من الفوق -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="@color/card_bg" />
+    <corners android:topLeftRadius="22dp" android:topRightRadius="22dp" />
+</shape>

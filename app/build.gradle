@@ -5,6 +5,11 @@ plugins {
     id 'kotlin-kapt'
 }
 
+// مفتاح YouTube Data API كيجي من خاصية Gradle (secret فـ CI)، وبلاها كيبقى فارغ والتطبيق كيخدم بلا مشاهدات
+def youtubeApiKey = (project.findProperty('YOUTUBE_API_KEY') ?: '').toString()
+// -PtestAds=true => وحدات الاختبار الرسمية ديال Google (المحاكي بركة، ماشي للنشر)
+def testAdsFlag = (project.findProperty('testAds') ?: 'false').toString().toBoolean()
+
 android {
     namespace 'com.etudiantsdroitmaroc.app'
     compileSdk 36
@@ -13,8 +18,8 @@ android {
         applicationId "com.etudiantsdroitmaroc.app"
         minSdk 24
         targetSdk 36
-        versionCode 213
-        versionName "1.3.213"
+        versionCode 223
+        versionName "1.3.223"
 
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -60,15 +65,15 @@ android {
         jvmTarget = '17'
     }
 
-    buildFeatures {
-        viewBinding true
+    defaultConfig {
+        buildConfigField "String", "YOUTUBE_API_KEY", "\"${youtubeApiKey}\""
+        // -PtestAds=true كيخلي التطبيق يستعمل وحدات الاختبار ديال Google (غير للمحاكي)
+        buildConfigField "boolean", "TEST_ADS", "${testAdsFlag}"
     }
 
-    testOptions {
-        unitTests {
-            includeAndroidResources = true
-            all { it.maxHeapSize = "640m" }
-        }
+    buildFeatures {
+        viewBinding true
+        buildConfig true
     }
 
     packagingOptions {
@@ -100,6 +105,9 @@ dependencies {
     implementation 'com.google.firebase:firebase-auth-ktx'
     implementation 'com.google.firebase:firebase-firestore-ktx'
     implementation 'com.google.firebase:firebase-storage-ktx'
+    implementation 'com.google.android.play:app-update-ktx:2.1.0'
+    implementation 'com.google.firebase:firebase-config-ktx'
+    androidTestImplementation 'androidx.test:core:1.5.0'
     implementation 'com.google.firebase:firebase-analytics-ktx'
     implementation 'com.google.firebase:firebase-messaging-ktx'
 
@@ -132,8 +140,6 @@ dependencies {
 
     // Testing
     testImplementation 'junit:junit:4.13.2'
-    testImplementation 'org.robolectric:robolectric:4.14.1'
-    testImplementation 'androidx.test:core:1.6.1'
     androidTestImplementation 'androidx.test.ext:junit:1.1.5'
     androidTestImplementation 'androidx.test.espresso:espresso-core:3.5.1'
 }

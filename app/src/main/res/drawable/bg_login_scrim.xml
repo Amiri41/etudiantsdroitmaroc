@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- ظل سفلي فوق صورة الخلفية: شفاف من الفوق وكيكحل شوية بشوية حتى للتحت،
+     باش «الشروط والاستخدام» يبانو بالبيض بلا ما نغطيو الوجه ديال الصورة -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <gradient
+        android:angle="270"
+        android:startColor="#00040D20"
+        android:centerColor="#A6040D20"
+        android:centerY="0.62"
+        android:endColor="#F5040D20" />
+</shape>

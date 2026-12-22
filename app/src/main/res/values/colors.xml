@@ -10,8 +10,9 @@
     <color name="green_dark">#1F7A44</color>
     <color name="red_accent">#E14B4B</color>
     <color name="white">#FFFFFF</color>
+    <color name="onb_text_muted">#D6E2F2</color>
     <color name="off_white">#F7F8FA</color>
-    <color name="text_primary">#1A1A1A</color>
+    <color name="text_primary">#12233D</color>
     <color name="text_secondary">#6B7280</color>
     <color name="card_bg">#FFFFFF</color>
     <color name="divider">#E5E7EB</color>
@@ -25,4 +26,60 @@
     <color name="chip_bg">#E3EEFF</color>
     <color name="chip_text">#1F63D6</color>
     <color name="hint_blue">#2F7BE0</color>
+    <!-- ===== أسطح الواجهة: نفس الأسماء فـvalues-night، فالوضع الليلي كيتبدل كلشي ===== -->
+    <color name="canvas">#F0F2F5</color>
+    <color name="status_bar">#0A1F3D</color>
+    <color name="hdr_start">#0A1F3D</color>
+    <color name="hdr_center">#12305C</color>
+    <color name="hdr_end">#1E4785</color>
+    <color name="hdr_fg">#FFFFFF</color>
+    <color name="hdr_btn_top">#52FFFFFF</color>
+    <color name="hdr_btn_bottom">#1FFFFFFF</color>
+    <color name="hdr_btn_hl">#59FFFFFF</color>
+    <color name="hdr_btn_shadow">#3D041022</color>
+    <color name="icon_muted">#A9B2BF</color>
+    <color name="nav_icon">#8A97A8</color>
+    <!-- شريط التنقل: الذهبي النشيط والرمادي غير النشيط، بتباين 3:1 على الشريط الفاتح -->
+    <color name="nav_selected">#A8760A</color>
+    <color name="nav_icon_unselected">#6E7B8C</color>
+    <color name="ad_dash">#D3D8DF</color>
+    <!-- ===== المنتدى: ألوان السطح فالجوج ديال الأوضاع ===== -->
+    <color name="pill_bg">#FFFFFF</color>
+    <color name="pinned_bg">#FBEBC8</color>
+    <color name="pinned_fg">#8A5B00</color>
+    <color name="action_bg">#F3F7FD</color>
+    <color name="chip_off_bg">#FFFFFF</color>
+    <color name="chip_off_line">#E4ECF7</color>
+    <color name="chip_on_bg">#0A1F3E</color>
+    <color name="link_blue">#2B6CDF</color>
+    <color name="like_fg">#2F7BE0</color>
+    <color name="like_bg">#E8F1FF</color>
+    <!-- فقاعات الدردشة -->
+    <color name="bubble_me">#D9EAFF</color>
+    <color name="bubble_other">#FFFFFF</color>
+    <!-- إطار صورة القسم فالرئيسية: ذهبي فالنهار وهادي فالليل -->
+    <color name="section_ring">#F5B324</color>
+    <!-- الديالوغات وصفحة النشر: أسطح وحقول كتتبع الوضع -->
+    <color name="on_navy_soft">#CFE3FF</color>
+    <color name="field_icon">#1A3A66</color>
+    <color name="field_stroke">#BFD4F4</color>
+    <color name="aud_on_bg">#E8F1FF</color>
+    <color name="aud_on_line">#BFD9FF</color>
+    <color name="aud_off_bg">#F7FAFE</color>
+    <color name="aud_off_line">#E6EDF7</color>
+    <color name="danger_bg">#FFF6F5</color>
+    <color name="danger_line">#F3C9C4</color>
+    <color name="badge_bg">#FFF4DC</color>
+    <color name="badge_line">#F0D9A6</color>
+    <color name="ripple">#220B2A4A</color>
+    <color name="pdf_done_bg">#E7F6EC</color>
+    <color name="pdf_thumb_num">#F5B324</color>
+    <color name="ad_pill_bg">#FBF0D9</color>
+    <color name="ad_pill_fg">#9C6C16</color>
+    <!-- سطر «متصل دابا» فوق الهيدر: غامق فالنهار باش يتقرا على أبيض، ونفس اللون الليلي بلا تبديل -->
+    <color name="online_fg">#5FD48E</color>
+    <!-- هيدر الديالوغ فالنهاري: نص غامق، حلقة الإغلاق، ودائرة الأيقونة -->
+    <color name="dialog_sub">#CFE3FF</color>
+    <color name="dialog_ring">#FFFFFF</color>
+    <color name="dialog_circle">#26FFFFFF</color>
 </resources>

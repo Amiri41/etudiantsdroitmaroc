@@ -21,7 +21,8 @@ class PostAdapter(private var posts: List<Post>) :
     override fun onBindViewHolder(holder: PostViewHolder, position: Int) {
         val post = posts[position]
         holder.binding.tvAuthorName.text = post.authorName
-        com.etudiantsdroitmaroc.app.utils.LinkifyHelper.setText(holder.binding.tvContent, post.content)
+        holder.binding.tvTitle.text = post.content
+        holder.binding.tvContent.visibility = android.view.View.GONE
         val relativeTime = DateUtils.getRelativeTimeSpanString(post.createdAt)
         holder.binding.tvMeta.text = "$relativeTime · ${post.likesCount} إعجاب · ${post.commentsCount} تعليق"
 

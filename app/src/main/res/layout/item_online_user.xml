@@ -1,40 +1,43 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- شريط المتصلين: دايرة كبيرة، نقطة خضراء، والاسم لتحت -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="wrap_content"
     android:layout_height="wrap_content"
     android:orientation="vertical"
     android:gravity="center"
-    android:padding="8dp">
+    android:paddingStart="6dp"
+    android:paddingEnd="6dp"
+    android:paddingTop="4dp"
+    android:paddingBottom="4dp">
 
     <FrameLayout
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content">
+        android:layout_width="56dp"
+        android:layout_height="56dp">
 
         <de.hdodenhof.circleimageview.CircleImageView
             android:id="@+id/ivAvatar"
-            android:layout_width="52dp"
-            android:layout_height="52dp"
+            android:layout_width="56dp"
+            android:layout_height="56dp"
             android:src="@drawable/ic_profile"
-            app:civ_border_width="2dp"
-            app:civ_border_color="@color/gold" />
+            app:civ_border_width="0dp" />
 
         <View
-            android:layout_width="12dp"
-            android:layout_height="12dp"
-            android:layout_gravity="bottom|end"
-            android:background="@drawable/dot_online" />
+            android:layout_width="14dp"
+            android:layout_height="14dp"
+            android:layout_gravity="bottom|start"
+            android:layout_marginStart="1dp"
+            android:background="@drawable/bg_online_dot" />
     </FrameLayout>
 
     <TextView
         android:id="@+id/tvName"
-        android:layout_width="64dp"
+        android:layout_width="56dp"
         android:layout_height="wrap_content"
         android:layout_marginTop="4dp"
         android:gravity="center"
         android:maxLines="1"
         android:ellipsize="end"
-        android:textSize="11sp"
+        android:textSize="10.5sp"
         android:textColor="@color/text_secondary" />
-
 </LinearLayout>
