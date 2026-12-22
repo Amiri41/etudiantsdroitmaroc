@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <!-- debug فقط: Application كيوجه Firebase للمحاكي المحلي، وشاشة مساعدة ديال CI -->
+    <application
+        android:name=".debug.ShotApp"
+        tools:replace="android:name">
+
+        <activity
+            android:name=".debug.ShotSetupActivity"
+            android:exported="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+    </application>
+</manifest>
