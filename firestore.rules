@@ -213,28 +213,19 @@ service cloud.firestore {
         request.resource.data.lastSenderUid == "";
       // التحديث: المنشئ ولا الأدمين كامل الصلاحيات. العضو العادي: غير memberUids، ويقدر
       // يزيد ولا يحيد راسو بوحدو (بحال زر "انضم"/"خرج"). وطلب الانضمام: غير pendingUids وراسو.
-      // التحديث: أدمين التطبيق، المنشئ، وأدمينات المجموعة (adminUids) كامل الصلاحيات.
-      // العضو العادي: غير memberUids ويقدر يزيد ولا يحيد راسو بوحدو (انضمام/خروج)،
-      // وطلب الانضمام: غير pendingUids وراسو (يصيفط الطلب ولا يسحبو).
-      // get(..., []) حيت المجموعات القديمة ممكن ما يكونش عندها الحقل: بلا هادشي القاعدة كترمي خطأ وكترفض.
       allow update: if request.auth != null && (
         isAdmin() ||
         request.auth.uid == resource.data.creatorUid ||
-        request.auth.uid in resource.data.get('adminUids', []) ||
         (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['memberUids']) &&
           (
-            (request.resource.data.memberUids.hasAll(resource.data.get('memberUids', [])) &&
-              request.resource.data.memberUids.removeAll(resource.data.get('memberUids', [])) == [request.auth.uid]) ||
-            (resource.data.get('memberUids', []).hasAll(request.resource.data.memberUids) &&
-              resource.data.get('memberUids', []).removeAll(request.resource.data.memberUids) == [request.auth.uid])
+            (request.resource.data.memberUids.hasAll(resource.data.memberUids) &&
+              request.resource.data.memberUids.removeAll(resource.data.memberUids) == [request.auth.uid]) ||
+            (resource.data.memberUids.hasAll(request.resource.data.memberUids) &&
+              resource.data.memberUids.removeAll(request.resource.data.memberUids) == [request.auth.uid])
           )) ||
         (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['pendingUids']) &&
-          (
-            (request.resource.data.pendingUids.hasAll(resource.data.get('pendingUids', [])) &&
-              request.resource.data.pendingUids.removeAll(resource.data.get('pendingUids', [])) == [request.auth.uid]) ||
-            (resource.data.get('pendingUids', []).hasAll(request.resource.data.pendingUids) &&
-              resource.data.get('pendingUids', []).removeAll(request.resource.data.pendingUids) == [request.auth.uid])
-          ))
+          request.resource.data.pendingUids.hasAll(resource.data.pendingUids) &&
+          request.resource.data.pendingUids.removeAll(resource.data.pendingUids) == [request.auth.uid])
       );
       allow delete: if request.auth != null && request.auth.uid == resource.data.creatorUid;
 

@@ -228,6 +228,7 @@
       <div class="nav-body">
         <button class="nav-item" data-route="ui"><span class="ico">🎛️</span><span>الرئيسية والإعلانات</span></button>
         <button class="nav-item" data-route="notify"><span class="ico">📢</span><span>الإشعارات والبانر</span></button>
+        <button class="nav-item" data-route="ads"><span class="ico">💰</span><span>الإعلانات</span></button>
       </div>
     </div>
 
@@ -236,7 +237,7 @@
       <div class="nav-body">
         <button class="nav-item" data-route="users"><span class="ico">👥</span><span>المستخدمون</span></button>
         <button class="nav-item" data-route="forum"><span class="ico">📌</span><span>منشورات المنتدى</span></button>
-        <button class="nav-item" data-route="groups"><span class="ico">👥</span><span>المجموعات</span><span class="nav-badge zero" id="badgeGroups">0</span></button>
+        <button class="nav-item" data-route="groups"><span class="ico">👥</span><span>المجموعات</span></button>
         <button class="nav-item" data-route="promo"><span class="ico">💼</span><span>طلبات الترويج</span><span class="nav-badge zero" id="badgePromo">0</span></button>
         <button class="nav-item" data-route="reports"><span class="ico">🚨</span><span>الإبلاغات</span><span class="nav-badge zero" id="badgeReports">0</span></button>
       </div>
@@ -624,10 +625,10 @@ function row(opts) {
 }
 
 /* ---------------- التنقل ---------------- */
-const ROUTES = ["dashboard", "content", "videos", "pages", "ui", "notify", "users", "forum", "groups", "promo", "reports", "audit", "account"];
+const ROUTES = ["dashboard", "content", "videos", "pages", "ui", "notify", "ads", "users", "forum", "groups", "promo", "reports", "audit", "account"];
 const state = {
   route: "dashboard",
-  content: { section: null, chapter: null, subject: null, q: "" },
+  content: { section: null, chapter: null, track: null, subject: null, q: "" },
   videos: { chapter: null, subject: null, q: "" }
 };
 
@@ -834,9 +835,6 @@ async function renderDashboard(view) {
     countOf(null, "reports", ["status", "pending"]).then(n => {
       setNum(kReports, n);
       if (n !== null) setBadge("badgeReports", n);
-    }),
-    countOf(null, "promotion_requests", ["status", "جديد"]).then(n => {
-      if (n !== null) setBadge("badgePromo", n);
     })
   ];
   await Promise.all(tasks);
@@ -977,7 +975,7 @@ async function renderContent(view) {
         sub: subs.length + " مادة · " + parcoursOf(ch.id).length + " مسلك" + (inactive ? " · مخبي من التطبيق" : ""),
         badge: inactive ? "معطل" : null,
         badgeKind: "off",
-        onclick: () => { t.chapter = ch.id; t.q = ""; go("content"); },
+        onclick: () => { t.chapter = ch.id; t.track = null; t.q = ""; go("content"); },
         actions: [
           { label: "تعديل", onClick: () => editChapterSheet(ch) },
           { label: inactive ? "تفعيل" : "تعطيل", onClick: () => toggleChapter(ch) },
@@ -992,24 +990,42 @@ async function renderContent(view) {
   /* --- المستوى 2: المواد --- */
   if (!t.subject) {
     const chapter = cfg.hasChapters ? (CACHE.chapters || []).find(c => c.id === t.chapter) : null;
-    setCrumb(cfg.hasChapters ? [
+    const track = (t.track && t.track !== "__other__") ? parcoursById(t.track) : null;
+    const onlyOthers = t.track === "__other__";
+    const chapterSubs = cfg.hasChapters ? subjectsOfChapter(t.chapter) : [];
+    const activeIds = chapter ? parcoursOf(chapter.id).filter(p => p.active !== false).map(p => p.id) : [];
+    setCrumb(cfg.hasChapters ? (track || onlyOthers ? [
       { label: "المواد والملفات", route: () => { t.section = null; go("content"); } },
-      { label: cfg.label, route: () => { t.chapter = null; go("content"); } },
-      { label: chapter ? chapter.name : "—" }
+      { label: cfg.label, route: () => { t.chapter = null; t.track = null; go("content"); } },
+      { label: chapter ? chapter.name : "—", route: () => { t.track = null; go("content"); } },
+      { label: track ? track.name : "وحدات أخرى" }
     ] : [
+      { label: "المواد والملفات", route: () => { t.section = null; go("content"); } },
+      { label: cfg.label, route: () => { t.chapter = null; t.track = null; go("content"); } },
+      { label: chapter ? chapter.name : "—" }
+    ]) : [
       { label: "المواد والملفات", route: () => { t.section = null; go("content"); } },
       { label: cfg.label }
     ]);
 
     const card = el("div", "card");
-    const head = el("h2", null, "🏷️ مواد " + (chapter ? chapter.name : cfg.label));
+    const head = el("h2", null, "🏷️ مواد " + (track ? track.name : onlyOthers ? "وحدات أخرى" : (chapter ? chapter.name : cfg.label)));
     const addBtn = el("button", "btn gold mini", "＋ مادة");
-    addBtn.onclick = () => addSubjectSheet(t.section, t.chapter);
+    addBtn.onclick = () => {
+      if (track && chapter) return addSubjectSheet(chapter.section, chapter.id, [track.id]);
+      addSubjectSheet(t.section, t.chapter);
+    };
     head.appendChild(addBtn);
     card.appendChild(head);
 
-    // المسالك (S5/S6): خاص بالفصول اللي فيها مسالك
-    if (cfg.hasChapters && chapter) card.appendChild(parcoursSection(chapter));
+    // المسالك (S5/S6): لائحة المسالك ديال الفصل، وكل مسلك كيدخل لموادو
+    if (cfg.hasChapters && chapter && !track && !onlyOthers) card.appendChild(parcoursSection(chapter));
+    if (cfg.hasChapters && chapter && (track || onlyOthers)) {
+      const back = el("button", "btn mini", "← كل مسالك " + chapter.name);
+      back.style.margin = "2px 0 12px";
+      back.onclick = () => { t.track = null; t.q = ""; go("content"); };
+      card.appendChild(back);
+    }
 
     const search = el("div", "searchbar");
     const inp = document.createElement("input");
@@ -1022,7 +1038,11 @@ async function renderContent(view) {
 
     const listBox = el("div");
     card.appendChild(listBox);
-    const all = cfg.hasChapters ? subjectsOfChapter(t.chapter) : subjectsOfSection(t.section);
+    const all = track
+      ? chapterSubs.filter(s => (s.parcoursIds || []).indexOf(t.track) >= 0)
+      : onlyOthers
+        ? chapterSubs.filter(s => !(s.parcoursIds || []).some(id => activeIds.indexOf(id) >= 0))
+        : (cfg.hasChapters ? chapterSubs : subjectsOfSection(t.section));
 
     function renderList() {
       clear(listBox);
@@ -1277,6 +1297,7 @@ function parcoursSection(chapter) {
       sub: n + " مادة" + (p.lang === "fr" ? " · فرنسية" : ""),
       badge: inactive ? "معطل" : null,
       badgeKind: "off",
+      onclick: () => { state.content.track = p.id; state.content.q = ""; go("content"); },
       actions: [
         { label: "تعديل", onClick: () => editParcoursSheet(p) },
         { label: inactive ? "تفعيل" : "تعطيل", onClick: () => toggleParcours(p) },
@@ -1288,6 +1309,8 @@ function parcoursSection(chapter) {
     const line = el("div", "muted");
     line.textContent = "«وحدات أخرى» فالتطبيق: " + others.length + " مادة" +
       (others.length ? " — " + others.slice(0, 4).map(s => s.name).join("، ") + (others.length > 4 ? "…" : "") : "");
+    line.style.cursor = others.length ? "pointer" : "default";
+    if (others.length) line.onclick = () => { state.content.track = "__other__"; state.content.q = ""; go("content"); };
     box.appendChild(line);
   }
   return box;
@@ -2073,7 +2096,6 @@ const HOME_TOKENS = [
   { t: "private", label: "⚖️ القانون الخاص" },
   { t: "public", label: "🏛️ القانون العام" },
   { t: "research", label: "🎓 بحوث ومقالات" },
-  { t: "groups", label: "👥 المجموعات" },
   { t: "ad1", label: "📢 مكان إعلان 1" },
   { t: "ad2", label: "📢 مكان إعلان 2" },
   { t: "ad3", label: "📢 مكان إعلان 3" },
@@ -2232,100 +2254,23 @@ async function renderUi(view) {
     } finally { saveBtn.disabled = false; }
   };
 
-  /* ---- إعدادات الإعلانات ---- */
-  const adsCard = el("div", "card");
-  adsCard.appendChild(el("h2", null, "💰 إعدادات الإعلانات"));
-  const adsSummary = el("div", "muted");
-  adsCard.appendChild(adsSummary);
-  const adsBox = el("div");
-  adsCard.appendChild(adsBox);
-  function refreshAdsSummary() {
-    const names = [
-      ["ads_interstitialEnabled", "الشاشة الكاملة"],
-      ["ads_bannerEnabled", "البانر"],
-      ["ads_feedAdEnabled", "وسط المنشورات"],
-      ["ads_groupsAdEnabled", "المجموعات"],
-      ["ads_homeAnimEnabled", "حركة الرئيسية"]
-    ];
-    const on = names.filter(n => { const el2 = $("ads_" + n[0]); return el2 && el2.checked; }).map(n => n[1]);
-    adsSummary.textContent = on.length ? "مفعّل: " + on.join(" · ") : "كل الإعلانات مطفية.";
-  }
-  view.appendChild(adsCard);
-  const adsSave = el("button", "btn gold", "حفظ إعدادات الإعلانات");
-  adsSave.style.marginTop = "10px";
-  adsCard.appendChild(adsSave);
+  /* ---- الإعلانات تنقلات لصفحة خاصة ---- */
+  const adsPtr = el("div", "card");
+  adsPtr.appendChild(el("h2", null, "💰 الإعلانات"));
+  adsPtr.appendChild(el("div", "muted", "إعدادات البانر والإعلان المكافأة والشاشة الكاملة ولات لصفحة «الإعلانات» فالقائمة."));
+  const adsGo = el("button", "btn gold", "افتح صفحة الإعلانات");
+  adsGo.style.marginTop = "10px";
+  adsGo.onclick = () => go("ads");
+  adsPtr.appendChild(adsGo);
+  view.appendChild(adsPtr);
+
+  /* ---- الإعلانات المخصصة ---- */
+  // وثيقة الإعلانات: نفس اللي كتقرا صفحة «الإعلانات». البلوك اللي لتحت كيقرا ads.customAds،
+  // وكانت ads ما معرّفة هنا منين تحيدت إعدادات الإعلانات لصفحة بوحدها، فالشاشة كاملة كانت
+  // كتوقع بـ«ads is not defined» وكتبان كارطة الخطأ بدال المحتوى.
   const adsDoc = await db.collection("app_config").doc("ads").get();
   countOne();
   const ads = adsDoc.exists ? (adsDoc.data() || {}) : {};
-  const chk = (key, label, def) => {
-    const w = el("label", "check");
-    const i = document.createElement("input");
-    i.type = "checkbox"; i.id = "ads_" + key; i.checked = ads[key] !== undefined ? ads[key] !== false : def;
-    i.onchange = refreshAdsSummary;
-    w.appendChild(i); w.appendChild(el("span", null, label));
-    adsBox.appendChild(w);
-  };
-  const num = (key, label, def, hint) => {
-    adsBox.appendChild(el("label", "f", label));
-    const i = document.createElement("input");
-    i.type = "number"; i.id = "ads_" + key; i.value = (typeof ads[key] === "number") ? ads[key] : def;
-    adsBox.appendChild(i);
-    if (hint) adsBox.appendChild(el("div", "muted", hint));
-  };
-  const txt = (key, label, def) => {
-    adsBox.appendChild(el("label", "f", label));
-    const i = document.createElement("input");
-    i.type = "text"; i.id = "ads_" + key; i.value = ads[key] || def || ""; i.setAttribute("dir", "ltr");
-    adsBox.appendChild(i);
-  };
-  chk("interstitialEnabled", "إعلان الشاشة الكاملة (ملي يخرج من لائحة، ماشي فوق PDF ولا فيديو)", true);
-  chk("bannerEnabled", "بانر الإعلان", true);
-  chk("feedAdEnabled", "إعلان وسط لائحة المنشورات", true);
-  chk("groupsAdEnabled", "إعلان فالمجموعات", false);
-  chk("homeAnimEnabled", "حركة فالصفحة الرئيسية", true);
-  num("gapMinutes", "الفاصل الأدنى بين إعلانين (دقائق)", 4, "من 1 حتى 60");
-  num("interstitialIntervalMinutes", "المدة قبل ما يولي إعلان الشاشة الكاملة مستحق (دقائق)", 8, "من 1 حتى 120");
-  num("interstitialMaxPerDay", "أقصى عدد إعلانات الشاشة الكاملة فاليوم", 10, "من 1 حتى 50");
-  num("everyN", "كل كم خرجة من ملف/فيديو يبان إعلان", 3, "من 1 حتى 20");
-  num("skipSessions", "جلسات بلا إعلان للمستخدم الجديد", 2, "من 0 حتى 20");
-  num("postsBetweenAds", "كل كم منشور يبان إعلان", 10, "من 3 حتى 50");
-  num("customRotateSeconds", "مدة تبديل الإعلانات المخصصة (ثانية)", 6, "من 4 حتى 20");
-  txt("bannerUnitId", "معرّف وحدة البانر", "ca-app-pub-5606142224218961/8284495649");
-  txt("nativeUnitId", "معرّف الوحدة الأصلية", "ca-app-pub-5606142224218961/5382169555");
-  refreshAdsSummary();
-  adsSave.onclick = async () => {
-    const unitOk = v => !v || /^ca-app-pub-[0-9]{16}\/[0-9]{10}$/.test(v);
-    const bId = $("ads_bannerUnitId").value.trim();
-    const nId = $("ads_nativeUnitId").value.trim();
-    if (!unitOk(bId) || !unitOk(nId)) { toast("معرّف AdMob ماشي صحيح (ca-app-pub-…/…)", "err"); return; }
-    const numOr = (id, def, min, max) => {
-      let v = parseInt($("ads_" + id).value, 10);
-      if (isNaN(v)) v = def;
-      return Math.min(max, Math.max(min, v));
-    };
-    adsSave.disabled = true;
-    try {
-      await db.collection("app_config").doc("ads").set({
-        interstitialEnabled: $("ads_interstitialEnabled").checked,
-        bannerEnabled: $("ads_bannerEnabled").checked,
-        feedAdEnabled: $("ads_feedAdEnabled").checked,
-        groupsAdEnabled: $("ads_groupsAdEnabled").checked,
-        homeAnimEnabled: $("ads_homeAnimEnabled").checked,
-        gapMinutes: numOr("gapMinutes", 4, 1, 60),
-        interstitialIntervalMinutes: numOr("interstitialIntervalMinutes", 8, 1, 120),
-        interstitialMaxPerDay: numOr("interstitialMaxPerDay", 10, 1, 50),
-        everyN: numOr("everyN", 3, 1, 20),
-        skipSessions: numOr("skipSessions", 2, 0, 20),
-        postsBetweenAds: numOr("postsBetweenAds", 10, 3, 50),
-        customRotateSeconds: numOr("customRotateSeconds", 6, 4, 20),
-        bannerUnitId: bId, nativeUnitId: nId, updatedAt: Date.now()
-      }, { merge: true });
-      toast("تحفظو ✅ التطبيق كياخذهم ملي يتفتح من جديد", "ok");
-    } catch (e) { toast("فشل: " + e.message, "err"); }
-    finally { adsSave.disabled = false; }
-  };
-
-  /* ---- الإعلانات المخصصة ---- */
   const caCard = el("div", "card");
   caCard.appendChild(el("h2", null, "🎯 الإعلانات المخصصة"));
   caCard.appendChild(el("div", "muted", "صورة + رابط، كيبانو فالرئيسية فبلاصة «إعلان خاص». حد أقصى 8."));
@@ -2472,6 +2417,158 @@ function renderAccount(view) {
     } finally {
       btn.disabled = false;
     }
+  };
+}
+
+
+/* ---------------- الإعلانات ---------------- */
+async function renderAds(view) {
+  setCrumb([{ label: "الإعلانات" }]);
+  const doc = await db.collection("app_config").doc("ads").get();
+  countOne();
+  const a = doc.exists ? (doc.data() || {}) : {};
+  const asBool = (k, d) => (a[k] === undefined ? d : a[k] !== false);
+  const asNum = (k, d) => (typeof a[k] === "number" ? a[k] : d);
+  const asStr = (k, d) => (a[k] || d || "");
+
+  const head = el("div", "card");
+  head.appendChild(el("h2", null, "💰 الإعلانات"));
+  head.appendChild(el("div", "muted", "كل إعلان بوحدو: طفيه بلا ما تمس الباقي. التطبيق كياخذ الإعدادات ملي كيتفتح من جديد."));
+  const sum = el("div", "muted");
+  sum.style.marginTop = "8px";
+  head.appendChild(sum);
+  view.appendChild(head);
+
+  const mkSwitch = (parent, key, label, def) => {
+    const w = el("label", "check");
+    const i = document.createElement("input");
+    i.type = "checkbox"; i.id = "f_" + key; i.checked = asBool(key, def);
+    w.appendChild(i); w.appendChild(el("span", null, label));
+    parent.appendChild(w);
+    return i;
+  };
+  const mkNum = (parent, key, label, def, hint, min, max) => {
+    parent.appendChild(el("label", "f", label));
+    const i = document.createElement("input");
+    i.type = "number"; i.id = "f_" + key; i.value = asNum(key, def);
+    if (min != null) i.min = min;
+    if (max != null) i.max = max;
+    parent.appendChild(i);
+    if (hint) parent.appendChild(el("div", "muted", hint));
+    return i;
+  };
+
+  /* ---- 1) البانر ---- */
+  const c1 = el("div", "card");
+  c1.appendChild(el("h2", null, "🖼️ البانر"));
+  c1.appendChild(el("div", "muted", "إعلان صغير تحت المحتوى. المفتاح الكبير كيطفيه فكل الشاشات، وكل شاشة عندها مفتاح بوحدها."));
+  const bAll = mkSwitch(c1, "bannerEnabled", "البانر مفعّل (من الجملة)", true);
+  const screens = el("div");
+  screens.style.marginTop = "6px";
+  c1.appendChild(screens);
+  const bHome = mkSwitch(screens, "bannerHome", "الرئيسية", true);
+  const bFiles = mkSwitch(screens, "bannerFiles", "لائحة الملفات", true);
+  const bForum = mkSwitch(screens, "bannerForum", "المنتدى", true);
+  const bAccount = mkSwitch(screens, "bannerAccount", "الحساب", true);
+  const screensWrap = [bHome, bFiles, bForum, bAccount];
+  bAll.onchange = () => {
+    screensWrap.forEach(i => { i.disabled = !bAll.checked; });
+    screens.style.opacity = bAll.checked ? "1" : ".45";
+    refresh();
+  };
+  screensWrap.forEach(i => { i.onchange = refresh; });
+  if (!bAll.checked) { screensWrap.forEach(i => { i.disabled = true; }); screens.style.opacity = ".45"; }
+  view.appendChild(c1);
+
+  /* ---- 2) الإعلان المكافأة ---- */
+  const c2 = el("div", "card");
+  c2.appendChild(el("h2", null, "🎁 الإعلان المكافأة"));
+  c2.appendChild(el("div", "muted", "كيبان قبل تحميل الملف. إلا طفيتو، التحميل كيدوز دغيا بلا إعلان."));
+  const rOn = mkSwitch(c2, "rewardedEnabled", "الإعلان المكافأة مفعّل", true);
+  const rAfter = mkNum(c2, "rewardedAfterDownloads", "شحال من تحميل قبل ما يبدا يبان", 0,
+    "مثلا 3: أول 3 تحميلات بلا إعلان، ومن بعد كيبان. 0 = من أول تحميل.", 0, 50);
+  rOn.onchange = () => { rAfter.disabled = !rOn.checked; refresh(); };
+  rAfter.onchange = refresh;
+  if (!rOn.checked) rAfter.disabled = true;
+  view.appendChild(c2);
+
+  /* ---- 3) الشاشة الكاملة ---- */
+  const c3 = el("div", "card");
+  c3.appendChild(el("h2", null, "⏱️ الشاشة الكاملة"));
+  c3.appendChild(el("div", "muted", "كتبان من بعد ما يسد المستخدم ملف ولا فيديو."));
+  const iOn = mkSwitch(c3, "interstitialEnabled", "الشاشة الكاملة مفعّلة", true);
+  const iGap = mkNum(c3, "gapMinutes", "الفاصل الأدنى بين إعلانين (دقائق)", 4, "من 1 حتى 60", 1, 60);
+  const iEvery = mkNum(c3, "everyN", "كل كم خرجة يبان", 3, "من 1 حتى 20", 1, 20);
+  const iSkip = mkNum(c3, "skipSessions", "جلسات بلا إعلان للمستخدم الجديد", 2, "من 0 حتى 20", 0, 20);
+  iOn.onchange = () => { [iGap, iEvery, iSkip].forEach(i => { i.disabled = !iOn.checked; }); refresh(); };
+  [iGap, iEvery, iSkip].forEach(i => { i.onchange = refresh; });
+  if (!iOn.checked) [iGap, iEvery, iSkip].forEach(i => { i.disabled = true; });
+  view.appendChild(c3);
+
+  /* ---- 4) إعدادات أخرى (كتبقى كما كانت) ---- */
+  const c4 = el("div", "card");
+  c4.appendChild(el("h2", null, "⚙️ إعدادات أخرى"));
+  const fFeed = mkSwitch(c4, "feedAdEnabled", "إعلان وسط لائحة المنشورات", true);
+  const fGroups = mkSwitch(c4, "groupsAdEnabled", "إعلان فالمجموعات", false);
+  const fAnim = mkSwitch(c4, "homeAnimEnabled", "حركة فالصفحة الرئيسية", true);
+  const fPosts = mkNum(c4, "postsBetweenAds", "كل كم منشور يبان إعلان", 10, "من 3 حتى 50", 3, 50);
+  const fRotate = mkNum(c4, "customRotateSeconds", "مدة تبديل الإعلانات المخصصة (ثانية)", 6, "من 4 حتى 20", 4, 20);
+  c4.appendChild(el("label", "f", "معرّف وحدة البانر"));
+  const fBannerUnit = document.createElement("input");
+  fBannerUnit.id = "f_bannerUnitId"; fBannerUnit.setAttribute("dir", "ltr");
+  fBannerUnit.value = asStr("bannerUnitId", "ca-app-pub-5606142224218961/8284495649");
+  c4.appendChild(fBannerUnit);
+  c4.appendChild(el("label", "f", "معرّف الوحدة الأصلية"));
+  const fNativeUnit = document.createElement("input");
+  fNativeUnit.id = "f_nativeUnitId"; fNativeUnit.setAttribute("dir", "ltr");
+  fNativeUnit.value = asStr("nativeUnitId", "ca-app-pub-5606146142224218961/5382169555".replace("5606146142224218961", "5606142224218961"));
+  c4.appendChild(fNativeUnit);
+  view.appendChild(c4);
+
+  function refresh() {
+    const bits = [];
+    if (bAll.checked) {
+      const on = [[bHome, "الرئيسية"], [bFiles, "الملفات"], [bForum, "المنتدى"], [bAccount, "الحساب"]].filter(x => x[0].checked).map(x => x[1]);
+      bits.push(on.length === 4 ? "البانر: فكل الشاشات" : (on.length ? "البانر: " + on.join(" · ") : "البانر مفعّل بلا شاشة"));
+    } else bits.push("البانر مطفي");
+    bits.push(rOn.checked ? ("المكافأة: من بعد " + (parseInt(rAfter.value, 10) || 0) + " تحميل") : "المكافأة مطفية");
+    bits.push(iOn.checked ? ("الشاشة الكاملة: كل " + (parseInt(iEvery.value, 10) || 3) + " خرجة · " + (parseInt(iGap.value, 10) || 4) + " دقيقة") : "الشاشة الكاملة مطفية");
+    sum.textContent = bits.join(" · ");
+  }
+  refresh();
+
+  const save = el("button", "btn gold", "حفظ الإعدادات");
+  save.style.cssText = "margin:4px 0 24px";
+  view.appendChild(save);
+  save.onclick = async () => {
+    const num = (i, def, min, max) => {
+      let v = parseInt(i.value, 10);
+      if (isNaN(v)) v = def;
+      return Math.min(max, Math.max(min, v));
+    };
+    const unitOk = v => !v || /^ca-app-pub-[0-9]{16}\/[0-9]{10}$/.test(v);
+    const bId = fBannerUnit.value.trim(), nId = fNativeUnit.value.trim();
+    if (!unitOk(bId) || !unitOk(nId)) { toast("معرّف AdMob ماشي صحيح (ca-app-pub-…/…)", "err"); return; }
+    save.disabled = true;
+    try {
+      await db.collection("app_config").doc("ads").set({
+        bannerEnabled: bAll.checked,
+        bannerHome: bHome.checked, bannerFiles: bFiles.checked, bannerForum: bForum.checked, bannerAccount: bAccount.checked,
+        rewardedEnabled: rOn.checked,
+        rewardedAfterDownloads: num(rAfter, 0, 0, 50),
+        interstitialEnabled: iOn.checked,
+        gapMinutes: num(iGap, 4, 1, 60),
+        everyN: num(iEvery, 3, 1, 20),
+        skipSessions: num(iSkip, 2, 0, 20),
+        feedAdEnabled: fFeed.checked, groupsAdEnabled: fGroups.checked, homeAnimEnabled: fAnim.checked,
+        postsBetweenAds: num(fPosts, 10, 3, 50),
+        customRotateSeconds: num(fRotate, 6, 4, 20),
+        bannerUnitId: bId, nativeUnitId: nId, updatedAt: Date.now()
+      }, { merge: true });
+      toast("تحفظو ✅ التطبيق كياخذهم ملي يتفتح من جديد", "ok");
+      go("ads");
+    } catch (e) { toast("فشل: " + e.message, "err"); }
+    finally { save.disabled = false; }
   };
 }
 
@@ -2749,78 +2846,99 @@ const PROMO_STATUS = { "جديد": "warn", "قيد المراجعة": "info", "�
 let promoFilter = "";
 async function renderPromo(view) {
   setCrumb([{ label: "طلبات الترويج" }]);
-  const tabs = el("div", "btn-row");
-  tabs.style.marginBottom = "12px";
-  [["", "الكل"], ["جديد", "جديد"], ["قيد المراجعة", "قيد المراجعة"], ["مقبول", "مقبول"], ["مرفوض", "مرفوض"]].forEach(([val, label]) => {
-    const b = el("button", "btn" + (promoFilter === val ? " gold" : ""), label);
-    b.onclick = () => { promoFilter = val; go("promo"); };
-    tabs.appendChild(b);
-  });
-  view.appendChild(tabs);
   const card = el("div", "card");
-  card.appendChild(el("h2", null, "💼 الطلبات"));
-  const promoCount = el("div", "muted");
-  card.appendChild(promoCount);
-  const box = el("div");
-  card.appendChild(box);
+  card.appendChild(el("h2", null, "💼 طلبات الترويج"));
+  card.appendChild(el("div", "muted",
+    "طلبات الترويج كتوصل للإيميل ديال الفريق، ماشي للتطبيق: ملي المستخدم كيعمر «طلب ترويج خدمة»، التطبيق كيحل الإيميل ديالو بالطلب معمر. لازم تقلب عليهم فالإيميل."));
+  const addr = el("div");
+  addr.style.cssText = "margin:14px 0 4px;font-weight:bold;direction:ltr;text-align:left;font-size:15px";
+  addr.textContent = "etudiantsendroitmorocco@gmail.com";
+  card.appendChild(addr);
+  const row = el("div", "btn-row");
+  const openG = el("button", "btn gold", "افتح Gmail وقلب على الطلبات");
+  openG.onclick = () => window.open("https://mail.google.com/mail/u/0/#search/subject%3A(%22%D8%B7%D9%84%D8%A8%20%D8%AA%D8%B1%D9%88%D9%8A%D8%AC%20%D8%AE%D8%AF%D9%85%D8%A9%22)", "_blank");
+  const copy = el("button", "btn", "نسخ العنوان");
+  copy.onclick = () => {
+    const t = "etudiantsendroitmorocco@gmail.com";
+    if (navigator.clipboard) navigator.clipboard.writeText(t).then(() => toast("تنسخ ✅", "ok")).catch(() => toast("ما قدرناش ننسخو", "err"));
+    else toast("النسخ ماشي متوفر فهاد المتصفح", "err");
+  };
+  row.appendChild(openG);
+  row.appendChild(copy);
+  card.appendChild(row);
+  const note = el("div", "muted");
+  note.style.cssText = "margin-top:14px;padding:10px 12px;border-radius:12px;background:#FFF7E6;color:#8A5B00";
+  note.textContent = "ملاحظة: باش الطلبات تبان هنا فجدول داخل اللوحة، خاص نسخة جديدة من التطبيق تسجل الطلب في Firestore، مع قاعدة قراءة للأدمن. دابا الطريق الوحيد هو الإيميل.";
+  card.appendChild(note);
   view.appendChild(card);
-  box.appendChild(el("div", "empty", "جاري التحميل…"));
-  // فلتر بلا orderBy: باش ما نحتاجوش فهرس مركب فـ Firestore (الترتيب كيتدار هنا)
-  const q = promoFilter
-    ? db.collection("promotion_requests").where("status", "==", promoFilter).limit(200)
-    : db.collection("promotion_requests").orderBy("createdAt", "desc").limit(50);
-  const snap = await q.get();
-  countReads(snap.size);
-  clear(box);
-  if (snap.empty) { box.appendChild(el("div", "empty", "ما كاين حتى طلب فهاد الحالة.")); return; }
-  const docs = snap.docs.slice().sort((a, b) => ((b.data().createdAt || 0) - (a.data().createdAt || 0)));
-  promoCount.textContent = docs.length + " طلب" + (promoFilter ? " · الحالة: " + promoFilter : " · كل الحالات");
-  docs.forEach(doc => {
-    const r = doc.data() || {};
-    const status = r.status || "جديد";
-    const item = el("div", "audit-row");
-    item.appendChild(el("div", "ico", "💼"));
-    const body = el("div", "body");
-    const head = el("div");
-    head.appendChild(el("b", null, r.serviceName || "(بلا عنوان)"));
-    const badge = el("span", "badge " + (PROMO_STATUS[status] || "warn"), status);
-    badge.style.marginRight = "8px";
-    head.appendChild(badge);
-    body.appendChild(head);
-    body.appendChild(el("div", null, "من: " + (r.authorName || "—") + " · " + dateStr(r.createdAt)));
-    if (r.description) body.appendChild(el("div", null, r.description));
-    if (r.contact) {
-      const c = String(r.contact).trim();
-      const a = el("a", null, c);
-      a.href = c.indexOf("@") > 0 ? "mailto:" + c : "tel:" + c.replace(/[^\d+]/g, "");
-      body.appendChild(a);
-    }
-    const acts = el("div", "btn-row");
-    ["جديد", "قيد المراجعة", "مقبول", "مرفوض"].forEach(st => {
-      if (st === status) return;
-      const b = el("button", "btn mini", st);
-      b.onclick = async () => {
-        try {
-          await db.collection("promotion_requests").doc(doc.id).update({
-            status: st, updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
-            handledBy: auth.currentUser ? auth.currentUser.uid : ""
-          });
-          go("promo");
-        } catch (e) { toast("فشل: " + e.message, "err"); }
-      };
-      acts.appendChild(b);
-    });
-    const copy = el("button", "btn mini", "نسخ");
-    copy.onclick = () => {
-      const txt = "اسم الخدمة: " + (r.serviceName || "") + "\nالوصف: " + (r.description || "") + "\nالتواصل: " + (r.contact || "");
-      if (navigator.clipboard) navigator.clipboard.writeText(txt).then(() => toast("تنسخ ✅", "ok")).catch(() => toast("ما قدرناش ننسخو", "err"));
-      else toast("النسخ ماشي متوفر فهاد المتصفح", "err");
+}
+
+/* ---------------- مراجعة البلاغ: كلشي فبلاصة وحدة ---------------- */
+async function openReportReview(r, labels) {
+  const gm = /^forum_groups\/([^/]+)/.exec(r.targetPath || "");
+  const groupId = (gm && gm[1]) || (r.targetType === "group" ? (r.targetId || "") : "");
+  openSheet("مراجعة الإبلاغ", body => {
+    const line = (parent, k, v) => {
+      const row = el("div");
+      row.style.cssText = "display:flex;gap:8px;padding:4px 0;font-size:13.5px;line-height:1.7";
+      const kk = el("div", "muted", k);
+      kk.style.minWidth = "104px";
+      kk.style.flex = "0 0 auto";
+      row.appendChild(kk);
+      const vv = el("div", null, v);
+      vv.style.flex = "1 1 auto";
+      row.appendChild(vv);
+      parent.appendChild(row);
     };
-    acts.appendChild(copy);
-    body.appendChild(acts);
-    item.appendChild(body);
-    box.appendChild(item);
-  });
+    line(body, "المُبلِغ", r.reporterName || "—");
+    line(body, "صاحب المحتوى", r.targetOwnerName || "—");
+    line(body, "نوع البلاغ", (labels[r.targetType] || r.targetType || "—"));
+    line(body, "السبب", r.reason || "—");
+    line(body, "التفاصيل", r.extraDetails || "—");
+    line(body, "متى", dateStr(r.createdAt));
+    if (!groupId) return;
+    const head = el("div", "muted", "المجموعة اللي عليها البلاغ:");
+    head.style.marginTop = "12px";
+    body.appendChild(head);
+    const gBox = el("div");
+    gBox.style.cssText = "border:1px solid #E3E7F0;border-radius:12px;padding:10px;margin-top:6px";
+    body.appendChild(gBox);
+    gBox.appendChild(el("div", "muted", "جاري التحميل…"));
+    (async () => {
+      let g = { __id: groupId, name: "" };
+      try {
+        const d = await db.collection("forum_groups").doc(groupId).get();
+        countOne();
+        if (d.exists) g = Object.assign({ __id: groupId }, d.data() || {});
+      } catch (e) {}
+      clear(gBox);
+      line(gBox, "الاسم", g.name || "ما لقيناش المجموعة (يمكن تمسحت)");
+      line(gBox, "الوصف", g.description || "—");
+      line(gBox, "الأعضاء", String((g.memberUids || []).length));
+      line(gBox, "اللي خلقها", g.creatorName || g.creatorUid || "—");
+      line(gBox, "تاريخ الإنشاء", dateStr(g.createdAt));
+      const mp = /^forum_groups\/[^/]+\/messages\/([^/]+)$/.exec(r.targetPath || "");
+      if (mp) {
+        try {
+          const m = await db.collection("forum_groups").doc(groupId).collection("messages").doc(mp[1]).get();
+          countOne();
+          if (m.exists) {
+            const md = m.data() || {};
+            line(gBox, "الرسالة المبلّغ عنها", (md.text || "[بلا نص]").slice(0, 400));
+            line(gBox, "كاتبها", md.senderName || md.senderUid || "—");
+          } else {
+            line(gBox, "الرسالة المبلّغ عنها", "ما بقاتش (تمسحت)");
+          }
+        } catch (e) { line(gBox, "الرسالة المبلّغ عنها", "ما قدرناش نقراوها"); }
+      }
+      if (g.name) {
+        const del = el("button", "btn mini danger", "حذف المجموعة");
+        del.style.marginTop = "10px";
+        del.onclick = () => groupDeleteSheet(g, () => go("reports"));
+        gBox.appendChild(del);
+      }
+    })();
+  }, null);
 }
 
 /* ---------------- الإبلاغات ---------------- */
@@ -2873,6 +2991,10 @@ async function renderReports(view) {
       };
       acts.appendChild(b);
     }
+    /* مراجعة: كتبان كلشي على البلاغ، ومنها كتقدر تمسح المجموعة. */
+    const rev = el("button", "btn mini", "مراجعة");
+    rev.onclick = () => openReportReview(r, labels);
+    acts.appendChild(rev);
     if (r.targetOwnerUid) {
       const ban = el("button", "btn mini danger", "إيقاف المستعمل");
       ban.onclick = async () => {
@@ -3033,7 +3155,7 @@ async function renderAudit(view) {
   rules.appendChild(el("h2", null, "🔐 ملاحظات على قواعد الأمان"));
   rules.appendChild(el("div", "muted", "هادو ما كيتصلحوش من اللوحة: خاصهم تعديل فـ Firebase Console / نشر القواعد."));
   rules.appendChild(auditRow("✅", "forum_groups: كل واحد كيبدل غير راسو",
-    "قاعدة التحديث ولات: المنشئ وأدمينات المجموعة وأدمين التطبيق كيقدرو يبدلو كلشي (طريقة الانضمام، القبول والرفض)، وأي حساب مسجل كيقدر غير يبدل راسو: فـ المجموعة اللي فيها انضمام تلقائي كيزيد راسو فـ memberUids، وفـ المجموعة اللي بموافقة الأدمين ما كيقدرش يزيد راسو فـ memberUids — كيصيفط طلب فـ pendingUids (وكيقدر يسحبو)، والأدمين هو اللي كيقبل ولا كيرفض من داخل التطبيق. الخروج من memberUids مسموح دايما. ما بقاش ممكن يمس أعضاء آخرين.",
+    "قاعدة التحديث ولات: أدمين التطبيق واللي خلق المجموعة كيقدرو يبدلو كلشي (طريقة الانضمام، القبول والرفض، الأعضاء). وأي حساب مسجل كيقدر غير يزيد/يحيد راسو فـ memberUids (انضمام/خروج) ولا فـ pendingUids (طلب/سحب الطلب)، وما كيقدرش يمس أعضاء آخرين. القبول والرفض كيدارو من داخل التطبيق عند اللي خلق المجموعة، ماشي من اللوحة. الحذف: غير اللي خلق المجموعة.",
     ["firestore.rules · match /forum_groups/{groupId} · allow update"], "ok"));
   rules.appendChild(auditRow("🟠", "chat_threads: أي مستخدم يقدر يصنع محادثة مع أي واحد",
     "قاعدة الإنشاء كتطلب غير أن المستخدم يكون من المشاركين، ما كتمنعش أنه يضيف أي واحد آخر ويحط نص «آخر رسالة» كيفما بغا. يمكن سبام ولا محادثات كذبية فلوائح الناس.",
@@ -3044,11 +3166,21 @@ async function renderAudit(view) {
   view.appendChild(rules);
 }
 
-/* ---------------- المجموعات: طريقة الانضمام + طلبات الانضمام ---------------- */
-/** طريقة الانضمام الفعلية: الخانة الجديدة، وإلا المجموعة القديمة (خاصة = بموافقة). */
-function joinModeOf(g) {
-  if (g.joinMode === "manual" || g.joinMode === "auto") return g.joinMode;
-  return g.isPrivate ? "manual" : "auto";
+/* ---------------- المجموعات: الأسماء والحذف ---------------- */
+/* الحذف كيتأكد فمودال كيسمي المجموعة، ومن بعد كيمسح الوثيقة. */
+function groupDeleteSheet(g, onDone) {
+  openSheet("حذف المجموعة", body => {
+    // الحذف كيشيل وثيقة المجموعة، والمحتوى ديالها كيولي غير قابل للوصول (Firestore ما كيمسحش
+    // الـsubcollection مع الوثيقة)، فالنص كيقول اللي كيوقع بالضبط بلا ما يوعد بحاجة زايدة.
+    body.appendChild(el("div", null, "غادي تتحيد المجموعة «" + (g.name || g.__id) + "» من التطبيق، والمحتوى ديالها (الرسائل والأعضاء) كيولي ما كاين حتى طريق للوصول ليه."));
+    const warn = el("div", "notice err", "الحذف نهائي: ما يمكنش نرجعو المجموعة من بعد.");
+    warn.style.marginTop = "10px";
+    body.appendChild(warn);
+  }, async () => {
+    await db.collection("forum_groups").doc(g.__id).delete();
+    toast("تمسحت المجموعة ✅", "ok");
+    if (onDone) onDone();
+  }, "حذف نهائي");
 }
 
 async function renderGroups(view) {
@@ -3056,7 +3188,7 @@ async function renderGroups(view) {
   const card = el("div", "card");
   card.appendChild(el("h2", null, "👥 المجموعات"));
   card.appendChild(el("div", "muted",
-    "كل مجموعة كتبان للطلبة فالتطبيق. من هنا كتختار واش الطالب كيدخل مباشرة ولا كيصيفط طلب ونتا كتقبل."));
+    "غير أسماء المجموعات هنا، ومعاها الحذف. طريقة الانضمام والقبول والرفض كيديرهم أدمين المجموعة من التطبيق."));
   const summary = el("div", "muted");
   card.appendChild(summary);
   const box = el("div");
@@ -3066,7 +3198,7 @@ async function renderGroups(view) {
 
   let snap;
   try {
-    snap = await db.collection("forum_groups").orderBy("createdAt", "desc").limit(200).get();
+    snap = await db.collection("forum_groups").limit(200).get();
   } catch (e) {
     clear(box);
     box.appendChild(el("div", "notice err", "تعذر تحميل المجموعات: " + (e.message || e.code || "")));
@@ -3074,136 +3206,22 @@ async function renderGroups(view) {
   }
   countReads(snap.size);
   clear(box);
+  summary.textContent = snap.size + " مجموعة";
   if (snap.empty) {
-    summary.textContent = "0 مجموعة";
     box.appendChild(el("div", "empty", "ما كاين حتى مجموعة دابا"));
     return;
   }
-  const groups = snap.docs.map(d => Object.assign({ __id: d.id }, d.data() || {}));
-  const pendingTotal = groups.reduce((n, g) => n + ((g.pendingUids || []).length), 0);
-  summary.textContent = groups.length + " مجموعة · " + pendingTotal + " طلب انضمام فالانتظار";
-  const badge = $("badgeGroups");
-  if (badge) {
-    badge.textContent = pendingTotal > 99 ? "99+" : String(pendingTotal);
-    badge.classList.toggle("zero", pendingTotal === 0);
-  }
-
-  async function setMode(group, manual) {
-    try {
-      await db.collection("forum_groups").doc(group.__id).update({ joinMode: manual ? "manual" : "auto" });
-      toast(manual ? "ولات بموافقة الأدمين ✅" : "ولات انضمام تلقائي ✅", "ok");
-      go("groups");
-    } catch (e) { toast("ما قدرناش: " + (e.message || e.code || ""), "err"); }
-  }
-
-  async function answer(g, uid, approve) {
-    try {
-      if (approve) {
-        await db.collection("forum_groups").doc(g.__id).update({
-          memberUids: firebase.firestore.FieldValue.arrayUnion(uid),
-          pendingUids: firebase.firestore.FieldValue.arrayRemove(uid)
-        });
-        toast("تقبل العضو ✅", "ok");
-      } else {
-        await db.collection("forum_groups").doc(g.__id).update({
-          pendingUids: firebase.firestore.FieldValue.arrayRemove(uid)
-        });
-        toast("ترفض الطلب", "ok");
-      }
-      go("groups");
-    } catch (e) { toast("ما قدرناش: " + (e.message || e.code || ""), "err"); }
-  }
-
-  groups.forEach(g => {
-    const manual = joinModeOf(g) === "manual";
+  snap.forEach(doc => {
+    const g = Object.assign({ __id: doc.id }, doc.data() || {});
     const item = el("div", "audit-row");
-    item.appendChild(el("div", "ico", manual ? "🔒" : "🔓"));
+    item.appendChild(el("div", "ico", "👥"));
     const body = el("div", "body");
-
-    const head = el("div");
-    head.appendChild(el("b", null, g.name || "مجموعة بلا اسم"));
-    const modeBadge = el("span", "badge " + (manual ? "warn" : "on"), manual ? "بموافقة الأدمين" : "انضمام تلقائي");
-    modeBadge.style.marginRight = "8px";
-    head.appendChild(modeBadge);
-    if (g.hidden === true) {
-      const hidBadge = el("span", "badge warn", "مخفية");
-      hidBadge.style.marginRight = "8px";
-      head.appendChild(hidBadge);
-    }
-    body.appendChild(head);
-
-    const members = (g.memberUids || []).length;
-    const pend = (g.pendingUids || []).length;
-    body.appendChild(el("div", null,
-      members + " عضو · " + pend + " طلب" + (g.creatorName ? " · المنشئ: " + g.creatorName : "")));
-    if (g.description) body.appendChild(el("div", "muted", g.description));
-
+    body.appendChild(el("b", null, g.name || "مجموعة بلا اسم"));
     const acts = el("div", "btn-row");
-    const autoBtn = el("button", "btn mini" + (manual ? "" : " gold"), "انضمام تلقائي");
-    autoBtn.disabled = !manual;
-    autoBtn.onclick = () => setMode(g, false);
-    acts.appendChild(autoBtn);
-    const manBtn = el("button", "btn mini" + (manual ? " gold" : ""), "بموافقة الأدمين");
-    manBtn.disabled = manual;
-    manBtn.onclick = () => setMode(g, true);
-    acts.appendChild(manBtn);
-    // إخفاء من اللائحة: للمجموعات اللي ما بغاهاش تبان للطلبة (كتبان غير للأعضاء)
-    const hidden = g.hidden === true;
-    const hideBtn = el("button", "btn mini" + (hidden ? " gold" : ""), hidden ? "مخفية من اللائحة" : "إخفاء من اللائحة");
-    hideBtn.onclick = async () => {
-      try {
-        await db.collection("forum_groups").doc(g.__id).update({ hidden: !hidden });
-        toast(hidden ? "ولات باينة ✅" : "تخبّات ✅", "ok");
-        go("groups");
-      } catch (e) { toast("ما قدرناش: " + (e.message || e.code || ""), "err"); }
-    };
-    acts.appendChild(hideBtn);
+    const del = el("button", "btn mini danger", "حذف المجموعة");
+    del.onclick = () => groupDeleteSheet(g, () => go("groups"));
+    acts.appendChild(del);
     body.appendChild(acts);
-
-    if (pend) {
-      const requestsBox = el("div");
-      const showBtn = el("button", "btn mini", "شوف الطلبات (" + pend + ")");
-      showBtn.onclick = async () => {
-        showBtn.disabled = true;
-        clear(requestsBox);
-        requestsBox.appendChild(el("div", "muted", "جاري تحميل الأسماء…"));
-        try {
-          const rows = [];
-          for (const uid of (g.pendingUids || [])) {
-            let name = uid, photo = "";
-            try {
-              const d = await db.collection("users").doc(uid).get();
-              countOne();
-              if (d.exists) { const u = d.data() || {}; name = u.name || u.displayName || uid; photo = u.photoUrl || ""; }
-            } catch (e) {}
-            const row = el("div", "row light");
-            const ring = el("div", "ring", (name || "?").slice(0, 2));
-            if (photo) ring.style.backgroundImage = "url('" + photo + "')";
-            row.appendChild(ring);
-            const rb = el("div", "body");
-            rb.appendChild(el("div", "t1", name));
-            row.appendChild(rb);
-            const ok = el("button", "btn mini", "قبول");
-            ok.onclick = () => answer(g, uid, true);
-            row.appendChild(ok);
-            const no = el("button", "btn mini danger", "رفض");
-            no.onclick = () => answer(g, uid, false);
-            row.appendChild(no);
-            rows.push(row);
-          }
-          clear(requestsBox);
-          rows.forEach(r => requestsBox.appendChild(r));
-          if (!rows.length) requestsBox.appendChild(el("div", "muted", "ما كاين حتى طلب"));
-        } catch (e) {
-          clear(requestsBox);
-          requestsBox.appendChild(el("div", "notice err", "تعذر تحميل الطلبات: " + (e.message || e.code || "")));
-        }
-        showBtn.disabled = false;
-      };
-      body.appendChild(showBtn);
-      body.appendChild(requestsBox);
-    }
-
     item.appendChild(body);
     box.appendChild(item);
   });
@@ -3393,7 +3411,7 @@ async function renderUsers(view) {
 /* ---------------- التشغيل ---------------- */
 const RENDER = {
   dashboard: renderDashboard, content: renderContent, videos: renderVideos, pages: renderPages,
-  ui: renderUi, notify: renderNotify, users: renderUsers, forum: renderForum, groups: renderGroups, promo: renderPromo, reports: renderReports, audit: renderAudit,
+  ui: renderUi, notify: renderNotify, ads: renderAds, users: renderUsers, forum: renderForum, groups: renderGroups, promo: renderPromo, reports: renderReports, audit: renderAudit,
   account: renderAccount
 };
 
@@ -3474,4 +3492,4 @@ auth.onAuthStateChanged(user => {
 });
 </script>
 </body>
-    </html>
+</html>
