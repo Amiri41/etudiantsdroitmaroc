@@ -2,7 +2,8 @@ name: Groups APK (signed test build)
 
 # نسخة تجربة موقعة لإصلاح مجموعات المنتدى:
 # طلب الانضمام للطالب، لائحة الطلبات للأدمين (قبول/رفض)، وطريقة الانضمام (تلقائي / بموافقة).
-# كتبنى على الفروع groups-* وكتنشر الـAPK فـ Release عمومي، وكتحدث Release "latest" بنفس النسخة.
+# كتبنى على الفروع groups-* وكتنشر الـAPK فـ Release عمومي خاص بهاد النسخة.
+# ملاحظة: ما كيمسش Release "latest" — الرابط العمومي كيتبدل غير يدويا من بعد التحقق من البناء.
 on:
   push:
     branches: [ 'groups-*' ]
@@ -65,10 +66,6 @@ jobs:
             gh release create "$tag" app/build/outputs/apk/release/app-release.apk \
               --title "$v - نسخة تجربة (APK)" --notes "$notes" \
               || { gh release upload "$tag" app/build/outputs/apk/release/app-release.apk --clobber; gh release edit "$tag" --title "$v - نسخة تجربة (APK)" --notes "$notes"; }
-            # رابط التنزيل العمومي "latest" كيولي هو هاد النسخة (باش ما يبقاش كيعطي نسخة قديمة بلا مجموعات)
-            gh release create latest app/build/outputs/apk/release/app-release.apk \
-              --title "آخر نسخة - Étudiants en Droit Maroc" --notes "$notes" --latest \
-              || { gh release upload latest app/build/outputs/apk/release/app-release.apk --clobber; gh release edit latest --title "آخر نسخة - Étudiants en Droit Maroc" --notes "$notes" --latest; }
           else
             {
               echo "البناء فشل. آخر الأخطاء:"

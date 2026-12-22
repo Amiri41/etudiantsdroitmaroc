@@ -165,10 +165,10 @@ jobs:
         if: always() && steps.build_release.outcome == 'success'
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: latest
-          name: "آخر نسخة - Étudiants en Droit Maroc"
-          body: "تحميل مباشر لآخر نسخة من التطبيق (تلقائي من GitHub Actions)."
-          make_latest: true
+          tag_name: main-build
+          name: "main build (ماشي منشور)"
+          body: "بناء آلي من main للتجربة والتحقق فقط. الرابط العمومي لآخر نسخة موثقة هو latest، وكيتحدث من فرع الإصدار من بعد التحقق."
+          make_latest: false
           files: |
             app/build/outputs/apk/release/app-release.apk
             app/build/outputs/bundle/release/app-release.aab
