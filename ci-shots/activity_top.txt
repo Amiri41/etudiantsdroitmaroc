@@ -1,19 +1,19 @@
 TASK null id=7 userId=0 displayId=0(type=INTERNAL)
-  ACTIVITY com.google.android.apps.nexuslauncher/.NexusLauncherActivity 302cb9f pid=1074 userId=0 uid=10168 displayId=0(type=INTERNAL)
-    Local Activity 26c28aa State:
-      mResumed=true mStopped=false mFinished=false
+  ACTIVITY com.google.android.apps.nexuslauncher/.NexusLauncherActivity 17590a4 pid=1080 userId=0 uid=10169 displayId=0(type=INTERNAL)
+    Local Activity af05d3f State:
+      mResumed=false mStopped=true mFinished=false
       mIsInMultiWindowMode=false mIsInPictureInPictureMode=false
       mChangingConfigurations=false
       mCurrentConfig={1.0 310mcc260mnc [en_US] ldltr sw393dp w393dp h777dp 440dpi nrml long port finger qwerty/v/v -nav/h winConfig={ mBounds=Rect(0, 0 - 1080, 2340) mAppBounds=Rect(0, 136 - 1080, 2274) mMaxBounds=Rect(0, 0 - 1080, 2340) mDisplayRotation=ROTATION_0 mWindowingMode=fullscreen mDisplayWindowingMode=fullscreen mActivityType=home mAlwaysOnTop=undefined mRotation=ROTATION_0} as.4 s.7 fontWeightAdjustment=0}
       mLoadersStarted=true
       FragmentManager misc state:
-        mHost=android.app.Activity$HostCallbacks@390055b
-        mContainer=android.app.Activity$HostCallbacks@390055b
-        mCurState=5 mStateSaved=false mDestroyed=false
+        mHost=android.app.Activity$HostCallbacks@69ed109
+        mContainer=android.app.Activity$HostCallbacks@69ed109
+        mCurState=3 mStateSaved=true mDestroyed=false
     ViewRoot:
       mAdded=true
       mRemoved=false
-      mStopped=false
+      mStopped=true
       mPausedForTransition=false
       mConsumeBatchedInputScheduled=false
       mConsumeBatchedInputImmediatelyScheduled=false
@@ -21,25 +21,26 @@ TASK null id=7 userId=0 displayId=0(type=INTERNAL)
       mProcessInputEventsScheduled=false
       mTraversalScheduled=false
       mReportNextDraw=false
-      mLastReportedMergedConfiguration={mGlobalConfig={1.0 310mcc260mnc [en_US] ldltr sw393dp w393dp h777dp 440dpi nrml long port finger qwerty/v/v -nav/h winConfig={ mBounds=Rect(0, 0 - 1080, 2340) mAppBounds=Rect(0, 136 - 1080, 2274) mMaxBounds=Rect(0, 0 - 1080, 2340) mDisplayRotation=ROTATION_0 mWindowingMode=fullscreen mDisplayWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0} as.4 s.182 fontWeightAdjustment=0} mOverrideConfig={1.0 310mcc260mnc [en_US] ldltr sw393dp w393dp h777dp 440dpi nrml long port finger qwerty/v/v -nav/h winConfig={ mBounds=Rect(0, 0 - 1080, 2340) mAppBounds=Rect(0, 136 - 1080, 2274) mMaxBounds=Rect(0, 0 - 1080, 2340) mDisplayRotation=ROTATION_0 mWindowingMode=fullscreen mDisplayWindowingMode=fullscreen mActivityType=home mAlwaysOnTop=undefined mRotation=ROTATION_0} as.4 s.7 fontWeightAdjustment=0}}
+      mLastPerformTraversalsFailedReason=view_not_visible
+      mLastReportedMergedConfiguration={mGlobalConfig={1.0 310mcc260mnc [en_US] ldltr sw393dp w393dp h777dp 440dpi nrml long port finger qwerty/v/v -nav/h winConfig={ mBounds=Rect(0, 0 - 1080, 2340) mAppBounds=Rect(0, 136 - 1080, 2274) mMaxBounds=Rect(0, 0 - 1080, 2340) mDisplayRotation=ROTATION_0 mWindowingMode=fullscreen mDisplayWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0} as.4 s.189 fontWeightAdjustment=0} mOverrideConfig={1.0 310mcc260mnc [en_US] ldltr sw393dp w393dp h777dp 440dpi nrml long port finger qwerty/v/v -nav/h winConfig={ mBounds=Rect(0, 0 - 1080, 2340) mAppBounds=Rect(0, 136 - 1080, 2274) mMaxBounds=Rect(0, 0 - 1080, 2340) mDisplayRotation=ROTATION_0 mWindowingMode=fullscreen mDisplayWindowingMode=fullscreen mActivityType=home mAlwaysOnTop=undefined mRotation=ROTATION_0} as.4 s.7 fontWeightAdjustment=0}}
       mLastConfigurationFromResources={1.0 310mcc260mnc [en_US] ldltr sw393dp w393dp h777dp 440dpi nrml long port finger qwerty/v/v -nav/h winConfig={ mBounds=Rect(0, 0 - 1080, 2340) mAppBounds=Rect(0, 136 - 1080, 2274) mMaxBounds=Rect(0, 0 - 1080, 2340) mDisplayRotation=ROTATION_0 mWindowingMode=fullscreen mDisplayWindowingMode=fullscreen mActivityType=home mAlwaysOnTop=undefined mRotation=ROTATION_0} as.4 s.7 fontWeightAdjustment=0}
       mIsAmbientMode=false
       mUnbufferedInputSource=0
       mAttachInfo=       AttachInfo:
-        mHasWindowFocus=true
-        mWindowVisibility=0
+        mHasWindowFocus=false
+        mWindowVisibility=8
         mInTouchMode=true
         mUnbufferedDispatchRequested=false
       android.view.ViewRootImpl$NativePreImeInputStage: mQueueLength=0
       android.view.ViewRootImpl$ImeInputStage: mQueueLength=0
       android.view.ViewRootImpl$NativePostImeInputStage: mQueueLength=0
       android.view.ViewRootImpl$WindowInputEventReceiver
-       mInputChannel: 705169f com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity (client)
+       mInputChannel: 32b0306 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity (client)
        mSeqMap: {}
        mReceiverPtr:
         mInputConsumer:
           mResampleTouch = true
-          mChannel = 705169f com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity (client)
+          mChannel = 32b0306 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity (client)
           mMsgDeferred: false
           Batches:
               <empty>
@@ -54,7 +55,7 @@ TASK null id=7 userId=0 displayId=0(type=INTERNAL)
         
     Choreographer:
       mFrameScheduled=false
-      mLastFrameTime=85241 (8181 ms ago)
+      mLastFrameTime=81386 (12854 ms ago)
     InsetsController:
       InsetsState
         mDisplayFrame=Rect(0, 0 - 1080, 2340)
@@ -63,529 +64,142 @@ TASK null id=7 userId=0 displayId=0(type=INTERNAL)
         mRoundedCornerFrame=Rect(0, 0 - 1080, 2340)
         mPrivacyIndicatorBounds=PrivacyIndicatorBounds {static bounds=Rect(816, 0 - 1042, 136) rotation=0}
         mDisplayShape=DisplayShape{ spec=-1084927657 displayWidth=1080 displayHeight=2340 physicalPixelDisplaySizeRatio=1.0 rotation=0 offsetX=0 offsetY=0 scale=1.0}
-          InsetsSource id=a9f50000 type=statusBars frame=[0,0][1080,136] visible=true flags= insetsRoundedCornerFrame=false
-          InsetsSource id=a9f50005 type=mandatorySystemGestures frame=[0,0][1080,169] visible=true flags= insetsRoundedCornerFrame=false
-          InsetsSource id=a9f50006 type=tappableElement frame=[0,0][1080,136] visible=true flags= insetsRoundedCornerFrame=false
-          InsetsSource id=aab10001 type=navigationBars frame=[0,2274][1080,2340] visible=true flags=SUPPRESS_SCRIM insetsRoundedCornerFrame=false
-          InsetsSource id=aab10004 type=systemGestures frame=[0,0][82,2340] visible=true flags= insetsRoundedCornerFrame=false
-          InsetsSource id=aab10005 type=mandatorySystemGestures frame=[0,2252][1080,2340] visible=true flags= insetsRoundedCornerFrame=false
-          InsetsSource id=aab10006 type=tappableElement frame=[0,0][0,0] visible=true flags= insetsRoundedCornerFrame=false
-          InsetsSource id=aab10024 type=systemGestures frame=[998,0][1080,2340] visible=true flags= insetsRoundedCornerFrame=false
           InsetsSource id=3 type=ime frame=[0,0][0,0] visible=false flags= insetsRoundedCornerFrame=false
           InsetsSource id=27 type=displayCutout frame=[0,0][1080,136] visible=true flags= insetsRoundedCornerFrame=false
+          InsetsSource id=96f0000 type=statusBars frame=[0,0][1080,136] visible=true flags= insetsRoundedCornerFrame=false
+          InsetsSource id=96f0005 type=mandatorySystemGestures frame=[0,0][1080,169] visible=true flags= insetsRoundedCornerFrame=false
+          InsetsSource id=96f0006 type=tappableElement frame=[0,0][1080,136] visible=true flags= insetsRoundedCornerFrame=false
+          InsetsSource id=79a80001 type=navigationBars frame=[0,2274][1080,2340] visible=true flags=SUPPRESS_SCRIM insetsRoundedCornerFrame=false
+          InsetsSource id=79a80004 type=systemGestures frame=[0,0][82,2340] visible=true flags= insetsRoundedCornerFrame=false
+          InsetsSource id=79a80005 type=mandatorySystemGestures frame=[0,2252][1080,2340] visible=true flags= insetsRoundedCornerFrame=false
+          InsetsSource id=79a80006 type=tappableElement frame=[0,0][0,0] visible=true flags= insetsRoundedCornerFrame=false
+          InsetsSource id=79a80024 type=systemGestures frame=[998,0][1080,2340] visible=true flags= insetsRoundedCornerFrame=false
     WindowOnBackDispatcher:
-        Top Callback: android.view.ViewRootImpl$$ExternalSyntheticLambda17@91f8cb0
+        Top Callback: android.view.ViewRootImpl$$ExternalSyntheticLambda17@3e008ed
         Callbacks: 
-          Callback: android.view.ViewRootImpl$$ExternalSyntheticLambda17@91f8cb0 Priority=0
+          Callback: android.view.ViewRootImpl$$ExternalSyntheticLambda17@3e008ed Priority=0
     View Hierarchy:
-      DecorView@55631f8[NexusLauncherActivity]
-        android.widget.LinearLayout{6bd06d1 V.E...... ........ 0,0-1080,2340}
-          android.view.ViewStub{d35c536 G.E...... ......I. 0,0-0,0 #10201ca android:id/action_mode_bar_stub}
-          android.widget.FrameLayout{fbf9c37 V.E...... ........ 0,0-1080,2340 #1020002 android:id/content}
-            com.android.launcher3.LauncherRootView{fb875a4 V.E...... ........ 0,0-1080,2340 #7f0a01e5 app:id/launcher}
-              com.android.launcher3.dragndrop.DragLayer{63a3f0d V.E...... ........ 0,0-1080,2340 #7f0a0139 app:id/drag_layer}
-                com.android.launcher3.views.AccessibilityActionsView{710fec2 V.E...... ........ 0,136-1080,2274}
-                com.android.launcher3.Workspace{be7c4d3 V.ED..... ........ 0,0-1080,2340 #7f0a03fa app:id/workspace}
-                  com.android.launcher3.CellLayout{dd94810 V.ED..... ........ 28,136-1052,1715}
-                    com.android.launcher3.ShortcutAndWidgetContainer{5d8bf09 V.E...... ........ 31,21-993,1549}
-                      com.google.android.apps.nexuslauncher.qsb.SmartspaceViewContainer{6b44380 V.E...... ........ 0,0-962,272 #7f0a02cf app:id/search_container_workspace}
-                        com.google.android.systemui.smartspace.BcSmartspaceView{2430838 V.E...... ........ 44,-7-1009,279 #7f0a00a5 app:id/bc_smartspace_view}
-                          com.google.android.systemui.smartspace.InterceptingViewPager{174450e VFED...L. ........ 0,0-965,286 #7f0a0307 app:id/smartspace_card_pager}
-                            com.google.android.systemui.smartspace.BcSmartspaceCard{25fdb2f VFE...C.. ........ 0,0-965,286}
-                              android.widget.RelativeLayout{cf2d53c V.E...... ........ 0,73-965,214 #7f0a0378 app:id/text_group}
-                                com.google.android.systemui.smartspace.IcuDateTextView{8c542c5 VFED..C.. ........ 0,0-965,64 #7f0a010f app:id/date}
-                                androidx.constraintlayout.widget.ConstraintLayout{fb3a41a V.E...... ........ 0,89-22,141 #7f0a030a app:id/smartspace_subtitle_group}
-                                  com.google.android.systemui.smartspace.DoubleShadowTextView{198fb4b VFED..C.. ......ID 0,0-0,52 #7f0a0337 app:id/subtitle_text}
-                                  com.google.android.systemui.smartspace.DoubleShadowTextView{1b60928 IFED..C.. ......ID 22,0-22,52 #7f0a00a3 app:id/base_action_icon_subtitle}
-                                android.widget.LinearLayout{e3c4641 G.E...... ......I. 0,0-0,0 #7f0a0308 app:id/smartspace_extras_group}
-                                  android.widget.ImageView{457e7e6 G.ED..... ......I. 0,0-0,0 #7f0a006e app:id/alarm_icon}
-                                  com.google.android.systemui.smartspace.DoubleShadowTextView{3fa0127 G.ED..... ......I. 0,0-0,0 #7f0a006f app:id/alarm_text}
-                                  com.google.android.systemui.smartspace.DoubleShadowTextView{8f68fd4 G.ED..... ......I. 0,0-0,0 #7f0a033d app:id/supplemental_line_text}
-                                  android.widget.ImageView{2c6057d G.ED..... ......I. 0,0-0,0 #7f0a012e app:id/dnd_icon}
-                          com.google.android.systemui.smartspace.PageIndicator{faa9c72 G.E...... ......I. 0,0-0,0 #7f0a0309 app:id/smartspace_page_indicator}
-                      com.android.launcher3.views.DoubleShadowBubbleTextView{97b88c3 VFED..CL. ........ 251,1256-460,1528 #4}
-                      com.android.launcher3.views.DoubleShadowBubbleTextView{716d540 VFED..CL. ........ 502,1256-711,1528 #5}
-                      com.android.launcher3.views.DoubleShadowBubbleTextView{9327c79 VFED..CL. ........ 753,1256-962,1528 #6}
-                com.android.launcher3.Hotseat{b020dbe I.ED..... ......ID 0,1788-1080,2340 #7f0a01b5 app:id/hotseat}
-                  com.android.launcher3.ShortcutAndWidgetContainer{f03ee1f V.E...... ......ID 73,0-1007,205}
-                    com.android.launcher3.views.DoubleShadowBubbleTextView{234056c VFED..CL. ......ID 0,0-182,205 #1}
-                    com.android.launcher3.views.DoubleShadowBubbleTextView{7556735 VFED..CL. ......ID 251,0-433,205 #2}
-                    com.android.launcher3.views.DoubleShadowBubbleTextView{ccd47ca VFED..CL. ......ID 502,0-684,205 #3}
-                    com.android.launcher3.uioverrides.PredictedAppIcon{f834d3b VFED..CL. ......ID 753,0-935,205}
-                  com.google.android.apps.nexuslauncher.qsb.SearchDelegateView{c51edb9 VFE...CL. ......ID 72,264-1007,437 #7f0a02ce app:id/search_container_hotseat}
-                    android.widget.ImageView{3120c58 VFED..C.. ......ID 11,20-143,152 #7f0a0180 app:id/g_icon}
-                    android.widget.LinearLayout{28241b1 V.E...... .......D 660,-1-924,174 #7f0a0153 app:id/end_part}
-                      com.google.android.apps.nexuslauncher.qsb.AssistantIconView{d1aac75 V.ED..C.. ......ID 0,0-132,175 #7f0a021e app:id/mic_icon}
-                      android.widget.ImageButton{1601696 VFED..C.. ......ID 132,0-264,175 #7f0a01ea app:id/lens_icon}
-                com.android.launcher3.pageindicators.PageIndicatorDots{acf8217 I.ED..... ........ 0,1722-1080,1788 #7f0a0275 app:id/page_indicator}
-                com.android.launcher3.DropTargetBar{8c79604 I.E...... ......ID 11,224-1069,378 #7f0a013b app:id/drop_target_bar}
-                  com.android.launcher3.DeleteDropTarget{7c847ed V.ED..... ......ID 161,0-484,154 #7f0a011a app:id/delete_target_text}
-                  com.android.launcher3.SecondaryDropTarget{47f0622 V.ED..... ......ID 561,0-897,154 #7f0a03b0 app:id/uninstall_target_text}
-                com.android.launcher3.views.ScrimView{e4028b3 V.ED..... ........ 0,0-1080,2340 #7f0a02c0 app:id/scrim_view}
-                com.android.quickstep.views.LauncherRecentsView{b2a0e70 I.ED..... ......I. 0,0-1080,2340 #7f0a0273 app:id/overview_panel}
-                com.google.android.apps.nexuslauncher.overview.NexusOverviewActionsView{bee75e9 V.E...... ........ 0,1936-1080,2340 #7f0a0272 app:id/overview_actions_view}
-                  android.widget.LinearLayout{7ab626e I.E...... ......ID 0,66-1080,198 #7f0a0044 app:id/action_buttons}
-                    android.widget.Space{b0a9d0f I.ED..... ......I. 0,0-196,3}
-                    android.widget.Button{7f9a19c VFED..C.. ......ID 196,0-535,132 #7f0a005f app:id/action_screenshot}
-                    android.widget.Space{f2f87a5 I.ED..... ......I. 535,0-634,3}
-                    android.widget.Button{12f377a VFED..C.. ......ID 634,0-884,132 #7f0a0060 app:id/action_select}
-                    android.widget.Space{65dfb2b G.ED..... ......I. 0,0-0,0 #7f0a0064 app:id/action_split_space}
-                    android.widget.Button{6cd3b88 GFED..C.. ......I. 0,0-0,0 #7f0a0063 app:id/action_split}
-                    android.widget.Space{b5f921 I.ED..... ......I. 884,0-1080,3}
-                    android.widget.Space{fe95146 G.ED..... ......I. 0,0-0,0 #7f0a0269 app:id/oav_three_button_space}
-                  android.widget.FrameLayout{f3f1f07 G.E...... ......I. 0,0-0,0 #7f0a02e8 app:id/select_mode_buttons}
-                    android.widget.ImageButton{fbe8834 VFED..C.. ......I. 0,0-0,0 #7f0a00e2 app:id/close}
-                  com.google.android.apps.nexuslauncher.overview.ShareTargetsView{dd8065d I.E...... ......I. 0,44-1080,44 #7f0a02f3 app:id/share_targets_view}
-                com.google.android.apps.nexuslauncher.allapps.SearchContainerView{fd93bd2 V.ED..... ........ 0,0-1080,2340 #7f0a0094 app:id/apps_view}
-                  android.widget.FrameLayout{624a4a3 G.E...... ......I. 0,0-0,0 #7f0a00af app:id/bottom_sheet_background}
-                    android.view.View{d5f3a0 V.ED..... ......I. 0,0-0,0 #7f0a00b1 app:id/bottom_sheet_handle_area}
-                    android.view.View{913ab59 V.ED..... ......I. 0,0-0,0 #7f0a00b0 app:id/bottom_sheet_handle}
-                  com.android.launcher3.allapps.SearchRecyclerView{b6b431e GFED..... ......I. 0,0-0,0 #7f0a02d7 app:id/search_results_list_view}
-                  com.android.launcher3.allapps.AllAppsRecyclerView{252e7ff VFED..... .F...... 0,246-1080,2340 #7f0a0092 app:id/apps_list_view aid=1073741825}
-                    com.android.launcher3.BubbleTextView{e36a9cc VFED..CL. ........ 58,388-299,716 #7f0a01c2 app:id/icon}
-                    com.android.launcher3.BubbleTextView{4caa415 VFED..CL. ........ 299,388-540,716 #7f0a01c2 app:id/icon}
-                    com.android.launcher3.BubbleTextView{584732a VFED..CL. ........ 540,388-781,716 #7f0a01c2 app:id/icon}
-                    com.android.launcher3.BubbleTextView{f8051b VFED..CL. ........ 781,388-1022,716 #7f0a01c2 app:id/icon}
-                    com.android.launcher3.BubbleTextView{90a96b8 VFED..CL. ........ 58,716-299,1044 #7f0a01c2 app:id/icon}
-                    com.android.launcher3.BubbleTextView{dbe6c91 VFED..CL. ........ 299,716-540,1044 #7f0a01c2 app:id/icon}
-                    com.android.launcher3.BubbleTextView{84e97f6 VFED..CL. ........ 540,716-781,1044 #7f0a01c2 app:id/icon}
-                    com.android.launcher3.BubbleTextView{a07d7f7 VFED..CL. ........ 781,716-1022,1044 #7f0a01c2 app:id/icon}
-                    com.android.launcher3.BubbleTextView{92e6664 VFED..CL. ........ 58,1044-299,1372 #7f0a01c2 app:id/icon}
-                    com.android.launcher3.BubbleTextView{14c40cd VFED..CL. ........ 299,1044-540,1372 #7f0a01c2 app:id/icon}
-                    com.android.launcher3.BubbleTextView{4c43d82 VFED..CL. ........ 540,1044-781,1372 #7f0a01c2 app:id/icon}
-                    com.android.launcher3.BubbleTextView{6d7fc93 VFED..CL. ........ 781,1044-1022,1372 #7f0a01c2 app:id/icon}
-                    com.android.launcher3.BubbleTextView{59d84d0 VFED..CL. ........ 58,1372-299,1700 #7f0a01c2 app:id/icon}
-                    com.android.launcher3.BubbleTextView{b691cc9 VFED..CL. ........ 299,1372-540,1700 #7f0a01c2 app:id/icon}
-                    com.android.launcher3.BubbleTextView{efcafce VFED..CL. ........ 540,1372-781,1700 #7f0a01c2 app:id/icon}
-                    com.android.launcher3.BubbleTextView{67bceef VFED..CL. ........ 781,1372-1022,1700 #7f0a01c2 app:id/icon}
-                    com.android.launcher3.BubbleTextView{79e1dfc VFED..CL. ........ 58,1700-299,2028 #7f0a01c2 app:id/icon}
-                    com.android.launcher3.BubbleTextView{85dbc85 VFED..CL. ........ 299,1700-540,2028 #7f0a01c2 app:id/icon}
-                  com.android.launcher3.allapps.FloatingHeaderView{a1b96d6 V.E...... ........ 0,246-1080,800 #7f0a0077 app:id/all_apps_header}
-                    com.android.launcher3.appprediction.PredictionRowView{337fada V.E...... ........ 58,99-1022,396 #7f0a028a app:id/prediction_row}
-                      com.android.launcher3.BubbleTextView{be06b0b VFED..CL. ........ 0,-15-241,313 #7f0a01c2 app:id/icon}
-                      com.android.launcher3.BubbleTextView{4ad1de8 VFED..CL. ........ 241,-15-482,313 #7f0a01c2 app:id/icon}
-                      com.android.launcher3.BubbleTextView{6429c01 VFED..CL. ........ 482,-15-723,313 #7f0a01c2 app:id/icon}
-                      com.android.launcher3.BubbleTextView{faaeaa6 VFED..CL. ........ 723,-15-964,313 #7f0a01c2 app:id/icon}
-                    com.android.launcher3.appprediction.AppsDividerView{1a8ace7 V.ED..... ........ 58,396-1022,515 #7f0a0091 app:id/apps_divider_view}
-                    com.android.launcher3.workprofile.PersonalWorkSlidingTabStrip{b2a3094 G.E...... ......I. 0,0-0,0 #7f0a0348 app:id/tabs}
-                      android.widget.Button{23bf73d VFED..C.. ......I. 0,0-0,0 #7f0a0345 app:id/tab_personal}
-                      android.widget.Button{f0b0b32 VFED..C.. ......I. 0,0-0,0 #7f0a0346 app:id/tab_work}
-                  android.widget.TextView{fc93083 V.ED..... ........ 822,285-1028,456 #7f0a015f app:id/fast_scroller_popup}
-                  com.android.launcher3.views.RecyclerViewFastScroller{dc3c200 V.ED..... ........ 992,285-1152,2340 #7f0a015e app:id/fast_scroller}
-                  com.google.android.apps.nexuslauncher.allapps.UniversalSearchInputView{5389d57 V.E...... ........ 95,155-985,328 #7f0a02cd app:id/search_container_all_apps}
-                    android.widget.RelativeLayout{d75ca39 V.E...... ........ 0,11-879,163}
-                      android.widget.FrameLayout{fdaa87e V.E...... ........ 736,4-879,147 #7f0a0041 app:id/action_btn_container}
-                        android.widget.ImageButton{ee451df IFED..C.. ......I. 0,0-143,143 #7f0a00db app:id/clear_btn}
-                        android.widget.ImageButton{9a2fe2c IFED..C.. ......I. 0,0-143,143 #7f0a0216 app:id/menu_btn}
-                      android.widget.ImageView{5dfd0f5 VFED..C.. ........ 11,10-143,142 #7f0a0180 app:id/g_icon}
-                      com.google.android.apps.nexuslauncher.search.TypeAheadSearchInputView{474ce8a V.E...... ........ 154,0-736,152 #7f0a03ad app:id/typeahead_input}
-                        android.widget.TextView{5662cfb I.ED..... ......ID 0,0-582,152 #7f0a01af app:id/hint}
-                        com.google.android.apps.nexuslauncher.search.SearchEditText{357d118 VFED..CL. ........ 0,0-582,152 #7f0a01d9 app:id/input}
-                      android.widget.LinearLayout{ea98771 V.E...... ........ 615,10-879,142 #7f0a0151 app:id/end_icons}
-                        com.google.android.apps.nexuslauncher.qsb.AssistantIconView{f124a62 V.ED..C.. ........ 0,0-132,132 #7f0a021e app:id/mic_icon}
-                        android.widget.ImageButton{7d94956 VFED..C.. ........ 132,0-264,132 #7f0a01ea app:id/lens_icon}
-                    android.view.View{a609dd7 V.ED..... ........ 0,-1-890,172 #7f0a02ae app:id/ripple}
-    Looper (main, tid 2) {684e6c4}
-      Message 0: { when=+576ms callback=C2.H target=android.os.Handler }
-      Message 1: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@47e29ad target=android.view.Choreographer$FrameHandler }
-      Message 2: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@47e29ad target=android.view.Choreographer$FrameHandler }
-      Message 3: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@47e29ad target=android.view.Choreographer$FrameHandler }
-      Message 4: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@338a4e2 target=android.view.Choreographer$FrameHandler }
-      Message 5: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@338a4e2 target=android.view.Choreographer$FrameHandler }
-      Message 6: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@338a4e2 target=android.view.Choreographer$FrameHandler }
-      Message 7: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@338a4e2 target=android.view.Choreographer$FrameHandler }
-      Message 8: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@338a4e2 target=android.view.Choreographer$FrameHandler }
-      Message 9: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@338a4e2 target=android.view.Choreographer$FrameHandler }
-      Message 10: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@338a4e2 target=android.view.Choreographer$FrameHandler }
-      Message 11: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@338a4e2 target=android.view.Choreographer$FrameHandler }
-      Message 12: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@338a4e2 target=android.view.Choreographer$FrameHandler }
-      Message 13: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@338a4e2 target=android.view.Choreographer$FrameHandler }
-      Message 14: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@338a4e2 target=android.view.Choreographer$FrameHandler }
-      Message 15: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@338a4e2 target=android.view.Choreographer$FrameHandler }
-      Message 16: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@338a4e2 target=android.view.Choreographer$FrameHandler }
-      Message 17: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@338a4e2 target=android.view.Choreographer$FrameHandler }
-      Message 18: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@338a4e2 target=android.view.Choreographer$FrameHandler }
-      Message 19: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@338a4e2 target=android.view.Choreographer$FrameHandler }
-      Message 20: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@338a4e2 target=android.view.Choreographer$FrameHandler }
-      Message 21: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@338a4e2 target=android.view.Choreographer$FrameHandler }
-      Message 22: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@338a4e2 target=android.view.Choreographer$FrameHandler }
-      Message 23: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@338a4e2 target=android.view.Choreographer$FrameHandler }
-      Message 24: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@338a4e2 target=android.view.Choreographer$FrameHandler }
-      Message 25: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@338a4e2 target=android.view.Choreographer$FrameHandler }
-      Message 26: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@338a4e2 target=android.view.Choreographer$FrameHandler }
-      Message 27: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@338a4e2 target=android.view.Choreographer$FrameHandler }
-      Message 28: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@338a4e2 target=android.view.Choreographer$FrameHandler }
-      Message 29: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@338a4e2 target=android.view.Choreographer$FrameHandler }
-      Message 30: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@338a4e2 target=android.view.Choreographer$FrameHandler }
-      Message 31: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@338a4e2 target=android.view.Choreographer$FrameHandler }
-      Message 32: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@338a4e2 target=android.view.Choreographer$FrameHandler }
-      Message 33: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@338a4e2 target=android.view.Choreographer$FrameHandler }
-      Message 34: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@338a4e2 target=android.view.Choreographer$FrameHandler }
-      Message 35: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@338a4e2 target=android.view.Choreographer$FrameHandler }
-      Message 36: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@a274073 target=android.view.Choreographer$FrameHandler }
-      Message 37: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@a274073 target=android.view.Choreographer$FrameHandler }
-      Message 38: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@a274073 target=android.view.Choreographer$FrameHandler }
-      Message 39: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@a274073 target=android.view.Choreographer$FrameHandler }
-      Message 40: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@a274073 target=android.view.Choreographer$FrameHandler }
-      Message 41: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@a274073 target=android.view.Choreographer$FrameHandler }
-      Message 42: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@a274073 target=android.view.Choreographer$FrameHandler }
-      Message 43: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@a274073 target=android.view.Choreographer$FrameHandler }
-      Message 44: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@a274073 target=android.view.Choreographer$FrameHandler }
-      Message 45: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@a274073 target=android.view.Choreographer$FrameHandler }
-      Message 46: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@a274073 target=android.view.Choreographer$FrameHandler }
-      Message 47: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@a274073 target=android.view.Choreographer$FrameHandler }
-      Message 48: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@a274073 target=android.view.Choreographer$FrameHandler }
-      Message 49: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@a274073 target=android.view.Choreographer$FrameHandler }
-      Message 50: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@a274073 target=android.view.Choreographer$FrameHandler }
-      Message 51: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@a274073 target=android.view.Choreographer$FrameHandler }
-      Message 52: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@a274073 target=android.view.Choreographer$FrameHandler }
-      Message 53: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@a274073 target=android.view.Choreographer$FrameHandler }
-      Message 54: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@a274073 target=android.view.Choreographer$FrameHandler }
-      Message 55: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@a274073 target=android.view.Choreographer$FrameHandler }
-      Message 56: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@a274073 target=android.view.Choreographer$FrameHandler }
-      Message 57: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@a274073 target=android.view.Choreographer$FrameHandler }
-      Message 58: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@a274073 target=android.view.Choreographer$FrameHandler }
-      Message 59: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@a274073 target=android.view.Choreographer$FrameHandler }
-      Message 60: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@a274073 target=android.view.Choreographer$FrameHandler }
-      Message 61: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@a274073 target=android.view.Choreographer$FrameHandler }
-      Message 62: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@a274073 target=android.view.Choreographer$FrameHandler }
-      Message 63: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@a274073 target=android.view.Choreographer$FrameHandler }
-      Message 64: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@a274073 target=android.view.Choreographer$FrameHandler }
-      Message 65: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@a274073 target=android.view.Choreographer$FrameHandler }
-      Message 66: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@a274073 target=android.view.Choreographer$FrameHandler }
-      Message 67: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@a274073 target=android.view.Choreographer$FrameHandler }
-      Message 68: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@44bab30 target=android.view.Choreographer$FrameHandler }
-      Message 69: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@44bab30 target=android.view.Choreographer$FrameHandler }
-      Message 70: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@44bab30 target=android.view.Choreographer$FrameHandler }
-      Message 71: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@44bab30 target=android.view.Choreographer$FrameHandler }
-      Message 72: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@44bab30 target=android.view.Choreographer$FrameHandler }
-      Message 73: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@44bab30 target=android.view.Choreographer$FrameHandler }
-      Message 74: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@44bab30 target=android.view.Choreographer$FrameHandler }
-      Message 75: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@44bab30 target=android.view.Choreographer$FrameHandler }
-      Message 76: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@44bab30 target=android.view.Choreographer$FrameHandler }
-      Message 77: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@44bab30 target=android.view.Choreographer$FrameHandler }
-      Message 78: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@44bab30 target=android.view.Choreographer$FrameHandler }
-      Message 79: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@44bab30 target=android.view.Choreographer$FrameHandler }
-      Message 80: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@44bab30 target=android.view.Choreographer$FrameHandler }
-      Message 81: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@44bab30 target=android.view.Choreographer$FrameHandler }
-      Message 82: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@44bab30 target=android.view.Choreographer$FrameHandler }
-      Message 83: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@44bab30 target=android.view.Choreographer$FrameHandler }
-      Message 84: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@44bab30 target=android.view.Choreographer$FrameHandler }
-      Message 85: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@44bab30 target=android.view.Choreographer$FrameHandler }
-      Message 86: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@44bab30 target=android.view.Choreographer$FrameHandler }
-      Message 87: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@44bab30 target=android.view.Choreographer$FrameHandler }
-      Message 88: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@44bab30 target=android.view.Choreographer$FrameHandler }
-      Message 89: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@44bab30 target=android.view.Choreographer$FrameHandler }
-      Message 90: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@44bab30 target=android.view.Choreographer$FrameHandler }
-      Message 91: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@44bab30 target=android.view.Choreographer$FrameHandler }
-      Message 92: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@44bab30 target=android.view.Choreographer$FrameHandler }
-      Message 93: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@44bab30 target=android.view.Choreographer$FrameHandler }
-      Message 94: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@44bab30 target=android.view.Choreographer$FrameHandler }
-      Message 95: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@44bab30 target=android.view.Choreographer$FrameHandler }
-      Message 96: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@44bab30 target=android.view.Choreographer$FrameHandler }
-      Message 97: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@44bab30 target=android.view.Choreographer$FrameHandler }
-      Message 98: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@44bab30 target=android.view.Choreographer$FrameHandler }
-      Message 99: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@44bab30 target=android.view.Choreographer$FrameHandler }
-      Message 100: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@980b3a9 target=android.view.Choreographer$FrameHandler }
-      Message 101: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@980b3a9 target=android.view.Choreographer$FrameHandler }
-      Message 102: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@980b3a9 target=android.view.Choreographer$FrameHandler }
-      Message 103: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@980b3a9 target=android.view.Choreographer$FrameHandler }
-      Message 104: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@980b3a9 target=android.view.Choreographer$FrameHandler }
-      Message 105: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@980b3a9 target=android.view.Choreographer$FrameHandler }
-      Message 106: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@980b3a9 target=android.view.Choreographer$FrameHandler }
-      Message 107: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@980b3a9 target=android.view.Choreographer$FrameHandler }
-      Message 108: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@980b3a9 target=android.view.Choreographer$FrameHandler }
-      Message 109: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@980b3a9 target=android.view.Choreographer$FrameHandler }
-      Message 110: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@980b3a9 target=android.view.Choreographer$FrameHandler }
-      Message 111: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@980b3a9 target=android.view.Choreographer$FrameHandler }
-      Message 112: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@980b3a9 target=android.view.Choreographer$FrameHandler }
-      Message 113: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@980b3a9 target=android.view.Choreographer$FrameHandler }
-      Message 114: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@980b3a9 target=android.view.Choreographer$FrameHandler }
-      Message 115: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@980b3a9 target=android.view.Choreographer$FrameHandler }
-      Message 116: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@980b3a9 target=android.view.Choreographer$FrameHandler }
-      Message 117: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@980b3a9 target=android.view.Choreographer$FrameHandler }
-      Message 118: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@980b3a9 target=android.view.Choreographer$FrameHandler }
-      Message 119: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@980b3a9 target=android.view.Choreographer$FrameHandler }
-      Message 120: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@980b3a9 target=android.view.Choreographer$FrameHandler }
-      Message 121: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@980b3a9 target=android.view.Choreographer$FrameHandler }
-      Message 122: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@980b3a9 target=android.view.Choreographer$FrameHandler }
-      Message 123: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@980b3a9 target=android.view.Choreographer$FrameHandler }
-      Message 124: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@980b3a9 target=android.view.Choreographer$FrameHandler }
-      Message 125: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@980b3a9 target=android.view.Choreographer$FrameHandler }
-      Message 126: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@980b3a9 target=android.view.Choreographer$FrameHandler }
-      Message 127: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@980b3a9 target=android.view.Choreographer$FrameHandler }
-      Message 128: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@980b3a9 target=android.view.Choreographer$FrameHandler }
-      Message 129: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@980b3a9 target=android.view.Choreographer$FrameHandler }
-      Message 130: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@980b3a9 target=android.view.Choreographer$FrameHandler }
-      Message 131: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@980b3a9 target=android.view.Choreographer$FrameHandler }
-      Message 132: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@402d2e target=android.view.Choreographer$FrameHandler }
-      Message 133: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@402d2e target=android.view.Choreographer$FrameHandler }
-      Message 134: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@402d2e target=android.view.Choreographer$FrameHandler }
-      Message 135: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@402d2e target=android.view.Choreographer$FrameHandler }
-      Message 136: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@402d2e target=android.view.Choreographer$FrameHandler }
-      Message 137: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@402d2e target=android.view.Choreographer$FrameHandler }
-      Message 138: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@402d2e target=android.view.Choreographer$FrameHandler }
-      Message 139: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@402d2e target=android.view.Choreographer$FrameHandler }
-      Message 140: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@402d2e target=android.view.Choreographer$FrameHandler }
-      Message 141: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@402d2e target=android.view.Choreographer$FrameHandler }
-      Message 142: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@402d2e target=android.view.Choreographer$FrameHandler }
-      Message 143: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@402d2e target=android.view.Choreographer$FrameHandler }
-      Message 144: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@402d2e target=android.view.Choreographer$FrameHandler }
-      Message 145: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@402d2e target=android.view.Choreographer$FrameHandler }
-      Message 146: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@402d2e target=android.view.Choreographer$FrameHandler }
-      Message 147: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@402d2e target=android.view.Choreographer$FrameHandler }
-      Message 148: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@402d2e target=android.view.Choreographer$FrameHandler }
-      Message 149: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@402d2e target=android.view.Choreographer$FrameHandler }
-      Message 150: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@402d2e target=android.view.Choreographer$FrameHandler }
-      Message 151: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@402d2e target=android.view.Choreographer$FrameHandler }
-      Message 152: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@402d2e target=android.view.Choreographer$FrameHandler }
-      Message 153: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@402d2e target=android.view.Choreographer$FrameHandler }
-      Message 154: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@402d2e target=android.view.Choreographer$FrameHandler }
-      Message 155: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@402d2e target=android.view.Choreographer$FrameHandler }
-      Message 156: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@402d2e target=android.view.Choreographer$FrameHandler }
-      Message 157: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@402d2e target=android.view.Choreographer$FrameHandler }
-      Message 158: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@402d2e target=android.view.Choreographer$FrameHandler }
-      Message 159: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@402d2e target=android.view.Choreographer$FrameHandler }
-      Message 160: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@402d2e target=android.view.Choreographer$FrameHandler }
-      Message 161: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@402d2e target=android.view.Choreographer$FrameHandler }
-      Message 162: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@402d2e target=android.view.Choreographer$FrameHandler }
-      Message 163: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@402d2e target=android.view.Choreographer$FrameHandler }
-      Message 164: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@8ab70cf target=android.view.Choreographer$FrameHandler }
-      Message 165: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@8ab70cf target=android.view.Choreographer$FrameHandler }
-      Message 166: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@8ab70cf target=android.view.Choreographer$FrameHandler }
-      Message 167: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@8ab70cf target=android.view.Choreographer$FrameHandler }
-      Message 168: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@8ab70cf target=android.view.Choreographer$FrameHandler }
-      Message 169: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@8ab70cf target=android.view.Choreographer$FrameHandler }
-      Message 170: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@8ab70cf target=android.view.Choreographer$FrameHandler }
-      Message 171: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@8ab70cf target=android.view.Choreographer$FrameHandler }
-      Message 172: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@8ab70cf target=android.view.Choreographer$FrameHandler }
-      Message 173: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@8ab70cf target=android.view.Choreographer$FrameHandler }
-      Message 174: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@8ab70cf target=android.view.Choreographer$FrameHandler }
-      Message 175: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@8ab70cf target=android.view.Choreographer$FrameHandler }
-      Message 176: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@8ab70cf target=android.view.Choreographer$FrameHandler }
-      Message 177: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@8ab70cf target=android.view.Choreographer$FrameHandler }
-      Message 178: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@8ab70cf target=android.view.Choreographer$FrameHandler }
-      Message 179: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@8ab70cf target=android.view.Choreographer$FrameHandler }
-      Message 180: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@8ab70cf target=android.view.Choreographer$FrameHandler }
-      Message 181: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@8ab70cf target=android.view.Choreographer$FrameHandler }
-      Message 182: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@8ab70cf target=android.view.Choreographer$FrameHandler }
-      Message 183: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@8ab70cf target=android.view.Choreographer$FrameHandler }
-      Message 184: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@8ab70cf target=android.view.Choreographer$FrameHandler }
-      Message 185: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@8ab70cf target=android.view.Choreographer$FrameHandler }
-      Message 186: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@8ab70cf target=android.view.Choreographer$FrameHandler }
-      Message 187: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@8ab70cf target=android.view.Choreographer$FrameHandler }
-      Message 188: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@8ab70cf target=android.view.Choreographer$FrameHandler }
-      Message 189: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@8ab70cf target=android.view.Choreographer$FrameHandler }
-      Message 190: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@8ab70cf target=android.view.Choreographer$FrameHandler }
-      Message 191: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@8ab70cf target=android.view.Choreographer$FrameHandler }
-      Message 192: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@8ab70cf target=android.view.Choreographer$FrameHandler }
-      Message 193: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@8ab70cf target=android.view.Choreographer$FrameHandler }
-      Message 194: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@8ab70cf target=android.view.Choreographer$FrameHandler }
-      Message 195: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@8ab70cf target=android.view.Choreographer$FrameHandler }
-      Message 196: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@c784a5c target=android.view.Choreographer$FrameHandler }
-      Message 197: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@c784a5c target=android.view.Choreographer$FrameHandler }
-      Message 198: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@c784a5c target=android.view.Choreographer$FrameHandler }
-      Message 199: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@c784a5c target=android.view.Choreographer$FrameHandler }
-      Message 200: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@c784a5c target=android.view.Choreographer$FrameHandler }
-      Message 201: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@c784a5c target=android.view.Choreographer$FrameHandler }
-      Message 202: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@c784a5c target=android.view.Choreographer$FrameHandler }
-      Message 203: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@c784a5c target=android.view.Choreographer$FrameHandler }
-      Message 204: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@c784a5c target=android.view.Choreographer$FrameHandler }
-      Message 205: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@c784a5c target=android.view.Choreographer$FrameHandler }
-      Message 206: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@c784a5c target=android.view.Choreographer$FrameHandler }
-      Message 207: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@c784a5c target=android.view.Choreographer$FrameHandler }
-      Message 208: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@c784a5c target=android.view.Choreographer$FrameHandler }
-      Message 209: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@c784a5c target=android.view.Choreographer$FrameHandler }
-      Message 210: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@c784a5c target=android.view.Choreographer$FrameHandler }
-      Message 211: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@c784a5c target=android.view.Choreographer$FrameHandler }
-      Message 212: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@c784a5c target=android.view.Choreographer$FrameHandler }
-      Message 213: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@c784a5c target=android.view.Choreographer$FrameHandler }
-      Message 214: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@c784a5c target=android.view.Choreographer$FrameHandler }
-      Message 215: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@c784a5c target=android.view.Choreographer$FrameHandler }
-      Message 216: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@c784a5c target=android.view.Choreographer$FrameHandler }
-      Message 217: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@c784a5c target=android.view.Choreographer$FrameHandler }
-      Message 218: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@c784a5c target=android.view.Choreographer$FrameHandler }
-      Message 219: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@c784a5c target=android.view.Choreographer$FrameHandler }
-      Message 220: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@c784a5c target=android.view.Choreographer$FrameHandler }
-      Message 221: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@c784a5c target=android.view.Choreographer$FrameHandler }
-      Message 222: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@c784a5c target=android.view.Choreographer$FrameHandler }
-      Message 223: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@c784a5c target=android.view.Choreographer$FrameHandler }
-      Message 224: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@c784a5c target=android.view.Choreographer$FrameHandler }
-      Message 225: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@c784a5c target=android.view.Choreographer$FrameHandler }
-      Message 226: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@c784a5c target=android.view.Choreographer$FrameHandler }
-      Message 227: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@c784a5c target=android.view.Choreographer$FrameHandler }
-      Message 228: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@507e165 target=android.view.Choreographer$FrameHandler }
-      Message 229: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@507e165 target=android.view.Choreographer$FrameHandler }
-      Message 230: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@507e165 target=android.view.Choreographer$FrameHandler }
-      Message 231: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@507e165 target=android.view.Choreographer$FrameHandler }
-      Message 232: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@507e165 target=android.view.Choreographer$FrameHandler }
-      Message 233: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@507e165 target=android.view.Choreographer$FrameHandler }
-      Message 234: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@507e165 target=android.view.Choreographer$FrameHandler }
-      Message 235: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@507e165 target=android.view.Choreographer$FrameHandler }
-      Message 236: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@507e165 target=android.view.Choreographer$FrameHandler }
-      Message 237: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@507e165 target=android.view.Choreographer$FrameHandler }
-      Message 238: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@507e165 target=android.view.Choreographer$FrameHandler }
-      Message 239: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@507e165 target=android.view.Choreographer$FrameHandler }
-      Message 240: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@507e165 target=android.view.Choreographer$FrameHandler }
-      Message 241: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@507e165 target=android.view.Choreographer$FrameHandler }
-      Message 242: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@507e165 target=android.view.Choreographer$FrameHandler }
-      Message 243: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@507e165 target=android.view.Choreographer$FrameHandler }
-      Message 244: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@507e165 target=android.view.Choreographer$FrameHandler }
-      Message 245: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@507e165 target=android.view.Choreographer$FrameHandler }
-      Message 246: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@507e165 target=android.view.Choreographer$FrameHandler }
-      Message 247: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@507e165 target=android.view.Choreographer$FrameHandler }
-      Message 248: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@507e165 target=android.view.Choreographer$FrameHandler }
-      Message 249: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@507e165 target=android.view.Choreographer$FrameHandler }
-      Message 250: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@507e165 target=android.view.Choreographer$FrameHandler }
-      Message 251: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@507e165 target=android.view.Choreographer$FrameHandler }
-      Message 252: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@507e165 target=android.view.Choreographer$FrameHandler }
-      Message 253: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@507e165 target=android.view.Choreographer$FrameHandler }
-      Message 254: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@507e165 target=android.view.Choreographer$FrameHandler }
-      Message 255: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@507e165 target=android.view.Choreographer$FrameHandler }
-      Message 256: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@507e165 target=android.view.Choreographer$FrameHandler }
-      Message 257: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@507e165 target=android.view.Choreographer$FrameHandler }
-      Message 258: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@507e165 target=android.view.Choreographer$FrameHandler }
-      Message 259: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@507e165 target=android.view.Choreographer$FrameHandler }
-      Message 260: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@425ee3a target=android.view.Choreographer$FrameHandler }
-      Message 261: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@425ee3a target=android.view.Choreographer$FrameHandler }
-      Message 262: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@425ee3a target=android.view.Choreographer$FrameHandler }
-      Message 263: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@425ee3a target=android.view.Choreographer$FrameHandler }
-      Message 264: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@425ee3a target=android.view.Choreographer$FrameHandler }
-      Message 265: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@425ee3a target=android.view.Choreographer$FrameHandler }
-      Message 266: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@425ee3a target=android.view.Choreographer$FrameHandler }
-      Message 267: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@425ee3a target=android.view.Choreographer$FrameHandler }
-      Message 268: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@425ee3a target=android.view.Choreographer$FrameHandler }
-      Message 269: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@425ee3a target=android.view.Choreographer$FrameHandler }
-      Message 270: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@425ee3a target=android.view.Choreographer$FrameHandler }
-      Message 271: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@425ee3a target=android.view.Choreographer$FrameHandler }
-      Message 272: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@425ee3a target=android.view.Choreographer$FrameHandler }
-      Message 273: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@425ee3a target=android.view.Choreographer$FrameHandler }
-      Message 274: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@425ee3a target=android.view.Choreographer$FrameHandler }
-      Message 275: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@425ee3a target=android.view.Choreographer$FrameHandler }
-      Message 276: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@425ee3a target=android.view.Choreographer$FrameHandler }
-      Message 277: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@425ee3a target=android.view.Choreographer$FrameHandler }
-      Message 278: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@425ee3a target=android.view.Choreographer$FrameHandler }
-      Message 279: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@425ee3a target=android.view.Choreographer$FrameHandler }
-      Message 280: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@425ee3a target=android.view.Choreographer$FrameHandler }
-      Message 281: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@425ee3a target=android.view.Choreographer$FrameHandler }
-      Message 282: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@425ee3a target=android.view.Choreographer$FrameHandler }
-      Message 283: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@425ee3a target=android.view.Choreographer$FrameHandler }
-      Message 284: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@425ee3a target=android.view.Choreographer$FrameHandler }
-      Message 285: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@425ee3a target=android.view.Choreographer$FrameHandler }
-      Message 286: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@425ee3a target=android.view.Choreographer$FrameHandler }
-      Message 287: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@425ee3a target=android.view.Choreographer$FrameHandler }
-      Message 288: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@425ee3a target=android.view.Choreographer$FrameHandler }
-      Message 289: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@425ee3a target=android.view.Choreographer$FrameHandler }
-      Message 290: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@425ee3a target=android.view.Choreographer$FrameHandler }
-      Message 291: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@425ee3a target=android.view.Choreographer$FrameHandler }
-      Message 292: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@d984aeb target=android.view.Choreographer$FrameHandler }
-      Message 293: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@d984aeb target=android.view.Choreographer$FrameHandler }
-      Message 294: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@d984aeb target=android.view.Choreographer$FrameHandler }
-      Message 295: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@d984aeb target=android.view.Choreographer$FrameHandler }
-      Message 296: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@d984aeb target=android.view.Choreographer$FrameHandler }
-      Message 297: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@d984aeb target=android.view.Choreographer$FrameHandler }
-      Message 298: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@d984aeb target=android.view.Choreographer$FrameHandler }
-      Message 299: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@d984aeb target=android.view.Choreographer$FrameHandler }
-      Message 300: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@d984aeb target=android.view.Choreographer$FrameHandler }
-      Message 301: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@d984aeb target=android.view.Choreographer$FrameHandler }
-      Message 302: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@d984aeb target=android.view.Choreographer$FrameHandler }
-      Message 303: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@d984aeb target=android.view.Choreographer$FrameHandler }
-      Message 304: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@d984aeb target=android.view.Choreographer$FrameHandler }
-      Message 305: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@d984aeb target=android.view.Choreographer$FrameHandler }
-      Message 306: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@d984aeb target=android.view.Choreographer$FrameHandler }
-      Message 307: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@d984aeb target=android.view.Choreographer$FrameHandler }
-      Message 308: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@d984aeb target=android.view.Choreographer$FrameHandler }
-      Message 309: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@d984aeb target=android.view.Choreographer$FrameHandler }
-      Message 310: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@d984aeb target=android.view.Choreographer$FrameHandler }
-      Message 311: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@d984aeb target=android.view.Choreographer$FrameHandler }
-      Message 312: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@d984aeb target=android.view.Choreographer$FrameHandler }
-      Message 313: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@d984aeb target=android.view.Choreographer$FrameHandler }
-      Message 314: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@d984aeb target=android.view.Choreographer$FrameHandler }
-      Message 315: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@d984aeb target=android.view.Choreographer$FrameHandler }
-      Message 316: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@d984aeb target=android.view.Choreographer$FrameHandler }
-      Message 317: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@d984aeb target=android.view.Choreographer$FrameHandler }
-      Message 318: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@d984aeb target=android.view.Choreographer$FrameHandler }
-      Message 319: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@d984aeb target=android.view.Choreographer$FrameHandler }
-      Message 320: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@d984aeb target=android.view.Choreographer$FrameHandler }
-      Message 321: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@d984aeb target=android.view.Choreographer$FrameHandler }
-      Message 322: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@d984aeb target=android.view.Choreographer$FrameHandler }
-      Message 323: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@d984aeb target=android.view.Choreographer$FrameHandler }
-      Message 324: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@d6db048 target=android.view.Choreographer$FrameHandler }
-      Message 325: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@d6db048 target=android.view.Choreographer$FrameHandler }
-      Message 326: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@d6db048 target=android.view.Choreographer$FrameHandler }
-      Message 327: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@d6db048 target=android.view.Choreographer$FrameHandler }
-      Message 328: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@d6db048 target=android.view.Choreographer$FrameHandler }
-      Message 329: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@d6db048 target=android.view.Choreographer$FrameHandler }
-      Message 330: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@d6db048 target=android.view.Choreographer$FrameHandler }
-      Message 331: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@d6db048 target=android.view.Choreographer$FrameHandler }
-      Message 332: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@d6db048 target=android.view.Choreographer$FrameHandler }
-      Message 333: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@d6db048 target=android.view.Choreographer$FrameHandler }
-      Message 334: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@d6db048 target=android.view.Choreographer$FrameHandler }
-      Message 335: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@d6db048 target=android.view.Choreographer$FrameHandler }
-      Message 336: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@d6db048 target=android.view.Choreographer$FrameHandler }
-      Message 337: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@d6db048 target=android.view.Choreographer$FrameHandler }
-      Message 338: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@d6db048 target=android.view.Choreographer$FrameHandler }
-      Message 339: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@d6db048 target=android.view.Choreographer$FrameHandler }
-      Message 340: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@d6db048 target=android.view.Choreographer$FrameHandler }
-      Message 341: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@d6db048 target=android.view.Choreographer$FrameHandler }
-      Message 342: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@d6db048 target=android.view.Choreographer$FrameHandler }
-      Message 343: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@d6db048 target=android.view.Choreographer$FrameHandler }
-      Message 344: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@d6db048 target=android.view.Choreographer$FrameHandler }
-      Message 345: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@d6db048 target=android.view.Choreographer$FrameHandler }
-      Message 346: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@d6db048 target=android.view.Choreographer$FrameHandler }
-      Message 347: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@d6db048 target=android.view.Choreographer$FrameHandler }
-      Message 348: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@d6db048 target=android.view.Choreographer$FrameHandler }
-      Message 349: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@d6db048 target=android.view.Choreographer$FrameHandler }
-      Message 350: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@d6db048 target=android.view.Choreographer$FrameHandler }
-      Message 351: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@d6db048 target=android.view.Choreographer$FrameHandler }
-      Message 352: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@d6db048 target=android.view.Choreographer$FrameHandler }
-      Message 353: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@d6db048 target=android.view.Choreographer$FrameHandler }
-      Message 354: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@d6db048 target=android.view.Choreographer$FrameHandler }
-      Message 355: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@d6db048 target=android.view.Choreographer$FrameHandler }
-      Message 356: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@31a2ee1 target=android.view.Choreographer$FrameHandler }
-      Message 357: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@31a2ee1 target=android.view.Choreographer$FrameHandler }
-      Message 358: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@31a2ee1 target=android.view.Choreographer$FrameHandler }
-      Message 359: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@31a2ee1 target=android.view.Choreographer$FrameHandler }
-      Message 360: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@31a2ee1 target=android.view.Choreographer$FrameHandler }
-      Message 361: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@31a2ee1 target=android.view.Choreographer$FrameHandler }
-      Message 362: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@31a2ee1 target=android.view.Choreographer$FrameHandler }
-      Message 363: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@31a2ee1 target=android.view.Choreographer$FrameHandler }
-      Message 364: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@31a2ee1 target=android.view.Choreographer$FrameHandler }
-      Message 365: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@31a2ee1 target=android.view.Choreographer$FrameHandler }
-      Message 366: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@31a2ee1 target=android.view.Choreographer$FrameHandler }
-      Message 367: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@31a2ee1 target=android.view.Choreographer$FrameHandler }
-      Message 368: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@31a2ee1 target=android.view.Choreographer$FrameHandler }
-      Message 369: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@31a2ee1 target=android.view.Choreographer$FrameHandler }
-      Message 370: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@31a2ee1 target=android.view.Choreographer$FrameHandler }
-      Message 371: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@31a2ee1 target=android.view.Choreographer$FrameHandler }
-      Message 372: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@31a2ee1 target=android.view.Choreographer$FrameHandler }
-      Message 373: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@31a2ee1 target=android.view.Choreographer$FrameHandler }
-      Message 374: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@31a2ee1 target=android.view.Choreographer$FrameHandler }
-      Message 375: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@31a2ee1 target=android.view.Choreographer$FrameHandler }
-      Message 376: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@31a2ee1 target=android.view.Choreographer$FrameHandler }
-      Message 377: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@31a2ee1 target=android.view.Choreographer$FrameHandler }
-      Message 378: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@31a2ee1 target=android.view.Choreographer$FrameHandler }
-      Message 379: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@31a2ee1 target=android.view.Choreographer$FrameHandler }
-      Message 380: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@31a2ee1 target=android.view.Choreographer$FrameHandler }
-      Message 381: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@31a2ee1 target=android.view.Choreographer$FrameHandler }
-      Message 382: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@31a2ee1 target=android.view.Choreographer$FrameHandler }
-      Message 383: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@31a2ee1 target=android.view.Choreographer$FrameHandler }
-      Message 384: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@31a2ee1 target=android.view.Choreographer$FrameHandler }
-      Message 385: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@31a2ee1 target=android.view.Choreographer$FrameHandler }
-      Message 386: { when=+26s566ms what=2 arg1=1 obj=com.android.launcher3.icons.ClockDrawableWrapper$ClockIconDrawable@31a2ee1 target=android.view.Choreographer$FrameHandler }
-      (Total messages: 387, polling=false, quitting=false)
+      DecorView@b45ef0e[NexusLauncherActivity]
+        android.widget.LinearLayout{e713d2f V.E...... .......D 0,0-1080,2340}
+          android.view.ViewStub{8358f3c G.E...... ......I. 0,0-0,0 #10201ca android:id/action_mode_bar_stub}
+          android.widget.FrameLayout{4da74c5 V.E...... .......D 0,0-1080,2340 #1020002 android:id/content}
+            com.android.launcher3.LauncherRootView{5f5ee1a V.E...... .......D 0,0-1080,2340 #7f0a01e5 app:id/launcher}
+              com.android.launcher3.dragndrop.DragLayer{a5e7d4b V.E...... .......D 0,0-1080,2340 #7f0a0139 app:id/drag_layer}
+                com.android.launcher3.views.AccessibilityActionsView{76a6328 V.E...... ........ 0,136-1080,2274}
+                com.android.launcher3.Workspace{b729841 V.ED..... .......D 0,0-1080,2340 #7f0a03fa app:id/workspace}
+                  com.android.launcher3.CellLayout{d74d1e6 V.ED..... .......D 28,136-1052,1715}
+                    com.android.launcher3.ShortcutAndWidgetContainer{95a327 V.E...... .......D 31,21-993,1549}
+                      com.google.android.apps.nexuslauncher.qsb.SmartspaceViewContainer{1fb867d V.E...... ........ 0,0-962,272 #7f0a02cf app:id/search_container_workspace}
+                        com.google.android.systemui.smartspace.BcSmartspaceView{8683b55 V.E...... ........ 44,-7-1009,279 #7f0a00a5 app:id/bc_smartspace_view}
+                          com.google.android.systemui.smartspace.InterceptingViewPager{e9689d4 VFED...L. ........ 0,0-965,286 #7f0a0307 app:id/smartspace_card_pager}
+                            com.google.android.systemui.smartspace.BcSmartspaceCard{20f777d VFE...C.. ........ 0,0-965,286}
+                              android.widget.RelativeLayout{eac2672 V.E...... ........ 0,73-965,214 #7f0a0378 app:id/text_group}
+                                com.google.android.systemui.smartspace.IcuDateTextView{12f4ac3 VFED..C.. ........ 0,0-965,64 #7f0a010f app:id/date}
+                                androidx.constraintlayout.widget.ConstraintLayout{fbc6f40 V.E...... ........ 0,89-22,141 #7f0a030a app:id/smartspace_subtitle_group}
+                                  com.google.android.systemui.smartspace.DoubleShadowTextView{8a10e79 VFED..C.. ......ID 0,0-0,52 #7f0a0337 app:id/subtitle_text}
+                                  com.google.android.systemui.smartspace.DoubleShadowTextView{99237be IFED..C.. ......ID 22,0-22,52 #7f0a00a3 app:id/base_action_icon_subtitle}
+                                android.widget.LinearLayout{b31d01f G.E...... ......I. 0,0-0,0 #7f0a0308 app:id/smartspace_extras_group}
+                                  android.widget.ImageView{8993f6c G.ED..... ......I. 0,0-0,0 #7f0a006e app:id/alarm_icon}
+                                  com.google.android.systemui.smartspace.DoubleShadowTextView{41b1935 G.ED..... ......I. 0,0-0,0 #7f0a006f app:id/alarm_text}
+                                  com.google.android.systemui.smartspace.DoubleShadowTextView{53611ca G.ED..... ......I. 0,0-0,0 #7f0a033d app:id/supplemental_line_text}
+                                  android.widget.ImageView{dad4f3b G.ED..... ......I. 0,0-0,0 #7f0a012e app:id/dnd_icon}
+                          com.google.android.systemui.smartspace.PageIndicator{390e658 G.E...... ......I. 0,0-0,0 #7f0a0309 app:id/smartspace_page_indicator}
+                      com.android.launcher3.views.DoubleShadowBubbleTextView{af113b1 VFED..CL. ......ID 251,1256-460,1528 #4}
+                      com.android.launcher3.views.DoubleShadowBubbleTextView{88b8096 VFED..CL. ......ID 502,1256-711,1528 #5}
+                      com.android.launcher3.views.DoubleShadowBubbleTextView{e97a417 VFED..CL. ......ID 753,1256-962,1528 #6}
+                com.android.launcher3.Hotseat{b5a1004 V.ED..... .......D 0,1788-1080,2340 #7f0a01b5 app:id/hotseat}
+                  com.android.launcher3.ShortcutAndWidgetContainer{d5239ed V.E...... .......D 73,0-1007,205}
+                    com.android.launcher3.views.DoubleShadowBubbleTextView{3f71022 VFED..CL. ......ID 0,0-182,205 #1}
+                    com.android.launcher3.views.DoubleShadowBubbleTextView{3686ab3 VFED..CL. ......ID 251,0-433,205 #2}
+                    com.android.launcher3.views.DoubleShadowBubbleTextView{d6a2870 VFED..CL. ......ID 502,0-684,205 #3}
+                    com.android.launcher3.uioverrides.PredictedAppIcon{52587e9 VFED..CL. ......ID 753,0-935,205}
+                  com.google.android.apps.nexuslauncher.qsb.SearchDelegateView{cc08972 VFE...CL. ......ID 72,264-1007,437 #7f0a02ce app:id/search_container_hotseat}
+                    android.widget.ImageView{79a0c6e VFED..C.. ......ID 11,20-143,152 #7f0a0180 app:id/g_icon}
+                    android.widget.LinearLayout{774ff0f V.E...... .......D 660,-1-924,174 #7f0a0153 app:id/end_part}
+                      com.google.android.apps.nexuslauncher.qsb.AssistantIconView{809cabe V.ED..C.. ......ID 0,0-132,175 #7f0a021e app:id/mic_icon}
+                      android.widget.ImageButton{7215b9c VFED..C.. ......ID 132,0-264,175 #7f0a01ea app:id/lens_icon}
+                com.android.launcher3.pageindicators.PageIndicatorDots{9c5b9a5 V.ED..... ........ 0,1722-1080,1788 #7f0a0275 app:id/page_indicator}
+                com.android.launcher3.DropTargetBar{25e817a I.E...... ......ID 11,224-1069,378 #7f0a013b app:id/drop_target_bar}
+                  com.android.launcher3.DeleteDropTarget{c0c7d2b V.ED..... ......ID 161,0-484,154 #7f0a011a app:id/delete_target_text}
+                  com.android.launcher3.SecondaryDropTarget{9b69588 V.ED..... ......ID 561,0-897,154 #7f0a03b0 app:id/uninstall_target_text}
+                com.android.launcher3.views.ScrimView{37d4b21 V.ED..... ......ID 0,0-1080,2340 #7f0a02c0 app:id/scrim_view}
+                com.android.quickstep.views.LauncherRecentsView{5c33b46 I.ED..... ......I. 0,0-1080,2340 #7f0a0273 app:id/overview_panel}
+                com.google.android.apps.nexuslauncher.overview.NexusOverviewActionsView{e53c107 V.E...... ........ 0,1936-1080,2340 #7f0a0272 app:id/overview_actions_view}
+                  android.widget.LinearLayout{e38234 I.E...... ......ID 0,66-1080,198 #7f0a0044 app:id/action_buttons}
+                    android.widget.Space{ac2785d I.ED..... ......I. 0,0-196,3}
+                    android.widget.Button{a67c5d2 VFED..C.. ......ID 196,0-535,132 #7f0a005f app:id/action_screenshot}
+                    android.widget.Space{ee166a3 I.ED..... ......I. 535,0-634,3}
+                    android.widget.Button{8508da0 VFED..C.. ......ID 634,0-884,132 #7f0a0060 app:id/action_select}
+                    android.widget.Space{f333d59 G.ED..... ......I. 0,0-0,0 #7f0a0064 app:id/action_split_space}
+                    android.widget.Button{1586d1e GFED..C.. ......I. 0,0-0,0 #7f0a0063 app:id/action_split}
+                    android.widget.Space{719c9ff I.ED..... ......I. 884,0-1080,3}
+                    android.widget.Space{bc0e3cc G.ED..... ......I. 0,0-0,0 #7f0a0269 app:id/oav_three_button_space}
+                  android.widget.FrameLayout{2515615 G.E...... ......I. 0,0-0,0 #7f0a02e8 app:id/select_mode_buttons}
+                    android.widget.ImageButton{e1a3d2a VFED..C.. ......I. 0,0-0,0 #7f0a00e2 app:id/close}
+                  com.google.android.apps.nexuslauncher.overview.ShareTargetsView{84b071b I.E...... ......I. 0,44-1080,44 #7f0a02f3 app:id/share_targets_view}
+                com.google.android.apps.nexuslauncher.allapps.SearchContainerView{dfe70b8 I.ED..... ......ID 0,0-1080,2340 #7f0a0094 app:id/apps_view}
+                  android.widget.FrameLayout{1fe3e91 G.E...... ......I. 0,0-0,0 #7f0a00af app:id/bottom_sheet_background}
+                    android.view.View{57701f6 V.ED..... ......I. 0,0-0,0 #7f0a00b1 app:id/bottom_sheet_handle_area}
+                    android.view.View{88f9f7 V.ED..... ......I. 0,0-0,0 #7f0a00b0 app:id/bottom_sheet_handle}
+                  com.android.launcher3.allapps.SearchRecyclerView{285e064 GFED..... ......I. 0,0-0,0 #7f0a02d7 app:id/search_results_list_view}
+                  com.android.launcher3.allapps.AllAppsRecyclerView{eb732cd VFED..... ......ID 0,246-1080,2340 #7f0a0092 app:id/apps_list_view}
+                    com.android.launcher3.BubbleTextView{d094782 VFED..CL. ......ID 58,515-299,843 #7f0a01c2 app:id/icon}
+                    com.android.launcher3.BubbleTextView{1493e93 VFED..CL. ......ID 299,515-540,843 #7f0a01c2 app:id/icon}
+                    com.android.launcher3.BubbleTextView{5f29ed0 VFED..CL. ......ID 540,515-781,843 #7f0a01c2 app:id/icon}
+                    com.android.launcher3.BubbleTextView{9912ec9 VFED..CL. ......ID 781,515-1022,843 #7f0a01c2 app:id/icon}
+                    com.android.launcher3.BubbleTextView{78859ce VFED..CL. ......ID 58,843-299,1171 #7f0a01c2 app:id/icon}
+                    com.android.launcher3.BubbleTextView{3bf30ef VFED..CL. ......ID 299,843-540,1171 #7f0a01c2 app:id/icon}
+                    com.android.launcher3.BubbleTextView{12ad7fc VFED..CL. ......ID 540,843-781,1171 #7f0a01c2 app:id/icon}
+                    com.android.launcher3.BubbleTextView{5f4ee85 VFED..CL. ......ID 781,843-1022,1171 #7f0a01c2 app:id/icon}
+                    com.android.launcher3.BubbleTextView{9d444da VFED..CL. ......ID 58,1171-299,1499 #7f0a01c2 app:id/icon}
+                    com.android.launcher3.BubbleTextView{6f7ed0b VFED..CL. ......ID 299,1171-540,1499 #7f0a01c2 app:id/icon}
+                    com.android.launcher3.BubbleTextView{34b77e8 VFED..CL. ......ID 540,1171-781,1499 #7f0a01c2 app:id/icon}
+                    com.android.launcher3.BubbleTextView{b1aee01 VFED..CL. ......ID 781,1171-1022,1499 #7f0a01c2 app:id/icon}
+                    com.android.launcher3.BubbleTextView{4c1d4a6 VFED..CL. ......ID 58,1499-299,1827 #7f0a01c2 app:id/icon}
+                    com.android.launcher3.BubbleTextView{3b64ee7 VFED..CL. ......ID 299,1499-540,1827 #7f0a01c2 app:id/icon}
+                    com.android.launcher3.BubbleTextView{e542a94 VFED..CL. ......ID 540,1499-781,1827 #7f0a01c2 app:id/icon}
+                    com.android.launcher3.BubbleTextView{147693d VFED..CL. ......ID 781,1499-1022,1827 #7f0a01c2 app:id/icon}
+                    com.android.launcher3.BubbleTextView{fa69532 VFED..CL. ......ID 58,1827-299,2155 #7f0a01c2 app:id/icon}
+                    com.android.launcher3.BubbleTextView{20ef283 VFED..CL. ......ID 299,1827-540,2155 #7f0a01c2 app:id/icon}
+                  com.android.launcher3.allapps.FloatingHeaderView{483563b V.E...... ......ID 0,246-1080,800 #7f0a0077 app:id/all_apps_header}
+                    com.android.launcher3.appprediction.PredictionRowView{2935c00 V.E...... ......ID 58,99-1022,396 #7f0a028a app:id/prediction_row}
+                      com.android.launcher3.BubbleTextView{6c65c39 VFED..CL. ......ID 0,-15-241,313 #7f0a01c2 app:id/icon}
+                      com.android.launcher3.BubbleTextView{fa4d27e VFED..CL. ......ID 241,-15-482,313 #7f0a01c2 app:id/icon}
+                      com.android.launcher3.BubbleTextView{cc433df VFED..CL. ......ID 482,-15-723,313 #7f0a01c2 app:id/icon}
+                      com.android.launcher3.BubbleTextView{4d2382c VFED..CL. ......ID 723,-15-964,313 #7f0a01c2 app:id/icon}
+                    com.android.launcher3.appprediction.AppsDividerView{8a782f5 V.ED..... ......ID 58,396-1022,515 #7f0a0091 app:id/apps_divider_view}
+                    com.android.launcher3.workprofile.PersonalWorkSlidingTabStrip{7b7988a G.E...... ......I. 0,0-0,0 #7f0a0348 app:id/tabs}
+                      android.widget.Button{e622efb VFED..C.. ......I. 0,0-0,0 #7f0a0345 app:id/tab_personal}
+                      android.widget.Button{b40ab18 VFED..C.. ......I. 0,0-0,0 #7f0a0346 app:id/tab_work}
+                  android.widget.TextView{b3a5971 V.ED..... ......ID 822,285-1028,456 #7f0a015f app:id/fast_scroller_popup}
+                  com.android.launcher3.views.RecyclerViewFastScroller{d7eb356 V.ED..... ......ID 992,285-1152,2340 #7f0a015e app:id/fast_scroller}
+                  com.google.android.apps.nexuslauncher.allapps.UniversalSearchInputView{cd3e158 V.E...... ......ID 95,155-985,328 #7f0a02cd app:id/search_container_all_apps}
+                    android.widget.RelativeLayout{41abfd7 V.E...... ......ID 0,11-879,163}
+                      android.widget.FrameLayout{d2160c4 V.E...... ......ID 736,4-879,147 #7f0a0041 app:id/action_btn_container}
+                        android.widget.ImageButton{e4a1bad IFED..C.. ......I. 0,0-143,143 #7f0a00db app:id/clear_btn}
+                        android.widget.ImageButton{ecaaee2 IFED..C.. ......I. 0,0-143,143 #7f0a0216 app:id/menu_btn}
+                      android.widget.ImageView{2618273 VFED..C.. ......ID 11,10-143,142 #7f0a0180 app:id/g_icon}
+                      com.google.android.apps.nexuslauncher.search.TypeAheadSearchInputView{135c530 V.E...... ......ID 154,0-736,152 #7f0a03ad app:id/typeahead_input}
+                        android.widget.TextView{919c5a9 I.ED..... ......ID 0,0-582,152 #7f0a01af app:id/hint}
+                        com.google.android.apps.nexuslauncher.search.SearchEditText{3e8d72e VFED..CL. ......ID 0,0-582,152 #7f0a01d9 app:id/input}
+                      android.widget.LinearLayout{747d2cf V.E...... ......ID 615,10-879,142 #7f0a0151 app:id/end_icons}
+                        com.google.android.apps.nexuslauncher.qsb.AssistantIconView{a471b17 V.ED..C.. ......ID 0,0-132,132 #7f0a021e app:id/mic_icon}
+                        android.widget.ImageButton{6ea045c VFED..C.. ......ID 132,0-264,132 #7f0a01ea app:id/lens_icon}
+                    android.view.View{a201365 V.ED..... ......ID 0,-1-890,172 #7f0a02ae app:id/ripple}
+    Looper (main, tid 2) {aaf383a}
+      (Total messages: 0, polling=false, quitting=false)
     ResourcesManager:
-      total apks: 12
-      resources: 28
+      total apks: 11
+      resources: 15
       resource impls: 11
     1 dumpables:
     #0: AutofillManager
         AutofillManager:
           sessionId: 2147483647
           state: UNKNOWN
-          context: com.google.android.apps.nexuslauncher.NexusLauncherActivity@26c28aa
+          context: com.google.android.apps.nexuslauncher.NexusLauncherActivity@af05d3f
           service client: null
-          client: android.view.autofill.AutofillClientController@f74b406 (android.os.BinderProxy@88909ee)
+          client: android.view.autofill.AutofillClientController@698cceb (android.os.BinderProxy@d601372)
           enabled: false
           enabledAugmentedOnly: false
           hasService: true
@@ -607,19 +221,19 @@ TASK null id=7 userId=0 displayId=0(type=INTERNAL)
     Misc:
     	deviceProfile isTransposed=false
     	orientation=1
-    	mSystemUiController: mStates=[10, 5, 0, 0, 0]
-    	mActivityFlags: state_started|state_resumed|state_deferred_resumed|state_window_focused|state_user_active
+    	mSystemUiController: mStates=[10, 0, 0, 0, 0]
+    	mActivityFlags: 
     	mForceInvisible: 0
     	mWorkspaceLoading=false
     	mPendingRequestArgs=null mPendingActivityResult=null
     	mRotationHelper: [mStateHandlerRequest=0, mCurrentStateRequest=0, mLastActivityFlags=5, mIgnoreAutoRotateSettings=false, mHomeRotationEnabled=false, mForceAllowRotationForTesting=false]
-    	mAppWidgetHolder.isListening: true
+    	mAppWidgetHolder.isListening: false
     DragLayer:
     	dragLayerAlpha : [1.0]
     StateManager:
     	mLastStableState:Normal
-    	mCurrentStableState:AllApps
-    	mState:AllApps
+    	mCurrentStableState:Normal
+    	mState:Normal
     	mRestState:null
     	isInTransition:false
     PopupDataProvider:
@@ -752,9 +366,9 @@ TASK null id=7 userId=0 displayId=0(type=INTERNAL)
     	getCellLayoutWidth(): 1024.0px (372.36365dp)
 
 --- logfile: log-0 ---
-12/22/26 2:31 PM DisplayController Unexpected normalizedDisplayInfo found, invalidating cache: CachedDisplayInfo{size=Point(1080, 2340), cutout=Rect(0, 136 - 0, 0), rotation=0}
-12/22/26 2:31 PM DisplayController (Invalid Cache) perDisplayBounds - CachedDisplayInfo{size=Point(1080, 2340), cutout=Rect(0, 0 - 0, 0), rotation=0}: [WindowBounds{bounds=Rect(0, 0 - 1080, 2340), insets=Rect(0, 66 - 0, 66), availableSize=Point(1080, 2208), rotationHint=0}, WindowBounds{bounds=Rect(0, 0 - 2340, 1080), insets=Rect(0, 66 - 0, 66), availableSize=Point(2340, 948), rotationHint=1}, WindowBounds{bounds=Rect(0, 0 - 1080, 2340), insets=Rect(0, 66 - 0, 66), availableSize=Point(1080, 2208), rotationHint=2}, WindowBounds{bounds=Rect(0, 0 - 2340, 1080), insets=Rect(0, 66 - 0, 66), availableSize=Point(2340, 948), rotationHint=3}]
-12/22/26 2:31 PM b/283944974 possibleMaximumWindowMetrics: [WindowMetrics:{bounds=Rect(0, 0 - 1080, 2340), windowInsets=WindowInsets{
+12/22/26 3:00 PM DisplayController Unexpected normalizedDisplayInfo found, invalidating cache: CachedDisplayInfo{size=Point(1080, 2340), cutout=Rect(0, 136 - 0, 0), rotation=0}
+12/22/26 3:00 PM DisplayController (Invalid Cache) perDisplayBounds - CachedDisplayInfo{size=Point(1080, 2340), cutout=Rect(0, 0 - 0, 0), rotation=0}: [WindowBounds{bounds=Rect(0, 0 - 1080, 2340), insets=Rect(0, 66 - 0, 66), availableSize=Point(1080, 2208), rotationHint=0}, WindowBounds{bounds=Rect(0, 0 - 2340, 1080), insets=Rect(0, 66 - 0, 66), availableSize=Point(2340, 948), rotationHint=1}, WindowBounds{bounds=Rect(0, 0 - 1080, 2340), insets=Rect(0, 66 - 0, 66), availableSize=Point(1080, 2208), rotationHint=2}, WindowBounds{bounds=Rect(0, 0 - 2340, 1080), insets=Rect(0, 66 - 0, 66), availableSize=Point(2340, 948), rotationHint=3}]
+12/22/26 3:00 PM b/283944974 possibleMaximumWindowMetrics: [WindowMetrics:{bounds=Rect(0, 0 - 1080, 2340), windowInsets=WindowInsets{
     statusBars=Insets{left=0, top=66, right=0, bottom=0} max=Insets{left=0, top=66, right=0, bottom=0} vis=true
     navigationBars=Insets{left=0, top=0, right=0, bottom=66} max=Insets{left=0, top=0, right=0, bottom=66} vis=true
     captionBar=null max=null vis=false
@@ -767,7 +381,7 @@ TASK null id=7 userId=0 displayId=0(type=INTERNAL)
     systemOverlays=null max=null vis=false
     cutout=DisplayCutout{insets=Rect(0, 136 - 0, 0) waterfall=Insets{left=0, top=0, right=0, bottom=0} boundingRect={Bounds=[Rect(0, 0 - 0, 0), Rect(0, 0 - 136, 136), Rect(0, 0 - 0, 0), Rect(0, 0 - 0, 0)]} cutoutPathParserInfo={CutoutPathParserInfo{displayWidth=1080 displayHeight=2340 physicalDisplayWidth=1080 physicalDisplayHeight=2340 density={2.75} cutoutSpec={M 41,77 a 40,40 0 1 0 80,0 40,40 0 1 0 -80,0 Z @left} rotation={0} scale={1.0} physicalPixelDisplaySizeRatio={1.0}}}}
     roundedCorners=RoundedCorners{[RoundedCorner{position=TopLeft, radius=0, center=Point(0, 0)}, RoundedCorner{position=TopRight, radius=0, center=Point(0, 0)}, RoundedCorner{position=BottomRight, radius=0, center=Point(0, 0)}, RoundedCorner{position=BottomLeft, radius=0, center=Point(0, 0)}]}
-    privacyIndicatorBounds=PrivacyIndicatorBounds {static bounds=Rect(816, 0 - 1042, 136) rotation=0}
+    privacyIndicatorBounds=PrivacyIndicatorBounds {static bounds=Rect(816, 0 - 1042, 66) rotation=0}
     displayShape=DisplayShape{ spec=-1084927657 displayWidth=1080 displayHeight=2340 physicalPixelDisplaySizeRatio=1.0 rotation=0 offsetX=0 offsetY=0 scale=1.0}
     suppressScrimTypes=navigationBars
     compatInsetsTypes=statusBars navigationBars captionBar systemOverlays
@@ -776,8 +390,8 @@ TASK null id=7 userId=0 displayId=0(type=INTERNAL)
     stableInsetsConsumed=false
     displayCutoutConsumed=false
     }, density=2.75}]
-12/22/26 2:31 PM DisplayController (CHANGE_SUPPORTED_BOUNDS) perDisplayBounds - CachedDisplayInfo{size=Point(1080, 2340), cutout=Rect(0, 136 - 0, 0), rotation=0}: [WindowBounds{bounds=Rect(0, 0 - 1080, 2340), insets=Rect(0, 136 - 0, 66), availableSize=Point(1080, 2138), rotationHint=0}, WindowBounds{bounds=Rect(0, 0 - 2340, 1080), insets=Rect(136, 77 - 0, 66), availableSize=Point(2204, 937), rotationHint=1}, WindowBounds{bounds=Rect(0, 0 - 1080, 2340), insets=Rect(0, 145 - 0, 136), availableSize=Point(1080, 2059), rotationHint=2}, WindowBounds{bounds=Rect(0, 0 - 2340, 1080), insets=Rect(0, 77 - 136, 66), availableSize=Point(2204, 937), rotationHint=3}]
-12/22/26 2:31 PM ModelWriter removing items from db . Reason: [removed because the corresponding package or component is removed. mOp=2 removedPackages=[com.android.nfc] removedComponents=[]]
+12/22/26 3:00 PM DisplayController (CHANGE_SUPPORTED_BOUNDS) perDisplayBounds - CachedDisplayInfo{size=Point(1080, 2340), cutout=Rect(0, 136 - 0, 0), rotation=0}: [WindowBounds{bounds=Rect(0, 0 - 1080, 2340), insets=Rect(0, 136 - 0, 66), availableSize=Point(1080, 2138), rotationHint=0}, WindowBounds{bounds=Rect(0, 0 - 2340, 1080), insets=Rect(136, 66 - 0, 66), availableSize=Point(2204, 948), rotationHint=1}, WindowBounds{bounds=Rect(0, 0 - 1080, 2340), insets=Rect(0, 66 - 0, 136), availableSize=Point(1080, 2138), rotationHint=2}, WindowBounds{bounds=Rect(0, 0 - 2340, 1080), insets=Rect(0, 66 - 136, 66), availableSize=Point(2204, 948), rotationHint=3}]
+12/22/26 3:00 PM ModelWriter removing items from db . Reason: [removed because the corresponding package or component is removed. mOp=2 removedPackages=[com.android.nfc] removedComponents=[]]
     Recent BC Smartspace Targets (most recent first)
        Number of targets: 0
 
@@ -815,34 +429,33 @@ TASK null id=7 userId=0 displayId=0(type=INTERNAL)
       PeopleResult:true
     LauncherClient
       isConnected: true
-      act.isBound: true
+      act.isBound: false
       app.isBound: true
       serviceVersion: 11
       clientVersion: 20
       isGoogleOverlayDefault: false
       partnerOverlayProductName: 
       isPartnerOverlayIconPresent: false
-      mActivityState: 3
+      mActivityState: 0
       mServiceStatus: 27
       mCurrentServiceConnectionOptions: 15
       Client event history:
-        14:32:09.476+0000  stateChanged : 3
-        14:31:33.980+0000  stateChanged : 1 & 2 similar events
-        14:31:32.108+0000  reattachOverlay
-        14:31:31.745+0000  attachedToWindow
-        14:31:31.726+0000  stateChanged : 3
-        14:31:31.724+0000  stateChanged : 1
-        14:31:31.723+0000  setPrivateOptions : background_secondary_color_hint,override_bottom_inset,is_background_dark,system_ui_visibility,background_color_hint
+        15:00:49.386+0000  stateChanged : 0
+        15:00:12.601+0000  stateChanged : 1 & 4 similar events
+        15:00:08.847+0000  attachedToWindow
+        15:00:08.778+0000  stateChanged : 3
+        15:00:08.777+0000  stateChanged : 1
+        15:00:08.776+0000  setPrivateOptions : background_secondary_color_hint,override_bottom_inset,is_background_dark,system_ui_visibility,background_color_hint
       Service event history:
-        14:31:41.062+0000  onScroll 0, overlay closed
-        14:31:36.883+0000  onScroll 0, overlay closed & 3 similar events
-        14:31:35.606+0000  stateChanged: 0
-        14:31:35.310+0000  stateChanged: 0
+        15:00:43.502+0000  onScroll 0, overlay closed
+        15:00:17.546+0000  onScroll 0, overlay closed & 2 similar events
+        15:00:13.746+0000  stateChanged: 0
+        15:00:09.799+0000  Connected: true
     DepthController
     	mMaxBlurRadius=23
     	mCrossWindowBlursEnabled=true
-    	mSurface=Surface(name=com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity)/@0xfa9d81d
-    	mStateDepth=2.0
+    	mSurface=null
+    	mStateDepth=0.0
     	mWidgetDepth=0.0
     	mCurrentBlur=0
     	mInEarlyWakeUp=false
@@ -850,7 +463,7 @@ TASK null id=7 userId=0 displayId=0(type=INTERNAL)
     	mPauseBlurs=false
 
 QuickstepLauncher:
-    	mOrientationState: [this=RecentsOrientedState@207963146 mOrientationHandler=PortraitPagedViewHandler@244845202 mDisplayRotation=0 mTouchRotation=0 mRecentsActivityRotation=0 mRecentsRotation=0 isRecentsActivityRotationAllowed=false mSystemRotation=true mStateId=38272 mFlags=299]
+    	mOrientationState: [this=RecentsOrientedState@82143007 mOrientationHandler=PortraitPagedViewHandler@105422342 mDisplayRotation=0 mTouchRotation=0 mRecentsActivityRotation=0 mRecentsRotation=0 isRecentsActivityRotationAllowed=false mSystemRotation=true mStateId=38272 mFlags=299]
      SplitSelectDataHolder
     	initialStagePosition= -1
     	initialTaskId= -1
@@ -904,3 +517,176 @@ NexusLauncher
     		mCardPosition=0
     		mPendingTargetIds=[]
     	RingAppearAnimation	LauncherUnlock event history:
+
+TASK 10192:com.etudiantsdroitmaroc.app id=9 userId=0 displayId=0(type=INTERNAL)
+  ACTIVITY com.google.android.permissioncontroller/com.android.permissioncontroller.permission.ui.GrantPermissionsActivity abfde66 pid=836 userId=0 uid=10174 displayId=0(type=INTERNAL)
+    Local Activity d8f4527 State:
+      mResumed=true mStopped=false mFinished=false
+      mIsInMultiWindowMode=false mIsInPictureInPictureMode=false
+      mChangingConfigurations=false
+      mCurrentConfig={1.0 310mcc260mnc [en_US] ldltr sw393dp w393dp h777dp 440dpi nrml long port finger qwerty/v/v -nav/h winConfig={ mBounds=Rect(0, 0 - 1080, 2340) mAppBounds=Rect(0, 136 - 1080, 2274) mMaxBounds=Rect(0, 0 - 1080, 2340) mDisplayRotation=ROTATION_0 mWindowingMode=fullscreen mDisplayWindowingMode=fullscreen mActivityType=standard mAlwaysOnTop=undefined mRotation=ROTATION_0} as.4 s.2 fontWeightAdjustment=0}
+      mLoadersStarted=true
+      Active Fragments in 3c83d4:
+        #0: ReportFragment{3e6e97d #0 androidx.lifecycle.LifecycleDispatcher.report_fragment_tag}
+          mFragmentId=#0 mContainerId=#0 mTag=androidx.lifecycle.LifecycleDispatcher.report_fragment_tag
+          mState=5 mIndex=0 mWho=android:fragment:0 mBackStackNesting=0
+          mAdded=true mRemoving=false mFromLayout=false mInLayout=false
+          mHidden=false mDetached=false mMenuVisible=true mHasMenu=false
+          mRetainInstance=false mRetaining=false mUserVisibleHint=true
+          mFragmentManager=FragmentManager{3c83d4 in HostCallbacks{823b072}}
+          mHost=android.app.Activity$HostCallbacks@823b072
+          Child FragmentManager{1210cc3 in ReportFragment{3e6e97d}}:
+            FragmentManager misc state:
+              mHost=android.app.Activity$HostCallbacks@823b072
+              mContainer=android.app.Fragment$1@ec80940
+              mParent=ReportFragment{3e6e97d #0 androidx.lifecycle.LifecycleDispatcher.report_fragment_tag}
+              mCurState=5 mStateSaved=false mDestroyed=false
+      Added Fragments:
+        #0: ReportFragment{3e6e97d #0 androidx.lifecycle.LifecycleDispatcher.report_fragment_tag}
+      FragmentManager misc state:
+        mHost=android.app.Activity$HostCallbacks@823b072
+        mContainer=android.app.Activity$HostCallbacks@823b072
+        mCurState=5 mStateSaved=false mDestroyed=false
+    ViewRoot:
+      mAdded=true
+      mRemoved=false
+      mStopped=false
+      mPausedForTransition=false
+      mConsumeBatchedInputScheduled=false
+      mConsumeBatchedInputImmediatelyScheduled=false
+      mPendingInputEventCount=0
+      mProcessInputEventsScheduled=false
+      mTraversalScheduled=false
+      mReportNextDraw=false
+      mLastReportedMergedConfiguration={mGlobalConfig={1.0 310mcc260mnc [en_US] ldltr sw393dp w393dp h777dp 440dpi nrml long port finger qwerty/v/v -nav/h winConfig={ mBounds=Rect(0, 0 - 1080, 2340) mAppBounds=Rect(0, 136 - 1080, 2274) mMaxBounds=Rect(0, 0 - 1080, 2340) mDisplayRotation=ROTATION_0 mWindowingMode=fullscreen mDisplayWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0} as.4 s.149 fontWeightAdjustment=0} mOverrideConfig={1.0 310mcc260mnc [en_US] ldltr sw393dp w393dp h777dp 440dpi nrml long port finger qwerty/v/v -nav/h winConfig={ mBounds=Rect(0, 0 - 1080, 2340) mAppBounds=Rect(0, 136 - 1080, 2274) mMaxBounds=Rect(0, 0 - 1080, 2340) mDisplayRotation=ROTATION_0 mWindowingMode=fullscreen mDisplayWindowingMode=fullscreen mActivityType=standard mAlwaysOnTop=undefined mRotation=ROTATION_0} as.4 s.2 fontWeightAdjustment=0}}
+      mLastConfigurationFromResources={1.0 310mcc260mnc [en_US] ldltr sw393dp w393dp h777dp 440dpi nrml long port finger qwerty/v/v -nav/h winConfig={ mBounds=Rect(0, 0 - 1080, 2340) mAppBounds=Rect(0, 136 - 1080, 2274) mMaxBounds=Rect(0, 0 - 1080, 2340) mDisplayRotation=ROTATION_0 mWindowingMode=fullscreen mDisplayWindowingMode=fullscreen mActivityType=standard mAlwaysOnTop=undefined mRotation=ROTATION_0} as.4 s.2 fontWeightAdjustment=0}
+      mIsAmbientMode=false
+      mUnbufferedInputSource=0
+      mAttachInfo=       AttachInfo:
+        mHasWindowFocus=true
+        mWindowVisibility=0
+        mInTouchMode=true
+        mUnbufferedDispatchRequested=false
+      android.view.ViewRootImpl$NativePreImeInputStage: mQueueLength=0
+      android.view.ViewRootImpl$ImeInputStage: mQueueLength=0
+      android.view.ViewRootImpl$NativePostImeInputStage: mQueueLength=0
+      android.view.ViewRootImpl$WindowInputEventReceiver
+       mInputChannel: 15873c3 com.google.android.permissioncontroller/com.android.permissioncontroller.permission.ui.GrantPermissionsActivity (client)
+       mSeqMap: {}
+       mReceiverPtr:
+        mInputConsumer:
+          mResampleTouch = true
+          mChannel = 15873c3 com.google.android.permissioncontroller/com.android.permissioncontroller.permission.ui.GrantPermissionsActivity (client)
+          mMsgDeferred: false
+          Batches:
+              <empty>
+          mSeqChains:
+              <empty>
+          mConsumeTimes:
+              <empty>
+          
+        mBatchedInputEventPending: false
+        mOutboundQueue:
+          <empty>
+        
+    Choreographer:
+      mFrameScheduled=false
+      mLastFrameTime=78752 (15602 ms ago)
+    InsetsController:
+      InsetsState
+        mDisplayFrame=Rect(0, 0 - 1080, 2340)
+        mDisplayCutout=DisplayCutout{insets=Rect(0, 136 - 0, 0) waterfall=Insets{left=0, top=0, right=0, bottom=0} boundingRect={Bounds=[Rect(0, 0 - 0, 0), Rect(0, 0 - 136, 136), Rect(0, 0 - 0, 0), Rect(0, 0 - 0, 0)]} cutoutPathParserInfo={CutoutPathParserInfo{displayWidth=1080 displayHeight=2340 physicalDisplayWidth=1080 physicalDisplayHeight=2340 density={2.75} cutoutSpec={M 41,77 a 40,40 0 1 0 80,0 40,40 0 1 0 -80,0 Z @left} rotation={0} scale={1.0} physicalPixelDisplaySizeRatio={1.0}}}}
+        mRoundedCorners=RoundedCorners{[RoundedCorner{position=TopLeft, radius=0, center=Point(0, 0)}, RoundedCorner{position=TopRight, radius=0, center=Point(0, 0)}, RoundedCorner{position=BottomRight, radius=0, center=Point(0, 0)}, RoundedCorner{position=BottomLeft, radius=0, center=Point(0, 0)}]}
+        mRoundedCornerFrame=Rect(0, 0 - 1080, 2340)
+        mPrivacyIndicatorBounds=PrivacyIndicatorBounds {static bounds=Rect(816, 0 - 1042, 136) rotation=0}
+        mDisplayShape=DisplayShape{ spec=-1084927657 displayWidth=1080 displayHeight=2340 physicalPixelDisplaySizeRatio=1.0 rotation=0 offsetX=0 offsetY=0 scale=1.0}
+          InsetsSource id=3 type=ime frame=[0,0][0,0] visible=false flags= insetsRoundedCornerFrame=false
+          InsetsSource id=27 type=displayCutout frame=[0,0][1080,136] visible=true flags= insetsRoundedCornerFrame=false
+          InsetsSource id=96f0000 type=statusBars frame=[0,0][1080,136] visible=true flags= insetsRoundedCornerFrame=false
+          InsetsSource id=96f0005 type=mandatorySystemGestures frame=[0,0][1080,169] visible=true flags= insetsRoundedCornerFrame=false
+          InsetsSource id=96f0006 type=tappableElement frame=[0,0][1080,136] visible=true flags= insetsRoundedCornerFrame=false
+          InsetsSource id=79a80001 type=navigationBars frame=[0,2274][1080,2340] visible=true flags=SUPPRESS_SCRIM insetsRoundedCornerFrame=false
+          InsetsSource id=79a80004 type=systemGestures frame=[0,0][82,2340] visible=true flags= insetsRoundedCornerFrame=false
+          InsetsSource id=79a80005 type=mandatorySystemGestures frame=[0,2252][1080,2340] visible=true flags= insetsRoundedCornerFrame=false
+          InsetsSource id=79a80006 type=tappableElement frame=[0,0][0,0] visible=true flags= insetsRoundedCornerFrame=false
+          InsetsSource id=79a80024 type=systemGestures frame=[998,0][1080,2340] visible=true flags= insetsRoundedCornerFrame=false
+    WindowOnBackDispatcher:
+        Top Callback: android.view.ViewRootImpl$$ExternalSyntheticLambda17@dc17926
+        Callbacks: 
+          Callback: android.view.ViewRootImpl$$ExternalSyntheticLambda17@dc17926 Priority=0
+    View Hierarchy:
+      DecorView@57da079[GrantPermissionsActivity]
+        android.widget.FrameLayout{3f861be V.E...... ......I. 0,0-1026,920}
+          android.widget.FrameLayout{57db21f V.E...... ......I. 0,0-1026,920 #1020002 android:id/content}
+            android.widget.ScrollView{5c4796c VFED..... ......I. 0,0-1026,920}
+              android.widget.LinearLayout{72ecb35 V.E...C.. ......I. 0,0-1026,920 #7f0a01e6 app:id/grant_singleton}
+                android.widget.LinearLayout{d4dbca VFE...C.. ......I. 0,0-1026,920 #7f0a01e5 app:id/grant_dialog}
+                  android.widget.LinearLayout{dd5513b V.E...... ......I. 44,44-982,483 #7f0a014f app:id/content_container}
+                    android.widget.LinearLayout{135c058 V.E...... ......I. 66,50-872,373}
+                      android.widget.ImageView{8de5b1 V.ED..... ......I. 359,0-447,88 #7f0a031c app:id/permission_icon}
+                      android.widget.TextView{4cea96 V.ED..... ......I. 0,121-806,323 #7f0a0323 app:id/permission_message}
+                    android.widget.TextView{63dc617 GFED..CL. ......ID 0,0-0,0 #7f0a017f app:id/detail_message}
+                  android.widget.LinearLayout{7728a04 GFE...C.. ......I. 0,0-0,0 #7f0a0329 app:id/permission_rationale_container}
+                    android.widget.ImageView{4ea2bed V.ED..... ......ID 0,0-0,0 #7f0a032b app:id/permission_rationale_icon}
+                    android.widget.TextView{7651a22 V.ED..... ......ID 0,0-0,0 #7f0a032c app:id/permission_rationale_message}
+                    android.widget.ImageView{c4eacb3 V.ED..... ......ID 0,0-0,0 #7f0a032d app:id/permission_rationale_more_info_icon}
+                  android.widget.LinearLayout{b904270 G.E...... ......I. 0,0-0,0 #7f0a031d app:id/permission_location_accuracy}
+                    android.widget.RadioGroup{34a99e9 G.E...... ......I. 0,0-0,0 #7f0a0322 app:id/permission_location_accuracy_radio_group}
+                      android.widget.RadioButton{4deb66e VFED..C.. ......ID 0,0-0,0 #7f0a0321 app:id/permission_location_accuracy_radio_fine}
+                      android.widget.RadioButton{57d610f VFED..C.. ......ID 0,0-0,0 #7f0a0320 app:id/permission_location_accuracy_radio_coarse}
+                    android.widget.ImageView{a8f159c G.ED..... ......I. 0,0-0,0 #7f0a031f app:id/permission_location_accuracy_fine_only}
+                    android.widget.ImageView{a29eba5 G.ED..... ......I. 0,0-0,0 #7f0a031e app:id/permission_location_accuracy_coarse_only}
+                  android.widget.LinearLayout{43cb7a V.E...... ......I. 44,483-982,876}
+                    android.widget.Space{f38ff2b G.ED..... ......I. 0,0-0,0}
+                    com.android.permissioncontroller.permission.ui.widget.SecureButton{f45ef88 VFED..C.. ......I. 66,6-872,160 #7f0a030e app:id/permission_allow_button}
+                    com.android.permissioncontroller.permission.ui.widget.SecureButton{af29d21 GFED..C.. ......I. 0,0-0,0 #7f0a030f app:id/permission_allow_foreground_only_button}
+                    com.android.permissioncontroller.permission.ui.widget.SecureButton{db32546 GFED..C.. ......I. 0,0-0,0 #7f0a0310 app:id/permission_allow_one_time_button}
+                    com.android.permissioncontroller.permission.ui.widget.SecureButton{4c66307 GFED..C.. ......I. 0,0-0,0 #7f0a0311 app:id/permission_allow_selected_button}
+                    com.android.permissioncontroller.permission.ui.widget.SecureButton{90e7c34 GFED..C.. ......I. 0,0-0,0 #7f0a030c app:id/permission_allow_all_button}
+                    com.android.permissioncontroller.permission.ui.widget.SecureButton{93aea5d VFED..C.. ......I. 66,172-872,326 #7f0a0314 app:id/permission_deny_button}
+                    com.android.permissioncontroller.permission.ui.widget.SecureButton{26c4fd2 GFED..C.. ......I. 0,0-0,0 #7f0a0313 app:id/permission_deny_and_dont_ask_again_button}
+                    com.android.permissioncontroller.permission.ui.widget.SecureButton{6dc28a3 GFED..C.. ......I. 0,0-0,0 #7f0a0326 app:id/permission_no_upgrade_button}
+                    com.android.permissioncontroller.permission.ui.widget.SecureButton{13127a0 GFED..C.. ......I. 0,0-0,0 #7f0a0325 app:id/permission_no_upgrade_and_dont_ask_again_button}
+                    com.android.permissioncontroller.permission.ui.widget.SecureButton{1c0cf59 GFED..C.. ......I. 0,0-0,0 #7f0a0328 app:id/permission_no_upgrade_one_time_button}
+                    com.android.permissioncontroller.permission.ui.widget.SecureButton{61b971e GFED..C.. ......I. 0,0-0,0 #7f0a0327 app:id/permission_no_upgrade_one_time_and_dont_ask_again_button}
+                    com.android.permissioncontroller.permission.ui.widget.SecureButton{feabff GFED..C.. ......I. 0,0-0,0 #7f0a0317 app:id/permission_dont_allow_more_selected_button}
+                  com.android.permissioncontroller.permission.ui.v33.widget.SafetyProtectionSectionView{b111dcc G.E...... ......I. 0,0-0,0}
+          android.view.ViewStub{5260815 G.E...... ......I. 0,0-0,0 #10201ca android:id/action_mode_bar_stub}
+    Looper (main, tid 2) {ce6072a}
+      (Total messages: 0, polling=false, quitting=false)
+    ResourcesManager:
+      total apks: 6
+      resources: 8
+      resource impls: 4
+    1 dumpables:
+    #0: AutofillManager
+        AutofillManager:
+          sessionId: 2147483647
+          state: UNKNOWN
+          context: com.android.permissioncontroller.permission.ui.GrantPermissionsActivity@d8f4527
+          service client: null
+          client: android.view.autofill.AutofillClientController@89c091b (android.os.BinderProxy@5c4d542)
+          enabled: false
+          enabledAugmentedOnly: false
+          hasService: true
+          hasCallback: false
+          onInvisibleCalled false
+          last autofilled data: null
+          id of last fill UI shown: null
+          tracked views: null
+          fillable ids: null
+          entered ids: null
+          save trigger id: null
+          save on finish(): false
+          options: logLvl=2, compatMode=false, augmented=false, appDisabledExpiration=0
+          compat mode enabled:   fill dialog enabled: false
+          fill dialog enabled hints: []
+        false
+          debug: true verbose: false
+        Autofill Compat Mode: false
+    Local FragmentActivity d8f4527 State:
+      mCreated=true mResumed=true mStopped=false    Back Stack Index: 0
+    FragmentManager misc state:
+      mHost=androidx.fragment.app.FragmentActivity$HostCallbacks@b184ab8
+      mContainer=androidx.fragment.app.FragmentActivity$HostCallbacks@b184ab8
+      mCurState=7 mStateSaved=false mStopped=false mDestroyed=false
