@@ -1,0 +1,70 @@
+name: Site version sync
+
+# Keeps the version numbers on the landing page (docs/index.html) in step with
+# the app build, so the page cannot drift from what Google Play serves.
+# The page holds the values between <!--av:play--> ... <!--/av:play--> and
+# <!--av:apk--> ... <!--/av:apk--> markers; this workflow rewrites them.
+
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - 'app/build.gradle'
+      - 'docs/index.html'
+  workflow_dispatch:
+  schedule:
+    - cron: '17 6 * * *'
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Resolve the Play version and the APK version
+        id: v
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          play=$(grep -m1 'versionName' app/build.gradle | sed -E 's/.*versionName[[:space:]]*"([^"]+)".*/\1/')
+          if [ -z "$play" ]; then echo "no versionName found in app/build.gradle"; exit 1; fi
+          apk=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=40" \
+                 --jq '[.[] | select(any(.assets[]; .name=="app-release.apk"))][0].tag_name' 2>/dev/null \
+                 | sed -E 's/^test-banner-//' || true)
+          case "$apk" in 1.*) ;; *) apk="$play" ;; esac
+          echo "play=$play" >> "$GITHUB_OUTPUT"
+          echo "apk=$apk" >> "$GITHUB_OUTPUT"
+          echo "play=$play apk=$apk"
+
+      - name: Rewrite the page from those two values
+        env:
+          PLAY: ${{ steps.v.outputs.play }}
+          APK: ${{ steps.v.outputs.apk }}
+        run: |
+          python3 - <<'PY'
+          import os, re, pathlib
+          play, apk = os.environ['PLAY'], os.environ['APK']
+          p = pathlib.Path('docs/index.html')
+          s = p.read_text(encoding='utf-8')
+          o = s
+          s = re.sub(r'"softwareVersion":"[^"]*"', '"softwareVersion":"%s"' % play, s)
+          s = re.sub(r'<!--av:play-->.*?<!--/av:play-->', '<!--av:play-->%s<!--/av:play-->' % play, s, flags=re.S)
+          s = re.sub(r'<!--av:apk-->.*?<!--/av:apk-->', '<!--av:apk-->%s<!--/av:apk-->' % apk, s, flags=re.S)
+          if s != o:
+              p.write_text(s, encoding='utf-8')
+              print('updated page: play', play, 'apk', apk)
+          else:
+              print('page already current: play', play, 'apk', apk)
+          PY
+
+      - name: Commit when the page changed
+        run: |
+          if git diff --quiet -- docs/index.html; then echo "nothing to commit"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add docs/index.html
+          git commit -m "site: sync the page version with the app build [skip ci]"
+          git push
