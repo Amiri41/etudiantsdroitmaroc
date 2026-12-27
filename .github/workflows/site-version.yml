@@ -1,9 +1,10 @@
 name: Site version sync
 
-# Keeps the version numbers on the landing page (docs/index.html) in step with
-# the app build, so the page cannot drift from what Google Play serves.
-# The page holds the values between <!--av:play--> ... <!--/av:play--> and
-# <!--av:apk--> ... <!--/av:apk--> markers; this workflow rewrites them.
+# Keeps the landing page (docs/index.html) in step with the app build and the
+# newest published APK, so the page cannot drift from what Google Play serves.
+# The page holds the values between <!--av:play--> ... <!--/av:play-->,
+# <!--av:apk--> ... <!--/av:apk--> and <!--av:apkurl--> ... <!--/av:apkurl-->
+# markers; this workflow rewrites them.
 
 on:
   push:
@@ -24,40 +25,49 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Resolve the Play version and the APK version
+      - name: Resolve the Play version and the APK release
         id: v
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           play=$(grep -m1 'versionName' app/build.gradle | sed -E 's/.*versionName[[:space:]]*"([^"]+)".*/\1/')
           if [ -z "$play" ]; then echo "no versionName found in app/build.gradle"; exit 1; fi
-          apk=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=40" \
-                 --jq '[.[] | select(any(.assets[]; .name=="app-release.apk"))][0].tag_name' 2>/dev/null \
-                 | sed -E 's/^test-banner-//' || true)
+          tag=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=40" \
+                 --jq '[.[] | select(any(.assets[]; .name=="app-release.apk"))][0].tag_name' 2>/dev/null || true)
+          apk=$(echo "$tag" | sed -E 's/^test-banner-//')
           case "$apk" in 1.*) ;; *) apk="$play" ;; esac
+          if [ -n "$tag" ]; then
+            url="https://github.com/$GITHUB_REPOSITORY/releases/download/$tag/app-release.apk"
+          else
+            url=""
+          fi
           echo "play=$play" >> "$GITHUB_OUTPUT"
           echo "apk=$apk" >> "$GITHUB_OUTPUT"
-          echo "play=$play apk=$apk"
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+          echo "play=$play apk=$apk url=$url"
 
-      - name: Rewrite the page from those two values
+      - name: Rewrite the page from those values
         env:
           PLAY: ${{ steps.v.outputs.play }}
           APK: ${{ steps.v.outputs.apk }}
+          APKURL: ${{ steps.v.outputs.url }}
         run: |
           python3 - <<'PY'
           import os, re, pathlib
-          play, apk = os.environ['PLAY'], os.environ['APK']
+          play, apk, url = os.environ['PLAY'], os.environ['APK'], os.environ.get('APKURL', '')
           p = pathlib.Path('docs/index.html')
           s = p.read_text(encoding='utf-8')
           o = s
           s = re.sub(r'"softwareVersion":"[^"]*"', '"softwareVersion":"%s"' % play, s)
           s = re.sub(r'<!--av:play-->.*?<!--/av:play-->', '<!--av:play-->%s<!--/av:play-->' % play, s, flags=re.S)
           s = re.sub(r'<!--av:apk-->.*?<!--/av:apk-->', '<!--av:apk-->%s<!--/av:apk-->' % apk, s, flags=re.S)
+          if url:
+              s = re.sub(r'<!--av:apkurl-->.*?<!--/av:apkurl-->', '<!--av:apkurl-->%s<!--/av:apkurl-->' % url, s, flags=re.S)
           if s != o:
               p.write_text(s, encoding='utf-8')
-              print('updated page: play', play, 'apk', apk)
+              print('updated page: play', play, 'apk', apk, 'url', url or '(unchanged)')
           else:
-              print('page already current: play', play, 'apk', apk)
+              print('page already current: play', play, 'apk', apk, 'url', url or '(unchanged)')
           PY
 
       - name: Commit when the page changed
